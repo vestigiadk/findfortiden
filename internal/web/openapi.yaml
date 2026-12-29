@@ -101,7 +101,7 @@ components:
     worthVisiting:
       name: worthVisiting
       in: query
-      description: Kun seværdigheder ifølge registeret og steder med skilt
+      description: Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister.
       schema: { type: boolean, default: false }
     bbox:
       name: bbox
