@@ -3,14 +3,13 @@ import { CarIcon, ToiletIcon, WheelchairIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { formatDistance } from "../geo";
+import { placeLink } from "../maps";
 
 type Access = components["schemas"]["Access"];
 type Facility = components["schemas"]["Facility"];
 
 const toiletStatus = { yes: "egnet til kørestol", limited: "delvist egnet til kørestol", no: "ikke egnet til kørestol" };
 const siteStatus = { yes: "egnet", limited: "delvist egnet", no: "ikke egnet" };
-
-const mapUrl = (f: Facility) => `https://www.openstreetmap.org/?mlat=${f.lat.toFixed(5)}&mlon=${f.lon.toFixed(5)}#map=18/${f.lat.toFixed(5)}/${f.lon.toFixed(5)}`;
 
 /** Parkering, toiletter og kørestolsadgang. Det, vi ikke ved, siger vi, at vi ikke ved. */
 export function Visit({ access }: { access: Access }) {
@@ -46,5 +45,5 @@ const Row = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
 );
 
 const Place = ({ label, facility }: { label: string; facility: Facility }) => (
-  <MuiLink href={mapUrl(facility)} target="_blank" rel="noreferrer">{label} {formatDistance(facility.distance)} væk</MuiLink>
+  <MuiLink {...placeLink(facility, label)}>{label} {formatDistance(facility.distance)} væk</MuiLink>
 );

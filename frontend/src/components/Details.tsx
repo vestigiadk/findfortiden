@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { at, distance } from "../geo";
 import { explain, KindIcon } from "../kinds";
+import { directionsLink, osmUrl, usesMapApp } from "../maps";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
 import { Notice, RowList } from "./ResultList";
@@ -77,10 +78,11 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
         </Box>
         {about && <Typography sx={{ mt: 2 }}>{about}</Typography>}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 2.5, "& .MuiButton-root": { px: 1.5 } }}>
-          <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} href={`https://www.openstreetmap.org/directions?route=%3B${m.lat.toFixed(5)}%2C${m.lon.toFixed(5)}`} target="_blank" rel="noreferrer">Find vej</Button>
+          <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} {...directionsLink(m, m.name)}>Find vej</Button>
           <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
+        {usesMapApp() && <MuiLink href={osmUrl(m)} target="_blank" rel="noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Vis på OpenStreetMap</MuiLink>}
         {m.access && <Visit access={m.access} />}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
           Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.

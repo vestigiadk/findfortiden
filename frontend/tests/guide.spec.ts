@@ -256,7 +256,7 @@ test("uden artikler er der ingen tom overskrift", async ({ page }) => {
 test("detaljevisningen fortæller om parkering, toilet og kørestol", async ({ page }) => {
   await start(page, "/fortidsminde/1");
   const visit = page.getByRole("region", { name: "Før du tager afsted" });
-  await expect(visit.getByRole("link", { name: "Parkering 180 m væk" })).toHaveAttribute("href", /openstreetmap\.org\/\?mlat=55\.75700&mlon=9\.42000/);
+  await expect(visit.getByRole("link", { name: "Parkering 180 m væk" })).toBeVisible();
   await expect(visit).toContainText("Toilet 240 m væk, ikke egnet til kørestol.");
   await expect(visit).toContainText("Toilet egnet til kørestol 1,2 km væk.");
   await expect(visit).toContainText("har registreret »Jellinghøjene« som delvist egnet til kørestol.");
@@ -301,3 +301,26 @@ test("detaljerne overtager periodernes plads, uden at kortet flytter sig", async
   await expect(page).toHaveURL(/\/\?periode=Vikingetid/);
   expect(await map.boundingBox()).toEqual(before);
 });
+
+for (const { device, userAgent, touch, directions, parking } of [
+  { device: "Android", userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/150.0", touch: 5, directions: "geo:55.75600,9.42000?q=55.75600,9.42000(Store%20Jellingsten)", parking: "geo:55.75700,9.42000?q=55.75700,9.42000(Parkering)" },
+  { device: "iPhone", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Safari/604.1", touch: 5, directions: "geo-navigation:///directions?destination=55.75600,9.42000", parking: "geo-navigation:///place?coordinate=55.75700,9.42000" },
+  { device: "iPad", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1", touch: 5, directions: "geo-navigation:///directions?destination=55.75600,9.42000", parking: "geo-navigation:///place?coordinate=55.75700,9.42000" },
+  { device: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1", touch: 0, directions: "https://www.openstreetmap.org/directions?route=%3B55.75600%2C9.42000", parking: "https://www.openstreetmap.org/?mlat=55.75700&mlon=9.42000#map=18/55.75700/9.42000" },
+]) {
+  test(`kortlinks passer til ${device}`, async ({ page }) => {
+    await page.addInitScript(([ua, points]) => {
+      Object.defineProperty(navigator, "userAgent", { get: () => ua });
+      Object.defineProperty(navigator, "maxTouchPoints", { get: () => points });
+    }, [userAgent, touch] as const);
+    await start(page, "/fortidsminde/1");
+    const app = device !== "Mac";
+    for (const [name, href] of [["Find vej", directions], ["Parkering 180 m væk", parking]] as const) {
+      const link = page.getByRole("link", { name });
+      await expect(link).toHaveAttribute("href", href);
+      expect(await link.getAttribute("target")).toBe(app ? null : "_blank");
+    }
+    await expect(page.getByRole("link", { name: "Vis på OpenStreetMap" })).toHaveCount(app ? 1 : 0);
+    await accessible(page);
+  });
+}
