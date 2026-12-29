@@ -14,6 +14,7 @@ import { peekHeight, Sheet, type Snap } from "./components/Sheet";
 import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
+import type { Spot } from "./hovered";
 import { siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
@@ -26,6 +27,8 @@ const profileWidth = 132;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
+  // Uden mus kan man ikke pege på et link, så parkering og toiletter vises hele tiden.
+  const touch = useMediaQuery("(hover: none)");
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
@@ -110,7 +113,12 @@ export function App() {
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
   }, [id, isAbout]);
-  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 12, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
+  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, touch ? 14 : 12, halfOffset); }, [ready, selected, showOnMap, halfOffset, touch]);
+  const spots = useMemo<Spot[]>(() => {
+    if (!touch || !selected?.access) return [];
+    const { parking, toilet, wheelchairToilet } = selected.access;
+    return [toilet && { kind: "toilet" as const, ...toilet }, wheelchairToilet && { kind: "toilet" as const, ...wheelchairToilet }, parking && { kind: "parking" as const, ...parking }].filter((s) => !!s);
+  }, [touch, selected]);
 
   const near = () => {
     if (position) { setPosition(undefined); return; }
@@ -178,7 +186,7 @@ export function App() {
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
-    <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
+    <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
   const alerts = <>
     <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem("")} anchorOrigin={{ vertical: "top", horizontal: "center" }}>

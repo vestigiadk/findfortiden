@@ -36,6 +36,7 @@ const hitLayers = ["points"];
 type Props = {
   points: Points | undefined;
   selected: Position | undefined;
+  spots: Spot[];
   position: Position | undefined;
   onReady: () => void;
   onMove: (bbox: string) => void;
@@ -43,7 +44,7 @@ type Props = {
   mapRef: React.RefObject<MapRef | null>;
 };
 
-export default function MapView({ points, selected, position, onReady, onMove, onOpen, mapRef }: Props) {
+export default function MapView({ points, selected, spots, position, onReady, onMove, onOpen, mapRef }: Props) {
   const data = (points ?? { type: "FeatureCollection", features: [] }) as FeatureCollection<Point>;
   // Få punkter tegnes større, så en smal søgning også kan ses på hele landet.
   const grow = data.features.length < 300 ? 3 : data.features.length < 3000 ? 1.5 : 0;
@@ -101,6 +102,7 @@ export default function MapView({ points, selected, position, onReady, onMove, o
         <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
         <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": ink, "circle-stroke-width": 2.5 }} />
       </Source>
+      {selected && <FixedSpots spots={spots} from={selected} />}
       <HoveredMarker />
       <NavigationControl position="top-right" showCompass={false} />
       <ScaleControl position="bottom-left" />
@@ -123,14 +125,41 @@ function HoveredMarker() {
   );
 }
 
-/** Viser parkering eller toilet. Uden for udsnittet står markøren ved kanten og peger mod stedet, så kortet ikke flytter sig. */
-function SpotMarker({ spot }: { spot: Spot }) {
+/** Kortet, tegnet om hver gang det flytter sig. */
+function useMovingMap() {
   const map = useMap().current;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     map?.on("move", redraw);
     return () => { map?.off("move", redraw); };
   }, [map]);
+  return map;
+}
+
+function SpotIcon({ kind, size }: { kind: Spot["kind"]; size: number }) {
+  const Icon = kind === "parking" ? CarIcon : ToiletIcon;
+  return (
+    <Box sx={{ width: size, height: size, borderRadius: 1.5, bgcolor: ink, color: "#fff", display: "grid", placeItems: "center", border: "2px solid #fff", boxShadow: `0 0 0 2px ${ink}` }}>
+      <Icon size={size * 0.6} aria-hidden />
+    </Box>
+  );
+}
+
+/** Parkering og toiletter på berøringsskærme. De vises først, når der er zoomet nok ind til, at de ikke dækker fortidsmindet. */
+function FixedSpots({ spots, from }: { spots: Spot[]; from: Position }) {
+  const map = useMovingMap();
+  if (!map) return null;
+  const center = map.project([from.lon, from.lat]);
+  return spots.filter((s) => center.dist(map.project([s.lon, s.lat])) > 32).map((s) => (
+    <Marker key={`${s.kind}${s.lon},${s.lat}`} longitude={s.lon} latitude={s.lat} style={{ pointerEvents: "none", zIndex: 4 }}>
+      <Box data-testid="fixed-spot" data-kind={s.kind}><SpotIcon kind={s.kind} size={30} /></Box>
+    </Marker>
+  ));
+}
+
+/** Viser parkering eller toilet. Uden for udsnittet står markøren ved kanten og peger mod stedet, så kortet ikke flytter sig. */
+function SpotMarker({ spot }: { spot: Spot }) {
+  const map = useMovingMap();
   if (!map) return null;
   const { clientWidth, clientHeight } = map.getContainer();
   const [cx, cy] = [clientWidth / 2, clientHeight / 2];
@@ -140,12 +169,10 @@ function SpotMarker({ spot }: { spot: Spot }) {
   const scale = Math.min(1, (cx - margin) / Math.abs(dx), (cy - margin) / Math.abs(dy));
   const outside = scale < 1;
   const { lng, lat } = outside ? map.unproject([cx + dx * scale, cy + dy * scale]) : { lng: spot.lon, lat: spot.lat };
-  const Icon = spot.kind === "parking" ? CarIcon : ToiletIcon;
   return (
     <Marker longitude={lng} latitude={lat} style={{ pointerEvents: "none", zIndex: 5 }}>
-      <Box data-testid="spot" data-kind={spot.kind} data-outside={outside}
-        sx={{ position: "relative", width: 40, height: 40, borderRadius: 1.5, bgcolor: ink, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 2px ${ink}` }}>
-        <Icon size={24} aria-hidden />
+      <Box data-testid="spot" data-kind={spot.kind} data-outside={outside} sx={{ position: "relative" }}>
+        <SpotIcon kind={spot.kind} size={40} />
         {outside && <Box sx={{ position: "absolute", inset: 0, transform: `rotate(${Math.atan2(dy, dx)}rad)`,
           "&::after": { content: '""', position: "absolute", left: "calc(50% + 28px)", top: "calc(50% - 9px)", borderLeft: `12px solid ${ink}`, borderTop: "9px solid transparent", borderBottom: "9px solid transparent" } }} />}
       </Box>
