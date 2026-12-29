@@ -1,0 +1,6 @@
+# Indlæses med: source env.sh
+# Henter nøgler fra scw's konfiguration og nøglefrasen fra macOS' nøglering.
+export SCW_PROFILE=fortidsminder
+export AWS_ACCESS_KEY_ID="$(scw config get access-key)"
+export AWS_SECRET_ACCESS_KEY="$(scw config get secret-key)"
+export TF_VAR_state_passphrase="$(security find-generic-password -s fortidsminder-tofu-state -w)"

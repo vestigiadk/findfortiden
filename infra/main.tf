@@ -1,0 +1,107 @@
+# Imaget indeholder styrelsens data og skal derfor være privat.
+resource "scaleway_registry_namespace" "main" {
+  name        = "vestigia-fortidsminder"
+  description = "Images til fortidsminder"
+  is_public   = false
+}
+
+resource "scaleway_container_namespace" "main" {
+  name        = "fortidsminder"
+  description = "Fortidsminder"
+}
+
+resource "scaleway_container" "app" {
+  count = var.image == null ? 0 : 1
+
+  name                   = "app"
+  namespace_id           = scaleway_container_namespace.main.id
+  image                  = var.image
+  port                   = 8080
+  privacy                = var.container_privacy
+  https_connections_only = true
+
+  # Skøn ud fra ca. 65 MB målt lokalt. CPU og hukommelse følges ad, se providerens tabel.
+  cpu_limit          = 140
+  memory_limit_bytes = 256000000
+
+  # max_scale begrænser også, hvor meget et trafikudsving kan koste.
+  min_scale = 0
+  max_scale = 2
+  timeout   = 30
+
+  args               = ["serve"]
+  private_network_id = scaleway_vpc_private_network.main.id
+
+  secret_environment_variables = {
+    DATABASE_URL = local.database_url.web
+  }
+
+  startup_probe {
+    http {
+      path = "/healthz"
+    }
+    failure_threshold = 30
+    interval          = "2s"
+    timeout           = "1s"
+  }
+
+  liveness_probe {
+    http {
+      path = "/healthz"
+    }
+    failure_threshold = 3
+    interval          = "30s"
+    timeout           = "5s"
+  }
+}
+
+# Serverless Jobs kan ikke nå et Private Network. Importen kører derfor som en
+# container, der vækkes over HTTP af en cron-trigger.
+resource "scaleway_container" "import" {
+  count = var.image == null ? 0 : 1
+
+  name                   = "import"
+  namespace_id           = scaleway_container_namespace.main.id
+  image                  = var.image
+  args                   = ["serve-import"]
+  port                   = 8080
+  privacy                = "private"
+  https_connections_only = true
+  private_network_id     = scaleway_vpc_private_network.main.id
+
+  cpu_limit          = 280
+  memory_limit_bytes = 512000000
+  min_scale          = 0
+  max_scale          = 1
+  timeout            = 600
+
+  secret_environment_variables = {
+    DATABASE_URL = local.database_url.import
+  }
+
+  startup_probe {
+    http {
+      path = "/healthz"
+    }
+    failure_threshold = 30
+    interval          = "2s"
+    timeout           = "1s"
+  }
+}
+
+resource "scaleway_container_trigger" "nightly_import" {
+  count = var.image == null ? 0 : 1
+
+  name         = "natlig-import"
+  container_id = scaleway_container.import[0].id
+
+  destination_config {
+    http_path   = "/import"
+    http_method = "post"
+  }
+
+  cron {
+    schedule = "15 3 * * *"
+    timezone = "Europe/Copenhagen"
+  }
+}
