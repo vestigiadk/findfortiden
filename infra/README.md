@@ -42,7 +42,15 @@ Første deploy sker i denne rækkefølge:
 ./import.sh
 ```
 
-Scriptet kræver Go. Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren. Scaleway kunne ikke nå `kulturarv.slks.dk` den 29. december 2026, så den natlige trigger fejler, indtil det er løst. En fejlet import ændrer ikke de nuværende data.
+Scriptet kræver Go og en særskilt nøgle, der kun kan kalde private containere. Den udløber 29. december 2027. Læg den i nøgleringen første gang og efter en udskiftning:
+
+```sh
+key="$(tofu output -raw upload_secret_key)" &&
+  printf 'add-generic-password -U -a "%s" -s fortidsminder-upload -w "%s"\n' "$USER" "$key" | security -i
+unset key
+```
+
+Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren. Scaleway kunne ikke nå `kulturarv.slks.dk` den 29. december 2026, så den natlige trigger fejler, indtil det er løst. En fejlet import ændrer ikke de nuværende data.
 
 ## Pris
 

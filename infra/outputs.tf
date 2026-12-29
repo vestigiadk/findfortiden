@@ -15,3 +15,9 @@ output "ci_registry_secret_key" {
   value       = scaleway_iam_api_key.ci.secret_key
   sensitive   = true
 }
+
+output "upload_secret_key" {
+  description = "Lægges i nøgleringen som fortidsminder-upload, se README.md."
+  value       = scaleway_iam_api_key.upload.secret_key
+  sensitive   = true
+}
