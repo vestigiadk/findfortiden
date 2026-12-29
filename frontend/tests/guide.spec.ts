@@ -238,3 +238,17 @@ test("et langt typenavn skubber ikke knapperne ud af sidebaren", async ({ page }
   const box = (await page.getByRole("button", { name: "I nærheden" }).boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(isMobile() ? 370 : 320);
 });
+
+test("detaljevisningen linker til artikler om fortidsmindet", async ({ page }) => {
+  await start(page, "/fortidsminde/1");
+  await expect(page.getByRole("heading", { name: "Læs mere" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jelling voldsted Danmarks Nationalleksikon" })).toHaveAttribute("href", "https://lex.dk/Jelling");
+  await expect(page.getByRole("link", { name: "Borg/Voldsted, Jelling Trap Danmark" })).toBeVisible();
+  for (const gone of ["Sted- og lokalitetsnummer", "Fredningsnummer", "Beskyttelseslinje"]) await expect(page.getByText(gone)).toHaveCount(0);
+});
+
+test("uden artikler er der ingen tom overskrift", async ({ page }) => {
+  await start(page, "/fortidsminde/3");
+  await expect(page.getByRole("heading", { name: "Poskær Stenhus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Læs mere" })).toHaveCount(0);
+});

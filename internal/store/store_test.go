@@ -9,6 +9,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/vestigiadk/fortidsminder/internal/wfs"
@@ -72,6 +73,30 @@ func TestSearch(t *testing.T) {
 	}
 	if _, err := s.Get(ctx, 99); !errors.Is(err, ErrNotFound) {
 		t.Errorf("ventede ErrNotFound, fik %v", err)
+	}
+}
+
+func TestArticles(t *testing.T) {
+	s := testStore(t)
+	want := []wfs.Article{{Title: "B", URL: "https://lex.dk/B"}, {Title: "A", URL: "https://trap.lex.dk/A"}}
+	ms := slices.Clone(sample)
+	ms[0].Articles = want
+	for range 2 { // Gentagen import må ikke efterlade dubletter.
+		if err := s.Replace(t.Context(), ms, 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := s.Articles(t.Context(), 1); err != nil || !slices.Equal(got, want) {
+		t.Errorf("fik %v, ventede %v (fejl %v)", got, want, err)
+	}
+	if got, err := s.Articles(t.Context(), 2); err != nil || len(got) != 0 {
+		t.Errorf("fik %v, ventede ingen (fejl %v)", got, err)
+	}
+	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN articles`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Articles(t.Context(), 1); err != nil || len(got) != 0 {
+		t.Errorf("uden kolonne: fik %v (fejl %v)", got, err)
 	}
 }
 

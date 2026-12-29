@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -23,7 +24,7 @@ func TestParse(t *testing.T) {
 	want := Monument{ID: 7, SiteNo: "110110-155", ProtectionID: "1304132", Name: "Testhøj", Museum: "Testmuseet",
 		ProtectionZone: true, Type: "Rundhøj", Dating: "1919-39, Mellemskrigstiden",
 		URL: "https://kulturarv.slks.dk/lokaliteter/7", X: 472674, Y: 6304236.5}
-	if len(ms) != 1 || ms[0] != want {
+	if len(ms) != 1 || !reflect.DeepEqual(ms[0], want) {
 		t.Fatalf("fik %+v, ventede %+v", ms, want)
 	}
 }

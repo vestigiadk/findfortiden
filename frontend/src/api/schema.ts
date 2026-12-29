@@ -105,6 +105,12 @@ export interface components {
             protectionZone: boolean;
             /** @description Den officielle registrering */
             sourceUrl: string;
+            /** @description Artikler om fortidsmindet i Danmarks Nationalleksikon og Trap Danmark */
+            articles: components["schemas"]["Article"][];
+        };
+        Article: {
+            title: string;
+            url: string;
         };
         MonumentPage: {
             total: number;

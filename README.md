@@ -72,6 +72,15 @@ Opgjort 29. december 2026.
 
 Styrelsen [skriver](https://slks.dk/omraader/kulturarv/databaserne/rettigheder-til-data/), at al dokumentation, herunder fotos, er udgivet under CC BY-NC-ND 4.0: kreditering, ikke-kommerciel brug og ingen bearbejdelse. Data og fotos fra styrelsen lægges derfor ikke i dette repo.
 
+### Lex (Danmarks Nationalleksikon og Trap Danmark)
+
+Guiden linker til artikler, der med sikkerhed handler om fortidsmindet, og gemmer kun titel og adresse. Teksterne er ophavsretligt beskyttede og hentes ikke.
+
+- **Automatisk:** `https://trap.lex.dk/api/map/v1/featurePoints?index=<kommune>` leverer navn, link og position for alle artikler i en kommune. Tjenesten bruges af kortet på trap.lex.dk, men er ikke dokumenteret og kan ændre sig uden varsel. Importen kalder den én gang pr. kommune og matcher på type, navn og position. Reglerne står i `internal/lex/match.go`. Er der tvivl, kommer der ikke et link.
+- **I hånden:** `internal/lex/curated.csv` har de skrevne artikler, som reglerne ikke kan finde. De fleste på lex.dk er koblet via Wikidatas egenskaber [P3596](https://www.wikidata.org/wiki/Property:P3596) og [P8313](https://www.wikidata.org/wiki/Property:P8313) (CC0) og derefter gennemgået. Filens kolonner er fortidsmindets id, titel og adresse.
+
+Svigter kilden, stopper importen, og de eksisterende data bliver stående.
+
 ### Wikimedia
 
 Wikidata-egenskaben [P3596](https://www.wikidata.org/wiki/Property:P3596) kobler emner til Fund og Fortidsminder. 630 af de koblede emner har et billede. Licens og kreditering skal aflæses for hvert enkelt billede på Wikimedia Commons.

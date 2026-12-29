@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/vestigiadk/fortidsminder/internal/store"
+	"github.com/vestigiadk/fortidsminder/internal/wfs"
 )
 
 type fake struct {
@@ -35,6 +36,9 @@ func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 		return store.Monument{}, store.ErrNotFound
 	}
 	return one, f.err
+}
+func (f *fake) Articles(context.Context, int) ([]wfs.Article, error) {
+	return []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}, f.err
 }
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
 	return []store.Point{{ID: 1, Name: one.Name, Lon: 8.123456789, Lat: 56}}, f.err

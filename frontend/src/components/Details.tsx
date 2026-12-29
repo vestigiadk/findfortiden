@@ -1,11 +1,13 @@
 import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
-import { ArrowLeftIcon, ArrowSquareOutIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { at, distance } from "../geo";
 import { explain, KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 import { Notice, RowList } from "./ResultList";
+
+const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark" : "Danmarks Nationalleksikon";
 
 export function Details({ id, onBack, onShow }: { id: number; onBack: () => void; onShow: (lon: number, lat: number) => void }) {
   const { data: m, error, refetch } = useMonument(id);
@@ -53,9 +55,6 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
   const facts: [string, string][] = [
     ["Datering i registeret", m.dating || "Ikke angivet"],
     ["Ansvarligt museum", m.museum || "Ikke angivet"],
-    ["Sted- og lokalitetsnummer", m.siteNo],
-    ["Fredningsnummer", m.protectionId],
-    ["Beskyttelseslinje", m.protectionZone ? "Ja" : "Nej"],
     ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
   ];
   return (
@@ -76,6 +75,22 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
+        {m.articles.length > 0 && <>
+          <Typography variant="h2" sx={{ mt: 3 }}>Læs mere</Typography>
+          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 0.5 }}>
+            {m.articles.map((a) => (
+              <li key={a.url}>
+                <MuiLink href={a.url} target="_blank" rel="noreferrer" sx={{ display: "flex", alignItems: "center", gap: 1.25, minHeight: 48, py: 0.5 }}>
+                  <BookOpenTextIcon size={22} aria-hidden style={{ flexShrink: 0 }} />
+                  <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                    {a.title}{" "}
+                    <Typography component="span" variant="body2" color="text.secondary" sx={{ display: "block" }}>{encyclopedia(a.url)}</Typography>
+                  </Box>
+                </MuiLink>
+              </li>
+            ))}
+          </Box>
+        </>}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
           Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.
         </Typography>

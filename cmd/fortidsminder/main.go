@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/vestigiadk/fortidsminder/internal/lex"
 	"github.com/vestigiadk/fortidsminder/internal/store"
 	"github.com/vestigiadk/fortidsminder/internal/web"
 	"github.com/vestigiadk/fortidsminder/internal/wfs"
@@ -21,6 +22,8 @@ import (
 
 const (
 	defaultMin = 30000
+	// Normalt får cirka 18.000 en artikel. Langt færre tyder på en fejl hos kilden.
+	minLinked = 15000
 	// Under 10 minutter, så svaret når frem, før en planlagt opgave giver op.
 	importTimeout = 9 * time.Minute
 	uploadTimeout = 2 * time.Minute
@@ -90,7 +93,7 @@ func fetch(ctx context.Context, args []string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, importTimeout)
 	defer cancel()
-	ms, err := client(*source).Fetch(ctx)
+	ms, err := collect(ctx, *source)
 	if err != nil {
 		return err
 	}
@@ -101,8 +104,27 @@ func fetch(ctx context.Context, args []string) error {
 	return nil
 }
 
-func client(source string) wfs.Client {
-	return wfs.Client{URL: source, HTTP: &http.Client{Timeout: 2 * time.Minute}}
+// collect henter fortidsminderne og finder artikler om dem. Den fejler, hvis en af
+// kilderne svigter, så importen ikke sletter links, der findes i forvejen.
+func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
+	client := &http.Client{Timeout: 2 * time.Minute}
+	ms, err := wfs.Client{URL: source, HTTP: client}.Fetch(ctx)
+	if err != nil {
+		return nil, err
+	}
+	places, err := lex.Client{URL: lex.DefaultURL, HTTP: client, Pause: 300 * time.Millisecond}.Fetch(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("artikler: %w", err)
+	}
+	linked, err := lex.Link(ms, places)
+	if err != nil {
+		return nil, fmt.Errorf("artikler: %w", err)
+	}
+	if source == wfs.DefaultURL && linked < minLinked {
+		return nil, fmt.Errorf("artikler: kun %d fortidsminder fik et link, ventede mindst %d", linked, minLinked)
+	}
+	slog.Info("artikler fundet", "fortidsminder", linked)
+	return ms, nil
 }
 
 // importAll importerer ms eller henter fra source, hvis ms er nil.
@@ -114,7 +136,7 @@ func importAll(ctx context.Context, db *store.Store, ms []wfs.Monument, source s
 	}
 	if ms == nil {
 		var err error
-		if ms, err = client(source).Fetch(ctx); err != nil {
+		if ms, err = collect(ctx, source); err != nil {
 			return 0, err
 		}
 	}

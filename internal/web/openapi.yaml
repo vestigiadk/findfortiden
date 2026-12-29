@@ -121,7 +121,7 @@ components:
         lat: { type: number }
     MonumentDetails:
       type: object
-      required: [id, name, type, dating, period, lon, lat, museum, siteNo, protectionId, protectionZone, sourceUrl]
+      required: [id, name, type, dating, period, lon, lat, museum, siteNo, protectionId, protectionZone, sourceUrl, articles]
       additionalProperties: false
       properties:
         id: { type: integer }
@@ -136,6 +136,17 @@ components:
         protectionId: { type: string, description: "Fredningsnummer. Kan være tomt." }
         protectionZone: { type: boolean, description: "Om fortidsmindet har en beskyttelseslinje" }
         sourceUrl: { type: string, description: "Den officielle registrering" }
+        articles:
+          type: array
+          description: "Artikler om fortidsmindet i Danmarks Nationalleksikon og Trap Danmark"
+          items: { $ref: "#/components/schemas/Article" }
+    Article:
+      type: object
+      required: [title, url]
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        url: { type: string }
     MonumentPage:
       type: object
       required: [total, page, pageSize, items]
