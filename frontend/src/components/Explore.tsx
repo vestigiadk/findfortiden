@@ -4,12 +4,12 @@ import { KindIcon } from "../kinds";
 
 // Gode steder at begynde, når man ikke leder efter noget bestemt.
 const ideas: [type: string, title: string, text: string][] = [
-  ["Runesten", "Runesten", "Vikingernes egne ord, hugget i sten"],
-  ["Borg/Voldsted", "Voldsteder", "Banker og grave, hvor borgene lå"],
+  ["Runesten", "Runesten", "Vikingernes egne ord i sten"],
+  ["Borg/Voldsted", "Voldsteder", "Her lå middelalderens borge"],
   ["Langhøj", "Langhøje", "Stenalderens lange gravhøje"],
   ["Skibssætning", "Skibssætninger", "Sten rejst i form som et skib"],
   ["Helleristning/billedsten", "Helleristninger", "Skibe, hjul og figurer i klippen"],
-  ["Hulvej", "Hulveje", "Spor efter århundreders færdsel"],
+  ["Hulvej", "Hulveje", "Slidt ned af hjul og hove"],
   ["Ødekirke", "Ødekirker", "Kirker, der blev forladt"],
   ["Genforeningssten", "Genforeningssten", "Minder om 1920 over hele landet"],
 ];

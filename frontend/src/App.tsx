@@ -1,5 +1,5 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { XIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
@@ -18,8 +18,9 @@ import { historic, prehistoric } from "./periods";
 const MapView = lazy(() => import("./components/MapView"));
 
 const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
-const panelWidth = 400;
-const profileWidth = 168;
+const panelWidth = 340;
+const railWidth = 56;
+const profileWidth = 124;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
@@ -39,6 +40,14 @@ export function App() {
   const [problem, setProblem] = useState("");
   const [snap, setSnap] = useState<Snap>("peek");
   const [drawer, setDrawer] = useState(false);
+  const [panel, setPanel] = useState(true);
+  // Knapperne skifter plads, når sidebaren foldes, så tastaturets fokus skal følge med.
+  const focusNext = useRef("");
+  useEffect(() => {
+    if (focusNext.current) document.querySelector<HTMLElement>(focusNext.current)?.focus();
+    focusNext.current = "";
+  }, [panel]);
+  const fold = (open: boolean, focus = "#fold") => { focusNext.current = focus; setPanel(open); };
 
   const q = params.get("q") ?? "", type = params.get("type") ?? "", period = params.get("periode") ?? "";
   const filters = useMemo<Filters>(() => ({ q, type, period }), [q, type, period]);
@@ -92,7 +101,9 @@ export function App() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
-    if (id !== undefined || isAbout) setSnap((s) => (s === "peek" ? "half" : s));
+    if (id === undefined && !isAbout) return;
+    setSnap((s) => (s === "peek" ? "half" : s));
+    setPanel(true);
   }, [id, isAbout]);
   useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 12, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
 
@@ -156,7 +167,7 @@ export function App() {
     </Box>
   );
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
-  const profile = <Profile counts={counts} active={(isDetails && selected?.period) || period} onSelect={setPeriod} />;
+  const profile = <Profile compact={desktop} counts={counts} active={(isDetails && selected?.period) || period} onSelect={setPeriod} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
@@ -173,19 +184,30 @@ export function App() {
   if (desktop) {
     return (
       <Box sx={{ height: "100dvh", display: "flex" }}>
-        <Box sx={{ width: panelWidth, flexShrink: 0, display: "flex", flexDirection: "column", bgcolor: "background.paper" }}>
-          <Box component="header" sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", px: 2.5, pt: 2, pb: 1.5 }}>
-            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 28 }}>
+        {!panel && (
+          <Box component="section" aria-label="Sidebar" sx={{ width: railWidth, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, pt: 1.25, bgcolor: "background.paper", color: "text.primary" }}>
+            <Typography component="h1" sx={visuallyHidden}>Danmarks fortidsminder</Typography>
+            <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => fold(true, "#panel input")}><MagnifyingGlassIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="Nær mig" title="Nær mig" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+          </Box>
+        )}
+        <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
+          <Box component="header" sx={{ display: "flex", alignItems: "center", pl: 2.5, pr: 1, pt: 1.25, pb: 1 }}>
+            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
               <MuiLink component={Link} to={home} underline="none" color="inherit">Danmarks fortidsminder</MuiLink>
             </Typography>
-            <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ py: 1 }}>Om</MuiLink>
+            <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
+            {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
           <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{content}</Box>
         </Box>
         <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>
-        <Box component="section" aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>{map}</Box>
+        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
+          {map}
+        </Box>
         {alerts}
       </Box>
     );
