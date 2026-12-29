@@ -39,3 +39,18 @@ jobs:
         run: |
           docker run -d --name app -p 8080:8080 -e DATABASE_URL=postgres://localhost/ingen fortidsminder
           curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/healthz || { docker logs app; exit 1; }
+  push:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: rg.fr-par.scw.cloud/vestigia-fortidsminder/app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --platform linux/amd64 -t "$IMAGE" .
+      - name: Log ind på registryet
+        env:
+          SECRET_KEY: ${{ secrets.SCW_REGISTRY_SECRET_KEY }}
+        run: printf '%s' "$SECRET_KEY" | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
+      - run: docker push "$IMAGE"

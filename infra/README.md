@@ -39,3 +39,15 @@ Første deploy sker i denne rækkefølge:
 ## Pris
 
 Databasen koster penge hele døgnet, også uden trafik. `DB-DEV-S` i `fr-par` stod 29. december 2026 til 0,0136 EUR pr. time for noden og 0,0020 EUR pr. time for administration i Scaleways offentlige priskatalog, i alt ca. 11,40 EUR pr. måned (730 timer) før eventuel lagring, backup og moms.
+
+## Images fra GitHub Actions
+
+Når noget flettes til `main`, og testene er grønne, pusher CI et image til `rg.fr-par.scw.cloud/vestigia-fortidsminder/app` med commit-id'et som tag. Det bliver ikke deployet automatisk.
+
+CI bruger en særskilt nøgle, der kun har adgang til container registry i dette projekt. Den udløber 29. december 2027. Efter en udskiftning lægges den nye nøgle i GitHub sådan:
+
+```sh
+key="$(tofu output -raw ci_registry_secret_key)" &&
+  printf '%s' "$key" | gh secret set SCW_REGISTRY_SECRET_KEY --repo vestigiadk/fortidsminder
+unset key
+```
