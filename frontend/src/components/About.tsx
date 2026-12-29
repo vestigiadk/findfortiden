@@ -34,6 +34,10 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Mange fortidsminder har et link til en artikel i <Link href="https://trap.lex.dk/">Trap Danmark</Link> eller et andet værk på <Link href="https://lex.dk/">Lex, Danmarks Nationalleksikon</Link>. Guiden finder artiklerne ud fra navn, type og placering og viser kun dem, der passer tydeligt. En del af koblingerne kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
         </Typography>
+        <Typography variant="h2">Parkering, toiletter og kørestol</Typography>
+        <Typography>
+          Oplysningerne kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og fra GeoFA, hvor kommuner og Naturstyrelsen registrerer friluftsfaciliteter. Data fra GeoFA: <Link href="https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/">@geodanmark</Link> (CC BY 4.0). Er kilderne uenige om et toilet, viser guiden den dårligste vurdering. Kørestolsadgang er kun vurderet for ganske få fortidsminder.
+        </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
           Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.

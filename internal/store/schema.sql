@@ -22,6 +22,8 @@ CREATE INDEX IF NOT EXISTS monument_period_idx ON monument (period);
 
 -- Links til artikler om fortidsmindet, i den rækkefølge de skal vises.
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS articles jsonb NOT NULL DEFAULT '[]';
+-- Parkering, toiletter og kørestolsadgang. NULL, indtil det er importeret.
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS access jsonb;
 
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

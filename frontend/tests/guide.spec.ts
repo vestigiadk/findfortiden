@@ -252,3 +252,21 @@ test("uden artikler er der ingen tom overskrift", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Poskær Stenhus" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Læs mere" })).toHaveCount(0);
 });
+
+test("detaljevisningen fortæller om parkering, toilet og kørestol", async ({ page }) => {
+  await start(page, "/fortidsminde/1");
+  const visit = page.getByRole("region", { name: "Før du tager afsted" });
+  await expect(visit.getByRole("link", { name: "Parkering 180 m væk" })).toHaveAttribute("href", /openstreetmap\.org\/\?mlat=55\.75700&mlon=9\.42000/);
+  await expect(visit).toContainText("Toilet 240 m væk, ikke egnet til kørestol.");
+  await expect(visit).toContainText("Toilet egnet til kørestol 1,2 km væk.");
+  await expect(visit).toContainText("har registreret »Jellinghøjene« som delvist egnet til kørestol.");
+  await accessible(page);
+});
+
+test("guiden siger, når den ikke kender forholdene", async ({ page }) => {
+  await start(page, "/fortidsminde/3");
+  const visit = page.getByRole("region", { name: "Før du tager afsted" });
+  await expect(visit).toContainText("Vi kender ingen parkeringsplads inden for 1 km.");
+  await expect(visit).toContainText("Vi kender intet offentligt toilet inden for 2 km.");
+  await expect(visit).toContainText("Vi ved ikke, om stedet er tilgængeligt med kørestol.");
+});

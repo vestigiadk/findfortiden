@@ -32,12 +32,33 @@ type Monument struct {
 	Dating         string
 	URL            string
 	X, Y           float64
-	// Articles kommer ikke fra WFS'en, men sættes på bagefter.
+	// Articles og Access kommer ikke fra WFS'en, men sættes på bagefter.
 	Articles []Article `json:",omitempty"`
+	Access   *Access   `json:",omitempty"`
 }
 
 // Article er et link til en artikel om fortidsmindet.
 type Article struct{ Title, URL string }
+
+// Access er det, vi ved om at besøge fortidsmindet. Felter uden værdi er ukendte,
+// eller der er intet i nærheden.
+type Access struct {
+	Parking *Facility `json:",omitempty"`
+	Toilet  *Facility `json:",omitempty"`
+	// WheelchairToilet er kun sat, hvis det nærmeste toilet ikke er egnet til kørestol.
+	WheelchairToilet *Facility `json:",omitempty"`
+	Site             *Site     `json:",omitempty"`
+}
+
+// Facility er en parkeringsplads eller et toilet.
+type Facility struct {
+	Distance   int // meter i luftlinje
+	Lon, Lat   float64
+	Wheelchair string `json:",omitempty"` // yes, limited, no eller tom
+}
+
+// Site er kommunens vurdering af et formidlingssted ved fortidsmindet.
+type Site struct{ Name, Wheelchair string }
 
 type Client struct {
 	URL      string

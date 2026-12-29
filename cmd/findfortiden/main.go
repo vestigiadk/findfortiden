@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/vestigiadk/findfortiden/internal/access"
 	"github.com/vestigiadk/findfortiden/internal/lex"
 	"github.com/vestigiadk/findfortiden/internal/store"
 	"github.com/vestigiadk/findfortiden/internal/web"
@@ -124,6 +125,16 @@ func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
 		return nil, fmt.Errorf("artikler: kun %d fortidsminder fik et link, ventede mindst %d", linked, minLinked)
 	}
 	slog.Info("artikler fundet", "fortidsminder", linked)
+	osm, err := access.FetchOSM(ctx, client, access.OSMURL)
+	if err != nil {
+		return nil, fmt.Errorf("OpenStreetMap: %w", err)
+	}
+	geofa, err := access.FetchGeoFA(ctx, client, access.GeoFAURL)
+	if err != nil {
+		return nil, fmt.Errorf("GeoFA: %w", err)
+	}
+	access.Link(ms, append(osm, geofa...))
+	slog.Info("faciliteter fundet", "osm", len(osm), "geofa", len(geofa))
 	return ms, nil
 }
 

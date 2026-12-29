@@ -107,7 +107,32 @@ export interface components {
             sourceUrl: string;
             /** @description Artikler om fortidsmindet på Lex, herunder Trap Danmark */
             articles: components["schemas"]["Article"][];
+            access?: components["schemas"]["Access"];
         };
+        /** @description Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden. */
+        Access: {
+            parking?: components["schemas"]["Facility"];
+            toilet?: components["schemas"]["Facility"];
+            wheelchairToilet?: components["schemas"]["Facility"];
+            site?: components["schemas"]["Site"];
+        };
+        Facility: {
+            /** @description Meter i luftlinje */
+            distance: number;
+            lon: number;
+            lat: number;
+            wheelchair?: components["schemas"]["Wheelchair"];
+        };
+        /** @description Vurdering af et formidlingssted ved fortidsmindet, fra GeoFA */
+        Site: {
+            name: string;
+            wheelchair: components["schemas"]["Wheelchair"];
+        };
+        /**
+         * @description Om stedet er egnet til kørestol
+         * @enum {string}
+         */
+        Wheelchair: "yes" | "limited" | "no";
         Article: {
             title: string;
             url: string;
