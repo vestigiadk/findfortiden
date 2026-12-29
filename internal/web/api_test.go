@@ -54,8 +54,9 @@ func TestAPIFollowsContract(t *testing.T) {
 		want int
 	}{
 		{"/api/v1/monuments", &fake{}, 200},
-		{"/api/v1/monuments?q=h%C3%B8j&type=Rundh%C3%B8j&period=Stenalder&period=Bronzealder&bbox=8,54,13,58&page=2&pageSize=10", &fake{}, 200},
+		{"/api/v1/monuments?q=h%C3%B8j&type=Rundh%C3%B8j&period=Stenalder&period=Bronzealder&worthVisiting=true&bbox=8,54,13,58&page=2&pageSize=10", &fake{}, 200},
 		{"/api/v1/monuments?page=0", &fake{}, 400},
+		{"/api/v1/monuments?worthVisiting=1", &fake{}, 400},
 		{"/api/v1/monuments?pageSize=101", &fake{}, 400},
 		{"/api/v1/monuments?bbox=1,2,3", &fake{}, 400},
 		{"/api/v1/monuments", broken, 500},

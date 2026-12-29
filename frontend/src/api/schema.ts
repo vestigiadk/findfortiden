@@ -86,7 +86,16 @@ export interface components {
             period: string;
             lon: number;
             lat: number;
+            attraction?: components["schemas"]["Attraction"];
+            sign?: components["schemas"]["Sign"];
         };
+        /**
+         * @description Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er.
+         * @enum {string}
+         */
+        Attraction: "world" | "national" | "local";
+        /** @description Om der er et skilt på stedet ifølge registeret */
+        Sign: boolean;
         MonumentDetails: {
             id: number;
             name: string;
@@ -95,6 +104,8 @@ export interface components {
             period: string;
             lon: number;
             lat: number;
+            attraction?: components["schemas"]["Attraction"];
+            sign?: components["schemas"]["Sign"];
             /** @description Ansvarligt museum */
             museum: string;
             /** @description Museets websted. Mangler, hvis guiden ikke kender det. */
@@ -159,6 +170,8 @@ export interface components {
                 name: string;
                 type: string;
                 period: string;
+                attraction?: components["schemas"]["Attraction"];
+                sign?: components["schemas"]["Sign"];
             };
             geometry: {
                 /** @enum {string} */
@@ -184,6 +197,8 @@ export interface components {
             types: components["schemas"]["TypeCount"][];
             /** @description Kronologisk */
             periods: components["schemas"]["Count"][];
+            /** @description Antal seværdigheder og steder med skilt */
+            worthVisiting: number;
         };
         Problem: {
             title: string;
@@ -210,6 +225,8 @@ export interface components {
         type: string[];
         /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
         period: string[];
+        /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+        worthVisiting: boolean;
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
     };
@@ -228,6 +245,8 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
+                /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+                worthVisiting?: components["parameters"]["worthVisiting"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
                 page?: number;
@@ -285,6 +304,8 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
+                /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+                worthVisiting?: components["parameters"]["worthVisiting"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
             };

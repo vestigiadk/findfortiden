@@ -11,6 +11,7 @@ import { LoadingRows, Notice, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
 import { FilterBar, FilterTags, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
+import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
 import { siteName } from "./site";
@@ -53,10 +54,10 @@ export function App() {
 
   const filters = useMemo<Filters>(() => {
     const p = new URLSearchParams(search);
-    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode") };
+    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege") };
   }, [search]);
-  const { q, types, periods } = filters;
-  const filtered = !!(q || types.length || periods.length);
+  const { q, types, periods, worth } = filters;
+  const filtered = !!(q || types.length || periods.length || worth);
 
   const meta = useMeta();
   const points = usePoints(filters);
@@ -68,6 +69,7 @@ export function App() {
     if (next.q) p.set("q", next.q);
     next.types.forEach((t) => p.append("type", t));
     next.periods.forEach((name) => p.append("periode", name));
+    if (next.worth) p.set("vaerd-at-besoege", "1");
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
   }, [filters, navigate]);
   const setQuery = useCallback((text: string) => change({ q: text }), [change]);
@@ -164,6 +166,7 @@ export function App() {
       </>;
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
+  const worthButton = <WorthButton chosen={worth} count={meta.data?.worthVisiting} onMap={!desktop} onChange={(w) => change({ worth: w })} />;
   const listHeader = (
     <Box component="section" aria-label="Antal og valg">
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
@@ -208,7 +211,7 @@ export function App() {
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
-          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>}
+          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}{worthButton}</Box>}
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
         </Box>
@@ -228,11 +231,14 @@ export function App() {
           // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
           "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}</Box>
       <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 20 }}><SearchField value={q} onChange={setQuery} /></Box>
-      <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
-        sx={{ position: "absolute", left: 10, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
-        <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
-        <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
-      </ButtonBase>
+      <Box sx={{ position: "absolute", left: 10, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", gap: 1 }}>
+        <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
+          sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
+          <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
+          <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
+        </ButtonBase>
+        {worthButton}
+      </Box>
       <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
         <Box component="main" ref={scroller}>
           {content}

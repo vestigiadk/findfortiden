@@ -50,7 +50,7 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 
 | Sti | Indhold |
 |---|---|
-| `/api/v1/monuments` | Søgning med `q`, `type`, `period` (de to sidste kan gentages), `bbox`, `page` og `pageSize` |
+| `/api/v1/monuments` | Søgning med `q`, `type`, `period` (de to sidste kan gentages), `worthVisiting`, `bbox`, `page` og `pageSize` |
 | `/api/v1/monuments/{id}` | Ét fortidsminde |
 | `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
 | `/api/v1/meta` | Filtre med antal og tidspunkt for seneste import |
@@ -67,7 +67,8 @@ Opgjort 29. december 2026.
 ### Fund og Fortidsminder (Slots- og Kulturstyrelsen)
 
 - **WFS:** `https://kulturarv.slks.dk/api/ows/ff/wfs`. Dokumenteret og uden nøgle. Laget `ff:lokalitet_beskyttet` har 35.230 beskyttede fortidsminder med stednavn, anlægstype, datering og punkt. Et svar rummer højst 10.000 poster, så der skal pagineres.
-- **JSON:API:** `https://kulturarv.slks.dk/api/ff`. Bruges af styrelsens eget Kulturarvskort, men er ikke nævnt i deres udviklervejledning og kan derfor ændre sig uden varsel. Her ligger formidlingstekster, seværdighedskategorier og fotos.
+- **JSON:API:** `https://kulturarv.slks.dk/api/ff`. Bruges af styrelsens eget Kulturarvskort, men er ikke nævnt i deres udviklervejledning og kan derfor ændre sig uden varsel. Importen henter seværdighedskategori og skilt herfra med seks kald, da de hverken findes i WFS'en eller i den daglige GeoPackage-eksport. Formidlingstekster og fotos hentes ikke.
+- **»Værd at besøge«** er de 2.629 fortidsminder, der enten er verdensarv (3), national (415) eller lokal seværdighed (620) eller har et skilt på stedet (2.105). Reglerne står i `internal/attraction`. Svigter kilden, stopper importen, og de eksisterende data bliver stående.
 - **Nationale seværdigheder:** 415 fortidsminder, heraf 412 med formidlingstekst og 249 med mindst ét offentligt foto.
 
 Styrelsen [skriver](https://slks.dk/omraader/kulturarv/databaserne/rettigheder-til-data/), at al dokumentation, herunder fotos, er udgivet under CC BY-NC-ND 4.0: kreditering, ikke-kommerciel brug og ingen bearbejdelse. Data og fotos fra styrelsen lægges derfor ikke i dette repo.
@@ -105,7 +106,7 @@ Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. O
 
 | Hvem | Hvad |
 | --- | --- |
-| Slots- og Kulturstyrelsen | Om registerets data må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0 |
+| Slots- og Kulturstyrelsen | Om registerets data må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0. Om importen må bruge det udokumenterede JSON:API |
 | Lex | Om importen må bruge tjenesten bag kortet på trap.lex.dk. At linke til artiklerne er tilladt |
 | Os selv | Hvordan guiden opfylder ODbL for de oplysninger, den udleder af OpenStreetMap og gemmer. Det kræver ingen tilladelse, men databasen kan være omfattet af krav om deling på samme vilkår |
 

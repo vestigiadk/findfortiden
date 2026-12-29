@@ -45,6 +45,7 @@ const (
 type Store interface {
 	Search(ctx context.Context, f store.Filter, limit, offset int) ([]store.Monument, int, error)
 	Get(ctx context.Context, id int) (store.Monument, error)
+	WorthVisiting(ctx context.Context) (int, error)
 	Extras(ctx context.Context, id int) ([]wfs.Article, *wfs.Access, error)
 	Points(ctx context.Context, f store.Filter) ([]store.Point, error)
 	AllPoints(ctx context.Context) ([]byte, int64, error)

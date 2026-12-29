@@ -31,6 +31,13 @@ func parseFilter(q url.Values) (store.Filter, error) {
 		}
 	}
 	f.Types, f.NotOther = kind.Expand(types)
+	switch q.Get("worthVisiting") {
+	case "", "false":
+	case "true":
+		f.WorthVisiting = true
+	default:
+		return f, errBadFilter
+	}
 	if raw := q.Get("bbox"); raw != "" {
 		parts := strings.Split(raw, ",")
 		if len(parts) != 4 {

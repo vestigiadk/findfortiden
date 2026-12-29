@@ -24,6 +24,10 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Perioderne vises som jordlag, hvor det ældste ligger nederst. Inddelingen er guidens egen forenkling af registerets dateringer. Mange høje er kun dateret til oldtiden. De vises, når du vælger hele oldtiden, men ikke under de enkelte perioder. På det enkelte fortidsminde følger årstallene styrelsens egen liste over dateringer. Alle årstal er omtrentlige.
         </Typography>
+        <Typography variant="h2">Værd at besøge</Typography>
+        <Typography>
+          Filteret viser de fortidsminder, som registeret udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Stederne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
+        </Typography>
         <Typography variant="h2">Din placering</Typography>
         <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
         <Typography variant="h2">Data</Typography>
