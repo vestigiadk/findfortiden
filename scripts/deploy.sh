@@ -1,0 +1,44 @@
+#!/bin/bash
+# Sætter containerne på Scaleway til et image fra registryet: deploy.sh <commit-id>
+# Kræver SCW_SECRET_KEY. Kan også bruges til at rulle tilbage til en ældre version.
+set -euo pipefail
+
+[[ ${1:-} =~ ^[0-9a-f]{40}$ ]] || { echo "brug: $0 <fuldt commit-id>" >&2; exit 2; }
+: "${SCW_SECRET_KEY:?mangler}"
+image=rg.fr-par.scw.cloud/vestigia-fortidsminder/app:$1
+api=https://api.scaleway.com/containers/v1/regions/fr-par/containers
+
+# Nøglen gives via stdin, så den ikke kan ses i proceslisten.
+call() {
+  printf 'header = "X-Auth-Token: %s"\n' "$SCW_SECRET_KEY" |
+    curl --config - --silent --show-error --fail-with-body --max-time 30 "$@"
+}
+
+deploy() {
+  local name=$1 id=$2 state status
+  # Svaret indeholder containerens opsætning og skrives derfor ikke i loggen.
+  call --request PATCH --json "{\"image\":\"$image\"}" --output /dev/null "$api/$id"
+  for _ in {1..60}; do
+    sleep 3
+    state=$(call "$api/$id")
+    status=$(jq -r .status <<<"$state")
+    case $status in
+      ready)
+        [[ $(jq -r .image <<<"$state") == "$image" ]] || { echo "$name kører et andet image" >&2; return 1; }
+        echo "$name kører ${image##*:}"
+        return ;;
+      error)
+        echo "$name fejlede: $(jq -r .error_message <<<"$state")" >&2
+        return 1 ;;
+    esac
+  done
+  echo "$name blev ikke klar; status er $status" >&2
+  return 1
+}
+
+# Id'erne ændrer sig kun, hvis OpenTofu opretter containerne på ny.
+deploy import 00814480-e758-462c-bade-38100e1b7d1e
+deploy app 7cb8b449-5472-4129-9f22-b018218dfd1f
+curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 30 --output /dev/null \
+  https://fortidsminder129e64cc-app.functions.fnc.fr-par.scw.cloud/
+echo "forsiden svarer"

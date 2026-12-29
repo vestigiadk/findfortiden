@@ -3,11 +3,11 @@ output "registry_endpoint" {
 }
 
 output "app_url" {
-  value = one(scaleway_container.app[*].public_endpoint)
+  value = scaleway_container.app.public_endpoint
 }
 
 output "import_url" {
-  value = one(scaleway_container.import[*].public_endpoint)
+  value = scaleway_container.import.public_endpoint
 }
 
 output "ci_registry_secret_key" {
@@ -19,5 +19,11 @@ output "ci_registry_secret_key" {
 output "upload_secret_key" {
   description = "Lægges i nøgleringen som fortidsminder-upload, se README.md."
   value       = scaleway_iam_api_key.upload.secret_key
+  sensitive   = true
+}
+
+output "deploy_secret_key" {
+  description = "Lægges i GitHubs miljø production som SCW_DEPLOY_SECRET_KEY, se README.md."
+  value       = scaleway_iam_api_key.deploy.secret_key
   sensitive   = true
 }

@@ -9,14 +9,18 @@ resource "scaleway_container_namespace" "main" {
   description = "Fortidsminder"
 }
 
-resource "scaleway_container" "app" {
-  count = var.image == null ? 0 : 1
+# CI udruller nye versioner, så OpenTofu ignorerer ændringer af image. latest
+# bruges kun, når en container oprettes.
+locals {
+  image = "${scaleway_registry_namespace.main.endpoint}/app:latest"
+}
 
+resource "scaleway_container" "app" {
   name                   = "app"
   namespace_id           = scaleway_container_namespace.main.id
-  image                  = var.image
+  image                  = local.image
   port                   = 8080
-  privacy                = var.container_privacy
+  privacy                = "public"
   https_connections_only = true
 
   # Skøn ud fra ca. 65 MB målt lokalt. CPU og hukommelse følges ad, se providerens tabel.
@@ -52,16 +56,18 @@ resource "scaleway_container" "app" {
     interval          = "30s"
     timeout           = "5s"
   }
+
+  lifecycle {
+    ignore_changes = [image]
+  }
 }
 
 # Serverless Jobs kan ikke nå et Private Network. Importen kører derfor som en
 # container, der vækkes over HTTP af en cron-trigger.
 resource "scaleway_container" "import" {
-  count = var.image == null ? 0 : 1
-
   name                   = "import"
   namespace_id           = scaleway_container_namespace.main.id
-  image                  = var.image
+  image                  = local.image
   args                   = ["serve-import"]
   port                   = 8080
   privacy                = "private"
@@ -86,13 +92,15 @@ resource "scaleway_container" "import" {
     interval          = "5s"
     timeout           = "1s"
   }
+
+  lifecycle {
+    ignore_changes = [image]
+  }
 }
 
 resource "scaleway_container_trigger" "nightly_import" {
-  count = var.image == null ? 0 : 1
-
   name         = "natlig-import"
-  container_id = scaleway_container.import[0].id
+  container_id = scaleway_container.import.id
 
   destination_config {
     http_path   = "/import"

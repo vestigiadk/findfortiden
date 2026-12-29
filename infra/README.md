@@ -27,12 +27,12 @@ tofu plan -out=prod.tfplan
 tofu apply prod.tfplan
 ```
 
-Containerne oprettes først, når variablen `image` er sat. Uden den vil OpenTofu slette dem igen. `container_privacy` afgør, om webserveren er offentlig; import-containeren er altid privat.
+OpenTofu styrer alt undtagen, hvilken version containerne kører. Det gør CI, se nedenfor. Webserveren er offentlig, og import-containeren er privat.
 
-Første deploy sker i denne rækkefølge:
+Når alt oprettes fra bunden, skal der ligge et image i registryet, før containerne kan oprettes:
 
-1. `apply` uden `image` opretter registry, netværk og database.
-2. Skriv det ønskede image i `image.auto.tfvars`, og kør `plan` og `apply`. En ny version deployes på samme måde.
+1. Kør `tofu apply -target=scaleway_registry_namespace.main`, og push et image som `app:latest`.
+2. Kør `plan` og `apply`, og ret adresser og id'er i `import.sh` og `scripts/deploy.sh`.
 3. Kør `./import.sh`, så tabellerne bliver oprettet.
 4. Kør `plan` og `apply` igen. Webserverens læseadgang gælder først de nye tabeller, når rettigheden er synkroniseret.
 
@@ -56,14 +56,22 @@ Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem
 
 Databasen koster penge hele døgnet, også uden trafik. `DB-DEV-S` i `fr-par` stod 29. december 2026 til 0,0136 EUR pr. time for noden og 0,0020 EUR pr. time for administration i Scaleways offentlige priskatalog, i alt ca. 11,40 EUR pr. måned (730 timer) før eventuel lagring, backup og moms.
 
-## Images fra GitHub Actions
+## Udrulning fra GitHub Actions
 
-Når noget flettes til `main`, og testene er grønne, pusher CI et image til `rg.fr-par.scw.cloud/vestigia-fortidsminder/app` med commit-id'et som tag. Det bliver ikke deployet automatisk.
+Når noget flettes til `main`, og testene er grønne, pusher CI et image til `rg.fr-par.scw.cloud/vestigia-fortidsminder/app` med commit-id'et som tag. Derefter udruller CI det til begge containere med `scripts/deploy.sh`.
 
-CI bruger en særskilt nøgle, der kun har adgang til container registry i dette projekt. Den udløber 29. december 2027. Efter en udskiftning lægges den nye nøgle i GitHub sådan:
+Rul tilbage ved at køre scriptet med en ældre version. Næste fletning til `main` udruller den nyeste igen:
+
+```sh
+SCW_SECRET_KEY="$(scw -p fortidsminder config get secret-key)" ../scripts/deploy.sh <commit-id>
+```
+
+CI har to nøgler, som udløber 29. december 2027. Den ene har kun adgang til container registry. Den anden kan ændre containere og ligger i miljøet `production`, som kun `main` kan bruge. Efter en udskiftning lægges de i GitHub sådan:
 
 ```sh
 key="$(tofu output -raw ci_registry_secret_key)" &&
   printf '%s' "$key" | gh secret set SCW_REGISTRY_SECRET_KEY --repo vestigiadk/fortidsminder
+key="$(tofu output -raw deploy_secret_key)" &&
+  printf '%s' "$key" | gh secret set SCW_DEPLOY_SECRET_KEY --env production --repo vestigiadk/fortidsminder
 unset key
 ```

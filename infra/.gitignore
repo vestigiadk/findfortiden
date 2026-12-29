@@ -3,4 +3,3 @@
 *.tfstate.*
 *.tfplan
 *.tfvars
-!image.auto.tfvars
