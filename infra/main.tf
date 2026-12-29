@@ -1,4 +1,3 @@
-# Imaget indeholder styrelsens data og skal derfor være privat.
 resource "scaleway_registry_namespace" "main" {
   name        = "vestigia-fortidsminder"
   description = "Images til fortidsminder"
@@ -26,7 +25,7 @@ resource "scaleway_container" "app" {
 
   # max_scale begrænser også, hvor meget et trafikudsving kan koste.
   min_scale = 0
-  max_scale = 2
+  max_scale = 1
   timeout   = 30
 
   args               = ["serve"]
@@ -40,8 +39,8 @@ resource "scaleway_container" "app" {
     http {
       path = "/healthz"
     }
-    failure_threshold = 30
-    interval          = "2s"
+    failure_threshold = 12
+    interval          = "5s"
     timeout           = "1s"
   }
 
@@ -83,8 +82,8 @@ resource "scaleway_container" "import" {
     http {
       path = "/healthz"
     }
-    failure_threshold = 30
-    interval          = "2s"
+    failure_threshold = 12
+    interval          = "5s"
     timeout           = "1s"
   }
 }

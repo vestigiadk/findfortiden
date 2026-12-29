@@ -27,14 +27,22 @@ tofu plan -out=prod.tfplan
 tofu apply prod.tfplan
 ```
 
-Containeren oprettes først, når variablen `image` er sat. Den er privat, indtil licensen til Slots- og Kulturstyrelsens data er afklaret.
+Containerne oprettes først, når variablen `image` er sat. Uden den vil OpenTofu slette dem igen. `container_privacy` afgør, om webserveren er offentlig; import-containeren er altid privat.
 
 Første deploy sker i denne rækkefølge:
 
 1. `apply` uden `image` opretter registry, netværk og database.
-2. Push et image, og kør `apply` med `-var image=...`.
-3. Kør importen én gang, så tabellerne bliver oprettet.
+2. Skriv det ønskede image i `image.auto.tfvars`, og kør `plan` og `apply`. En ny version deployes på samme måde.
+3. Kør `./import.sh`, så tabellerne bliver oprettet.
 4. Kør `plan` og `apply` igen. Webserverens læseadgang gælder først de nye tabeller, når rettigheden er synkroniseret.
+
+## Opdatering af data
+
+```sh
+./import.sh
+```
+
+Scriptet kræver Go. Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren. Scaleway kunne ikke nå `kulturarv.slks.dk` den 29. december 2026, så den natlige trigger fejler, indtil det er løst. En fejlet import ændrer ikke de nuværende data.
 
 ## Pris
 
