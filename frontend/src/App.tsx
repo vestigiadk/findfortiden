@@ -192,7 +192,7 @@ export function App() {
             <Typography component="h1" sx={visuallyHidden}>Danmarks fortidsminder</Typography>
             <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => fold(true, "#panel input")}><MagnifyingGlassIcon size={22} /></IconButton>
-            <IconButton color="inherit" aria-label="Nær mig" title="Nær mig" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
           </Box>
         )}
         <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
@@ -203,7 +203,7 @@ export function App() {
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
-          <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>
+          <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{content}</Box>
         </Box>

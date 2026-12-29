@@ -41,7 +41,7 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
       <TypePicker types={types} chosen={filters.types} onChange={(t) => onChange({ types: t })} />
       <Button variant={near ? "contained" : "outlined"} aria-pressed={near} onClick={onNear} loading={locating} loadingPosition="start"
         startIcon={<GpsFixIcon size={20} aria-hidden />} sx={{ whiteSpace: "nowrap", bgcolor: near ? undefined : "#fff" }}>
-        Nær mig
+        I nærheden
       </Button>
     </Box>
   );
