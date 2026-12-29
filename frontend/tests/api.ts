@@ -17,6 +17,16 @@ const groupOf: Record<string, string> = { Runesten: "Runesten og andre sten", "R
 const count = (key: "type" | "period") =>
   Object.entries(Object.groupBy(monuments, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
 
+const access: Record<number, components["schemas"]["Access"]> = {
+  1: {
+    parking: { distance: 182, lon: 9.42, lat: 55.757 },
+    toilet: { distance: 240, lon: 9.42, lat: 55.758, wheelchair: "no" },
+    wheelchairToilet: { distance: 1240, lon: 9.43, lat: 55.76, wheelchair: "yes" },
+    site: { name: "Jellinghøjene", wheelchair: "limited" },
+  },
+  3: {},
+};
+
 const articles = [
   { title: "Jelling voldsted", url: "https://lex.dk/Jelling" },
   { title: "Borg/Voldsted, Jelling", url: "https://trap.lex.dk/Borg/Voldsted,_Jelling" },
@@ -43,7 +53,7 @@ export async function mockApi(page: Page) {
     if (id) {
       const m = monuments.find((x) => x.id === id);
       if (!m) return route.fulfill({ status: 404, json: { title: "Not Found", status: 404, detail: "Findes ikke." } });
-      return route.fulfill({ json: { ...m, museum: "VejleMuseerne", siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [] } satisfies components["schemas"]["MonumentDetails"] });
+      return route.fulfill({ json: { ...m, museum: "VejleMuseerne", siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id] } satisfies components["schemas"]["MonumentDetails"] });
     }
     return route.fulfill({ json: { total: hits.length, page: 1, pageSize: 50, items: hits } satisfies components["schemas"]["MonumentPage"] });
   });

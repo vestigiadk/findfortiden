@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/vestigiadk/findfortiden/internal/period"
@@ -95,12 +94,12 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		ALTER TABLE incoming DROP COLUMN geom, ADD COLUMN x float8, ADD COLUMN y float8`); err != nil {
 		return err
 	}
-	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "x", "y"}
+	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "access", "x", "y"}
 	_, err = tx.CopyFrom(ctx, pgx.Identifier{"incoming"}, cols, pgx.CopyFromSlice(len(ms), func(i int) ([]any, error) {
 		m := ms[i]
 		p := period.Of(m.Dating)
 		search := Normalize(strings.Join([]string{m.Name, m.Type, m.Dating, p, m.SiteNo, m.ProtectionID}, " "))
-		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.X, m.Y}, nil
+		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.X, m.Y}, nil
 	}))
 	if err != nil {
 		return err
@@ -108,8 +107,8 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 	if _, err := tx.Exec(ctx, `DELETE FROM monument`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, geom)
-		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles,
+	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, geom)
+		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access,
 		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
 		return err
 	}
@@ -208,20 +207,17 @@ func (s *Store) Get(ctx context.Context, id int) (Monument, error) {
 	return m, err
 }
 
-// Articles returnerer links til artikler om fortidsmindet.
-func (s *Store) Articles(ctx context.Context, id int) ([]wfs.Article, error) {
+// Extras returnerer artikler om fortidsmindet og oplysninger om at besøge det.
+func (s *Store) Extras(ctx context.Context, id int) ([]wfs.Article, *wfs.Access, error) {
 	var articles []wfs.Article
-	err := s.pool.QueryRow(ctx, `SELECT articles FROM monument WHERE id = $1`, id).Scan(&articles)
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) && pg.Code == "42703" {
-		// Kolonnen kommer først ved næste import. Indtil da skal en ny version af
-		// guiden stadig virke.
-		return nil, nil
-	}
+	var access *wfs.Access
+	// Nye kolonner kommer først ved næste import. Via to_jsonb er en manglende
+	// kolonne NULL i stedet for en fejl, så en ny version af guiden virker imens.
+	err := s.pool.QueryRow(ctx, `SELECT j->'articles', NULLIF(j->'access', 'null') FROM (SELECT to_jsonb(m) AS j FROM monument m WHERE id = $1) _`, id).Scan(&articles, &access)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
+		return nil, nil, ErrNotFound
 	}
-	return articles, err
+	return articles, access, err
 }
 
 type Point struct {

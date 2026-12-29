@@ -140,6 +140,37 @@ components:
           type: array
           description: "Artikler om fortidsmindet på Lex, herunder Trap Danmark"
           items: { $ref: "#/components/schemas/Article" }
+        access: { $ref: "#/components/schemas/Access" }
+    Access:
+      type: object
+      description: "Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden."
+      additionalProperties: false
+      properties:
+        parking: { $ref: "#/components/schemas/Facility" }
+        toilet: { $ref: "#/components/schemas/Facility" }
+        wheelchairToilet: { $ref: "#/components/schemas/Facility" }
+        site: { $ref: "#/components/schemas/Site" }
+    Facility:
+      type: object
+      required: [distance, lon, lat]
+      additionalProperties: false
+      properties:
+        distance: { type: integer, description: "Meter i luftlinje" }
+        lon: { type: number }
+        lat: { type: number }
+        wheelchair: { $ref: "#/components/schemas/Wheelchair" }
+    Site:
+      type: object
+      description: "Vurdering af et formidlingssted ved fortidsmindet, fra GeoFA"
+      required: [name, wheelchair]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        wheelchair: { $ref: "#/components/schemas/Wheelchair" }
+    Wheelchair:
+      type: string
+      description: "Om stedet er egnet til kørestol"
+      enum: ["yes", "limited", "no"]
     Article:
       type: object
       required: [title, url]

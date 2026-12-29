@@ -37,8 +37,9 @@ func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 	}
 	return one, f.err
 }
-func (f *fake) Articles(context.Context, int) ([]wfs.Article, error) {
-	return []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}, f.err
+func (f *fake) Extras(context.Context, int) ([]wfs.Article, *wfs.Access, error) {
+	near := &wfs.Facility{Distance: 120, Lon: 8.55, Lat: 56.88, Wheelchair: "yes"}
+	return []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}, &wfs.Access{Parking: near, Toilet: near, WheelchairToilet: near, Site: &wfs.Site{Name: "Kraghøj", Wheelchair: "no"}}, f.err
 }
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
 	return []store.Point{{ID: 1, Name: one.Name, Lon: 8.123456789, Lat: 56}}, f.err

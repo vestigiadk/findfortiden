@@ -9,6 +9,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -76,27 +77,31 @@ func TestSearch(t *testing.T) {
 	}
 }
 
-func TestArticles(t *testing.T) {
+func TestExtras(t *testing.T) {
 	s := testStore(t)
-	want := []wfs.Article{{Title: "B", URL: "https://lex.dk/B"}, {Title: "A", URL: "https://trap.lex.dk/A"}}
+	articles := []wfs.Article{{Title: "B", URL: "https://lex.dk/B"}, {Title: "A", URL: "https://trap.lex.dk/A"}}
+	access := &wfs.Access{Toilet: &wfs.Facility{Distance: 120, Lon: 9.5, Lat: 56, Wheelchair: "no"}, Site: &wfs.Site{Name: "Høj", Wheelchair: "limited"}}
 	ms := slices.Clone(sample)
-	ms[0].Articles = want
-	for range 2 { // Gentagen import må ikke efterlade dubletter.
+	ms[0].Articles, ms[0].Access = articles, access
+	for range 2 { // Gentagen import må ikke ændre noget.
 		if err := s.Replace(t.Context(), ms, 1); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got, err := s.Articles(t.Context(), 1); err != nil || !slices.Equal(got, want) {
-		t.Errorf("fik %v, ventede %v (fejl %v)", got, want, err)
+	if a, b, err := s.Extras(t.Context(), 1); err != nil || !slices.Equal(a, articles) || !reflect.DeepEqual(b, access) {
+		t.Errorf("fik %v og %+v (fejl %v)", a, b, err)
 	}
-	if got, err := s.Articles(t.Context(), 2); err != nil || len(got) != 0 {
-		t.Errorf("fik %v, ventede ingen (fejl %v)", got, err)
+	if a, b, err := s.Extras(t.Context(), 2); err != nil || len(a) != 0 || b != nil {
+		t.Errorf("fik %v og %+v, ventede intet (fejl %v)", a, b, err)
 	}
-	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN articles`); err != nil {
+	if _, _, err := s.Extras(t.Context(), 99); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ventede ErrNotFound, fik %v", err)
+	}
+	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN articles, DROP COLUMN access`); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.Articles(t.Context(), 1); err != nil || len(got) != 0 {
-		t.Errorf("uden kolonne: fik %v (fejl %v)", got, err)
+	if a, b, err := s.Extras(t.Context(), 1); err != nil || len(a) != 0 || b != nil {
+		t.Errorf("uden kolonner: fik %v og %+v (fejl %v)", a, b, err)
 	}
 }
 

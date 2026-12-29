@@ -3,23 +3,14 @@ package lex
 import (
 	"context"
 	"fmt"
-	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/vestigiadk/findfortiden/internal/geo"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
-
-func TestUTM32(t *testing.T) {
-	// Kontrolpunkter fra PostGIS: ST_Transform(..., 25832).
-	for _, c := range []struct{ lat, lon, x, y float64 }{{56.88, 8.55, 472575.643, 6304118.408}, {55.1, 15.1, 888982.341, 6122928.564}, {57.7, 10.6, 595359.083, 6396436.575}, {54.6, 11.9, 687323.374, 6054146.910}} {
-		if x, y := utm32(c.lat, c.lon); math.Hypot(x-c.x, y-c.y) > 0.01 {
-			t.Errorf("%v, %v: fik %.3f, %.3f, ventede %.3f, %.3f", c.lat, c.lon, x, y, c.x, c.y)
-		}
-	}
-}
 
 func TestNormalize(t *testing.T) {
 	for a, b := range map[string]string{"Kraghøi": "Krag-Høj", "Paaskjær  Stenhus": "påskjær stenhus", "Gl. Kirke": "Gamle Kirke", "Høje Bro (vest)": "høje bro"} {
@@ -43,7 +34,7 @@ func place(name string, meters float64) Place {
 }
 
 func monument(id int, name, kind string, meters float64) wfs.Monument {
-	x, y := utm32(north(meters))
+	x, y := geo.UTM32(north(meters))
 	return wfs.Monument{ID: id, Name: name, Type: kind, X: x, Y: y}
 }
 

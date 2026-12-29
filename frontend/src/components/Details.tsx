@@ -7,6 +7,7 @@ import { explain, KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
 import { Notice, RowList } from "./ResultList";
+import { Visit } from "./Visit";
 
 const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
 
@@ -76,6 +77,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
+        {m.access && <Visit access={m.access} />}
         {m.articles.length > 0 && <>
           <Typography variant="h2" sx={{ mt: 3 }}>Læs mere</Typography>
           <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 0.5 }}>

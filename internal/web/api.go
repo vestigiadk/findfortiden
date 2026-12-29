@@ -13,6 +13,7 @@ import (
 	"github.com/vestigiadk/findfortiden/internal/kind"
 	"github.com/vestigiadk/findfortiden/internal/period"
 	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 // Beskrivelsen er kontrakten med frontenden. Testene holder svarene op mod den.
@@ -40,6 +41,33 @@ type apiMonumentDetails struct {
 	ProtectionZone bool         `json:"protectionZone"`
 	SourceURL      string       `json:"sourceUrl"`
 	Articles       []apiArticle `json:"articles"`
+	Access         *apiAccess   `json:"access,omitempty"`
+}
+
+type apiAccess struct {
+	Parking          *apiFacility `json:"parking,omitempty"`
+	Toilet           *apiFacility `json:"toilet,omitempty"`
+	WheelchairToilet *apiFacility `json:"wheelchairToilet,omitempty"`
+	Site             *apiSite     `json:"site,omitempty"`
+}
+
+type apiFacility struct {
+	Distance   int     `json:"distance"`
+	Lon        float64 `json:"lon"`
+	Lat        float64 `json:"lat"`
+	Wheelchair string  `json:"wheelchair,omitempty"`
+}
+
+type apiSite struct {
+	Name       string `json:"name"`
+	Wheelchair string `json:"wheelchair"`
+}
+
+func accessOf(a *wfs.Access) *apiAccess {
+	if a == nil {
+		return nil
+	}
+	return &apiAccess{(*apiFacility)(a.Parking), (*apiFacility)(a.Toilet), (*apiFacility)(a.WheelchairToilet), (*apiSite)(a.Site)}
 }
 
 type apiArticle struct {
@@ -132,12 +160,12 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	articles, err := s.db.Articles(r.Context(), m.ID)
+	articles, access, err := s.db.Extras(r.Context(), m.ID)
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles))}
+	res := apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles)), accessOf(access)}
 	for i, a := range articles {
 		res.Articles[i] = apiArticle(a)
 	}
