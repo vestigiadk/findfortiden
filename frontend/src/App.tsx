@@ -27,8 +27,6 @@ const profileWidth = 132;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
-  // Uden mus kan man ikke pege på et link, så parkering og toiletter vises hele tiden.
-  const touch = useMediaQuery("(hover: none)");
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
@@ -113,12 +111,12 @@ export function App() {
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
   }, [id, isAbout]);
-  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, touch ? 14 : 12, halfOffset); }, [ready, selected, showOnMap, halfOffset, touch]);
+  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 14, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
   const spots = useMemo<Spot[]>(() => {
-    if (!touch || !selected?.access) return [];
+    if (!selected?.access) return [];
     const { parking, toilet, wheelchairToilet } = selected.access;
     return [toilet && { kind: "toilet" as const, ...toilet }, wheelchairToilet && { kind: "toilet" as const, ...wheelchairToilet }, parking && { kind: "parking" as const, ...parking }].filter((s) => !!s);
-  }, [touch, selected]);
+  }, [selected]);
 
   const near = () => {
     if (position) { setPosition(undefined); return; }
