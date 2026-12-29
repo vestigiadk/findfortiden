@@ -1,5 +1,5 @@
 import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
-import { ArrowLeftIcon, ArrowSquareOutIcon, MapPinIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareOutIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { distance } from "../geo";
@@ -70,9 +70,9 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           </Box>
         </Box>
         {about && <Typography sx={{ mt: 2 }}>{about}</Typography>}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2.5 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 2.5, "& .MuiButton-root": { px: 1.5 } }}>
           <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} href={`https://www.openstreetmap.org/directions?route=%3B${m.lat.toFixed(5)}%2C${m.lon.toFixed(5)}`} target="_blank" rel="noreferrer">Find vej</Button>
-          <Button variant="outlined" startIcon={<MapPinIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Vis på kortet</Button>
+          <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>

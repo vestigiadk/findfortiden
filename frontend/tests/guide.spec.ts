@@ -117,3 +117,15 @@ test("OpenStreetMap er krediteret synligt på kortet", async ({ page }) => {
   await expand(page);
   await credit.click({ trial: true });
 });
+
+test("listen kan skjules, så kortet får mere plads", async ({ page }) => {
+  test.skip(isMobile(), "På mobil styres listen med panelet.");
+  await start(page);
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  const before = (await canvas.boundingBox())!.width;
+  await page.getByRole("button", { name: "Skjul liste" }).click();
+  await expect(page.getByRole("search")).toBeHidden();
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before + 300);
+  await page.getByRole("button", { name: "Vis søgning og liste" }).click();
+  await expect(page.getByRole("search")).toBeVisible();
+});

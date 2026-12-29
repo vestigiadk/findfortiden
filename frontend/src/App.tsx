@@ -1,5 +1,5 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { XIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, CaretLineRightIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
@@ -18,8 +18,8 @@ import { historic, prehistoric } from "./periods";
 const MapView = lazy(() => import("./components/MapView"));
 
 const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
-const panelWidth = 400;
-const profileWidth = 168;
+const panelWidth = 340;
+const profileWidth = 124;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
@@ -39,6 +39,7 @@ export function App() {
   const [problem, setProblem] = useState("");
   const [snap, setSnap] = useState<Snap>("peek");
   const [drawer, setDrawer] = useState(false);
+  const [panel, setPanel] = useState(true);
 
   const q = params.get("q") ?? "", type = params.get("type") ?? "", period = params.get("periode") ?? "";
   const filters = useMemo<Filters>(() => ({ q, type, period }), [q, type, period]);
@@ -92,7 +93,9 @@ export function App() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
-    if (id !== undefined || isAbout) setSnap((s) => (s === "peek" ? "half" : s));
+    if (id === undefined && !isAbout) return;
+    setSnap((s) => (s === "peek" ? "half" : s));
+    setPanel(true);
   }, [id, isAbout]);
   useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 12, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
 
@@ -156,7 +159,7 @@ export function App() {
     </Box>
   );
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
-  const profile = <Profile counts={counts} active={(isDetails && selected?.period) || period} onSelect={setPeriod} />;
+  const profile = <Profile compact={desktop} counts={counts} active={(isDetails && selected?.period) || period} onSelect={setPeriod} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
@@ -173,9 +176,9 @@ export function App() {
   if (desktop) {
     return (
       <Box sx={{ height: "100dvh", display: "flex" }}>
-        <Box sx={{ width: panelWidth, flexShrink: 0, display: "flex", flexDirection: "column", bgcolor: "background.paper" }}>
+        <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
           <Box component="header" sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", px: 2.5, pt: 2, pb: 1.5 }}>
-            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 28 }}>
+            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 26 }}>
               <MuiLink component={Link} to={home} underline="none" color="inherit">Danmarks fortidsminder</MuiLink>
             </Typography>
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ py: 1 }}>Om</MuiLink>
@@ -185,7 +188,14 @@ export function App() {
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{content}</Box>
         </Box>
         <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>
-        <Box component="section" aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>{map}</Box>
+        <Box component="section" aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
+          {map}
+          <ButtonBase aria-controls="panel" aria-expanded={panel} onClick={() => setPanel(!panel)}
+            sx={{ position: "absolute", top: 10, left: 10, zIndex: 20, height: 44, px: 1.5, gap: 1, borderRadius: 1.5, bgcolor: "#fff", border: "1px solid", borderColor: "text.primary", "&:hover": { bgcolor: "#e6ebe4" } }}>
+            {panel ? <CaretLineLeftIcon size={18} aria-hidden /> : <CaretLineRightIcon size={18} aria-hidden />}
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{panel ? "Skjul liste" : "Vis søgning og liste"}</Typography>
+          </ButtonBase>
+        </Box>
         {alerts}
       </Box>
     );
