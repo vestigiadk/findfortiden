@@ -334,3 +334,12 @@ test("typen forklares med et link til Lex, når der er en artikel", async ({ pag
   await page.goto("/fortidsminde/3");
   await expect(links).toHaveAttribute("href", "https://trap.lex.dk/gravhøj");
 });
+
+test("detaljerne viser den mest præcise datering i toppen", async ({ page }) => {
+  await start(page, "/fortidsminde/3");
+  await expect(page.getByText("Bondestenalder, 3950–1700 f.Kr.")).toBeVisible();
+  await expect(page.locator("dd", { hasText: /^Neolitikum$/ })).toBeVisible();
+  // En bred datering vises som guidens egen periode.
+  await page.goto("/fortidsminde/4");
+  await expect(page.getByText("Oldtid, før 1050, ikke nærmere dateret")).toBeVisible();
+});
