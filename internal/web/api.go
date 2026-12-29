@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/vestigiadk/fortidsminder/internal/kind"
 	"github.com/vestigiadk/fortidsminder/internal/period"
 	"github.com/vestigiadk/fortidsminder/internal/store"
 )
@@ -52,10 +53,16 @@ type apiCount struct {
 	Count int    `json:"count"`
 }
 
+type apiType struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+	Group string `json:"group"`
+}
+
 type apiMeta struct {
 	Total     int        `json:"total"`
 	UpdatedAt *time.Time `json:"updatedAt"`
-	Types     []apiCount `json:"types"`
+	Types     []apiType  `json:"types"`
 	Periods   []apiCount `json:"periods"`
 }
 
@@ -138,9 +145,9 @@ func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMeta{Types: make([]apiCount, len(types)), Periods: []apiCount{}}
+	res := apiMeta{Types: make([]apiType, len(types)), Periods: []apiCount{}}
 	for i, t := range types {
-		res.Types[i] = apiCount(t)
+		res.Types[i] = apiType{t.Name, t.Count, kind.Group(t.Name)}
 		res.Total += t.Count
 	}
 	// Kronologisk rækkefølge, og kun perioder med fortidsminder.

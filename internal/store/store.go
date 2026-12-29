@@ -139,14 +139,16 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 type BBox struct{ West, South, East, North float64 }
 
 type Filter struct {
-	Query   string
-	Type    string
-	Periods []string
-	BBox    *BBox
+	Query string
+	Types []string
+	// NotOther udvider Types med alle typer, der ikke står her.
+	NotOther []string
+	Periods  []string
+	BBox     *BBox
 }
 
 func (f Filter) IsZero() bool {
-	return f.Query == "" && f.Type == "" && len(f.Periods) == 0 && f.BBox == nil
+	return f.Query == "" && len(f.Types) == 0 && len(f.NotOther) == 0 && len(f.Periods) == 0 && f.BBox == nil
 }
 
 func (f Filter) where() (string, []any) {
@@ -157,8 +159,11 @@ func (f Filter) where() (string, []any) {
 	for _, word := range strings.Fields(Normalize(f.Query)) {
 		conds = append(conds, "search LIKE "+arg("%"+escape.Replace(word)+"%"))
 	}
-	if f.Type != "" {
-		conds = append(conds, "type = "+arg(f.Type))
+	switch {
+	case len(f.NotOther) > 0:
+		conds = append(conds, "(type = ANY("+arg(append([]string{}, f.Types...))+") OR type <> ALL("+arg(f.NotOther)+"))")
+	case len(f.Types) > 0:
+		conds = append(conds, "type = ANY("+arg(f.Types)+")")
 	}
 	if len(f.Periods) > 0 {
 		conds = append(conds, "period = ANY("+arg(f.Periods)+")")

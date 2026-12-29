@@ -36,13 +36,23 @@ test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("periode vælges i jordprofilen og kan fjernes igen", async ({ page }) => {
-  await start(page);
+/** Åbner perioderne på mobil, kører handlingen og lukker igen. */
+async function inPeriods(page: Page, act: () => Promise<void>) {
   if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();
-  await page.getByRole("button", { name: /^Stenalder/ }).click();
-  await expect(page).toHaveURL(/periode=Stenalder/);
-  await expect(page.getByText("1 på kortet")).toBeVisible();
+  await act();
+  if (isMobile()) await page.getByRole("button", { name: "Luk" }).click();
+}
+const period = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+
+test("flere perioder kan vælges og fjernes enkeltvis", async ({ page }) => {
+  await start(page);
+  await inPeriods(page, async () => { await period(page, "Stenalder").click(); await period(page, "Middelalder").click(); });
+  await expect(page).toHaveURL(/periode=Stenalder&periode=Middelalder/);
+  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await expand(page);
   await page.getByRole("button", { name: "Fjern Stenalder" }).click();
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await page.getByRole("button", { name: "Fjern Middelalder" }).click();
   await expect(page).not.toHaveURL(/periode/);
 });
 
@@ -132,16 +142,42 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toBeFocused();
 });
 
-test("Oldtid omfatter også de enkelte perioder før 1050", async ({ page }) => {
-  // Gamle links bruger registerets navn for de bredt daterede.
-  await start(page, "/?periode=Oldtid%2C+uspecificeret");
-  await expect(page.getByText("4 på kortet")).toBeVisible();
-  if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();
-  await expect(page.getByRole("button", { name: /^Oldtid/ })).toHaveAttribute("aria-pressed", "true");
+test("Oldtid slår alle perioder før 1050 til, og de kan slås fra igen", async ({ page }) => {
+  await start(page);
+  await inPeriods(page, async () => {
+    await period(page, "Oldtid").click();
+    for (const name of ["Oldtid", "Vikingetid", "Stenalder"]) await expect(period(page, name)).toHaveAttribute("aria-pressed", "true");
+    await accessible(page);
+  });
+  await expect(page).toHaveURL(/\?periode=Oldtid(#|$)/);
+  await expect(page.getByText("5 fortidsminder på kortet")).toBeVisible();
+  await inPeriods(page, async () => {
+    await period(page, "Stenalder").click();
+    await expect(period(page, "Oldtid")).toHaveAttribute("aria-pressed", "mixed");
+  });
+  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await inPeriods(page, () => period(page, "Stenalder").click());
+  await expect(page).toHaveURL(/\?periode=Oldtid(#|$)/);
+});
+
+test("typer vælges enkeltvis og i grupper", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Type", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^Grave og gravhøje/ }).click();
+  await expect(page).toHaveURL(/type=Grave\+og/);
+  await expect(page.getByRole("checkbox", { name: /^Grave og gravhøje/ })).toBeChecked();
+  await page.getByRole("button", { name: "Vis typer i Grave og gravhøje" }).click();
+  await page.getByRole("checkbox", { name: /^Langhøj/ }).click();
+  await expect(page).toHaveURL(/\?type=Rundh%C3%B8j(#|$)/);
+  await page.getByRole("textbox", { name: "Find en type" }).fill("rune");
+  await page.getByRole("checkbox", { name: "Runesten, 1", exact: true }).click();
   await accessible(page);
-  await page.getByRole("button", { name: /^Historisk tid/ }).click();
-  await expect(page).toHaveURL(/periode=Historisk\+tid/);
-  await expect(page.getByText("1 på kortet")).toBeVisible();
+  await page.getByRole("button", { name: "Færdig" }).click();
+  await expect(page.getByRole("button", { name: "2 valgt" })).toBeFocused();
+  await expect(page.getByText("4 fortidsminder på kortet")).toBeVisible();
+  await expand(page);
+  await page.getByRole("button", { name: "Ryd alle" }).click();
+  await expect(page).not.toHaveURL(/type=/);
 });
 
 test("emnet under musen i listen vises på kortet", async ({ page }) => {
@@ -153,7 +189,7 @@ test("emnet under musen i listen vises på kortet", async ({ page }) => {
   await expect(marker).toBeVisible();
   await page.mouse.move(900, 400);
   await expect(marker).toBeHidden();
-  await page.getByRole("combobox", { name: "Type" }).focus();
+  await page.getByRole("button", { name: "Runesten", exact: true }).focus();
   while (!(await row.evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
   await expect(marker).toBeVisible();
   await page.keyboard.press("Enter");

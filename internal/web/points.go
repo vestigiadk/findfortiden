@@ -8,29 +8,29 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/vestigiadk/fortidsminder/internal/kind"
 	"github.com/vestigiadk/fortidsminder/internal/store"
 )
 
 var errBadFilter = errors.New("ugyldigt filter")
 
 func parseFilter(q url.Values) (store.Filter, error) {
-	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type")}
-	for _, p := range q["period"] {
-		if p != "" {
-			f.Periods = append(f.Periods, p)
-		}
-	}
-	if len(f.Periods) > maxPeriods {
+	empty := func(v string) bool { return v == "" }
+	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Periods: slices.DeleteFunc(slices.Clone(q["period"]), empty)}
+	types := slices.DeleteFunc(slices.Clone(q["type"]), empty)
+	if len(f.Periods) > maxPeriods || len(types) > maxTypes {
 		return f, errBadFilter
 	}
-	for _, v := range append([]string{f.Query, f.Type}, f.Periods...) {
+	for _, v := range slices.Concat([]string{f.Query}, types, f.Periods) {
 		if len([]rune(v)) > maxQueryLen || strings.ContainsRune(v, 0) || strings.ToValidUTF8(v, "") != v {
 			return f, errBadFilter
 		}
 	}
+	f.Types, f.NotOther = kind.Expand(types)
 	if raw := q.Get("bbox"); raw != "" {
 		parts := strings.Split(raw, ",")
 		if len(parts) != 4 {

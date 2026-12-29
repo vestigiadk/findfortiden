@@ -1,13 +1,14 @@
 import { Box, ButtonBase } from "@mui/material";
 import { groups, membersOf, undated } from "../periods";
+import { isChosen, stateOf, toggle, toggleGroup } from "../selection";
 
 type Props = {
-  /** Det valgte filter. */
-  chosen: string;
-  /** Det, der fremhæves: filteret eller perioden for det åbne fortidsminde. */
-  shown: string;
+  /** De valgte perioder og grupper. */
+  chosen: string[];
+  /** Det, der fremhæves: valgene eller perioden for det åbne fortidsminde. */
+  shown: string[];
   compact?: boolean;
-  onSelect: (choice: string) => void;
+  onSelect: (periods: string[]) => void;
 };
 
 const paper = "#fbfcfa";
@@ -15,12 +16,12 @@ const undatedHeight = 48;
 
 /** Perioderne som jordlag med det ældste nederst. Oldtid og historisk tid står til venstre for de perioder, de omfatter. */
 export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
-  const lit = new Set([shown, ...membersOf(shown)]);
-  const layer = (name: string, color: string) => {
-    const on = !shown || lit.has(name);
+  const lit = new Set(shown.flatMap(membersOf));
+  const layer = (member: string, color: string, pressed: boolean | "mixed", next: string[]) => {
+    const on = !shown.length || lit.has(member);
     return {
-      "aria-pressed": chosen === name,
-      onClick: () => onSelect(chosen === name ? "" : name),
+      "aria-pressed": pressed,
+      onClick: () => onSelect(next),
       sx: {
         // Lag uden for valget bliver lyse, men beholder deres farve i kanten, så kortets prikker stadig kan aflæses.
         bgcolor: on ? color : `color-mix(in srgb, ${color} 16%, ${paper})`, color: on ? "#fff" : "text.primary",
@@ -33,7 +34,7 @@ export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
   return (
     <Box component="section" aria-label="Vælg periode" sx={{ height: "100%", minHeight: 6 * 52 + undatedHeight, display: "flex", flexDirection: "column", gap: "2px", bgcolor: paper }}>
       {groups.map((g) => {
-        const strip = layer(g.name, g.color);
+        const strip = layer(g.other, g.color, stateOf(chosen, g), toggleGroup(chosen, g));
         return (
           <Box key={g.name} sx={{ flex: `${g.periods.length} 1 0`, minHeight: 0, display: "flex", gap: "2px" }}>
             <ButtonBase {...strip} sx={{ ...strip.sx, width: compact ? 30 : 44, flexShrink: 0 }}>
@@ -44,7 +45,7 @@ export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
             </ButtonBase>
             <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
               {g.periods.map((p) => {
-                const { sx, ...props } = layer(p.name, p.color);
+                const { sx, ...props } = layer(p.name, p.color, isChosen(chosen, p.name, g), toggle(chosen, p.name, g));
                 return (
                   <ButtonBase key={p.name} {...props} sx={{ ...sx, flex: "1 1 0", minHeight: 0, flexDirection: "column", alignItems: "flex-start", px: compact ? 1.25 : 2, textAlign: "left", whiteSpace: "nowrap" }}>
                     <Box component="span" sx={{ fontFamily: "Grenze, Georgia, serif", fontWeight: 600, fontSize: compact ? 17 : 20, lineHeight: 1.1 }}>{p.label}</Box>
@@ -57,7 +58,7 @@ export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
         );
       })}
       {(() => {
-        const { sx, ...props } = layer(undated.name, undated.color);
+        const { sx, ...props } = layer(undated.name, undated.color, isChosen(chosen, undated.name), toggle(chosen, undated.name));
         return <ButtonBase {...props} sx={{ ...sx, height: undatedHeight, flexShrink: 0, fontFamily: "Grenze, Georgia, serif", fontWeight: 600, fontSize: compact ? 17 : 20 }}>{undated.label}</ButtonBase>;
       })()}
     </Box>

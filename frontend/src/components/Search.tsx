@@ -1,19 +1,18 @@
-import { Autocomplete, Box, Button, IconButton, InputAdornment, InputBase, TextField, Typography } from "@mui/material";
+import { Box, Button, IconButton, InputAdornment, InputBase, Typography } from "@mui/material";
 import { GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import type { Filters } from "../api/client";
-import { formatCount } from "../geo";
-import { KindIcon } from "../kinds";
-import { periodOf } from "../periods";
+import type { Filters, TypeCount } from "../api/client";
+import { labelOf, periodOf } from "../periods";
+import { ink } from "../theme";
+import { TypePicker } from "./TypePicker";
 
 type Props = {
   filters: Filters;
-  types: { name: string; count: number }[];
+  types: TypeCount[];
   near: boolean;
   locating: boolean;
   onChange: (change: Partial<Filters>) => void;
   onNear: () => void;
-  onFocus?: () => void;
 };
 
 export function SearchField({ value, onChange, onFocus }: { value: string; onChange: (q: string) => void; onFocus?: () => void }) {
@@ -36,21 +35,10 @@ export function SearchField({ value, onChange, onFocus }: { value: string; onCha
   );
 }
 
-export function FilterBar({ filters, types, near, locating, onChange, onNear, onFocus }: Props) {
+export function FilterBar({ filters, types, near, locating, onChange, onNear }: Props) {
   return (
     <Box sx={{ display: "flex", gap: 1 }}>
-      <Autocomplete size="small" sx={{ flex: 1, minWidth: 0 }} options={types} value={types.find((t) => t.name === filters.type) ?? null}
-        getOptionLabel={(t) => t.name} getOptionKey={(t) => t.name} isOptionEqualToValue={(a, b) => a.name === b.name}
-        onChange={(_, t) => onChange({ type: t?.name ?? "" })} onOpen={onFocus} noOptionsText="Ingen typer matcher"
-        slotProps={{ popper: { placement: "bottom-start", style: { width: 300 } } }}
-        clearText="Ryd type" openText="Vis typer" closeText="Luk"
-        renderOption={({ key, ...props }, t) => (
-          <Box component="li" key={key} {...props} sx={{ gap: 1.25, minHeight: 44 }}>
-            <KindIcon type={t.name} size={20} /><span>{t.name}</span>
-            <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: "auto" }}>{formatCount(t.count)}</Typography>
-          </Box>
-        )}
-        renderInput={(params) => <TextField {...params} label="Type" sx={{ "& .MuiInputBase-root": { minHeight: 44, bgcolor: "#fff" } }} />} />
+      <TypePicker types={types} chosen={filters.types} onChange={(t) => onChange({ types: t })} />
       <Button variant={near ? "contained" : "outlined"} aria-pressed={near} onClick={onNear} loading={locating} loadingPosition="start"
         startIcon={<GpsFixIcon size={20} aria-hidden />} sx={{ whiteSpace: "nowrap", bgcolor: near ? undefined : "#fff" }}>
         Nær mig
@@ -59,12 +47,22 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear, on
   );
 }
 
-export function PeriodTag({ period, onClear }: { period: string; onClear: () => void }) {
-  const p = periodOf(period);
+/** De valgte perioder og typer, som kan fjernes enkeltvis. */
+export function FilterTags({ filters, onChange }: { filters: Filters; onChange: (change: Partial<Filters>) => void }) {
+  const tags = [
+    ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
+    ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: ink, change: { types: filters.types.filter((x) => x !== t) } })),
+  ];
+  if (!tags.length) return null;
   return (
-    <Box sx={{ display: "inline-flex", alignItems: "center", bgcolor: p.color, color: "#fff", borderRadius: 1, pl: 1.5, alignSelf: "flex-start" }}>
-      <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.label}</Typography>
-      <IconButton size="small" aria-label={`Fjern ${p.label}`} onClick={onClear} sx={{ color: "inherit", width: 40, height: 36 }}><XIcon size={16} /></IconButton>
+    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, px: 2.5, pb: 1, maxHeight: 132, overflowY: "auto" }}>
+      {tags.map((t) => (
+        <Box key={t.key} sx={{ display: "inline-flex", alignItems: "center", minWidth: 0, bgcolor: t.color, color: "#fff", borderRadius: 1, pl: 1.25 }}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{t.label}</Typography>
+          <IconButton size="small" aria-label={`Fjern ${t.label}`} onClick={() => onChange(t.change)} sx={{ color: "inherit", width: 34, height: 34 }}><XIcon size={15} /></IconButton>
+        </Box>
+      ))}
+      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [] })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
     </Box>
   );
 }

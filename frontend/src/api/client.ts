@@ -5,8 +5,9 @@ import type { components, paths } from "./schema";
 
 export type Monument = components["schemas"]["Monument"];
 export type MonumentDetails = components["schemas"]["MonumentDetails"];
+export type TypeCount = components["schemas"]["TypeCount"];
 export type Points = components["schemas"]["PointCollection"];
-export type Filters = { q: string; type: string; period: string };
+export type Filters = { q: string; types: string[]; periods: string[] };
 
 const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -19,12 +20,12 @@ function unwrap<T>(r: { data?: T; error?: { detail?: string }; response: Respons
   return r.data;
 }
 
-const clean = (f: Filters) => ({ q: f.q || undefined, type: f.type || undefined, period: f.period ? membersOf(f.period) : undefined });
+const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.types : undefined, period: f.periods.length ? f.periods.flatMap(membersOf) : undefined });
 
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });
 
-export const noFilters: Filters = { q: "", type: "", period: "" };
+export const noFilters: Filters = { q: "", types: [], periods: [] };
 
 export const usePoints = (f: Filters, enabled = true) =>
   useQuery({
