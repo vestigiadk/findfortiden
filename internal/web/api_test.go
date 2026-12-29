@@ -83,11 +83,11 @@ func TestAPIFollowsContract(t *testing.T) {
 func TestAPISearch(t *testing.T) {
 	db := &fake{}
 	var page apiPage
-	w := get(t, db, "/api/v1/monuments?period=Stenalder&period=Jernalder&page=2&pageSize=10")
+	w := get(t, db, "/api/v1/monuments?type=Runesten&type=Mindesm%C3%A6rker+og+krigergrave&period=Stenalder&period=Jernalder&page=2&pageSize=10")
 	if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(db.filter.Periods, []string{"Stenalder", "Jernalder"}) || page.Total != 120 || page.Page != 2 || page.PageSize != 10 || page.Items == nil {
+	if len(db.filter.Types) != 5 || !slices.Equal(db.filter.Periods, []string{"Stenalder", "Jernalder"}) || page.Total != 120 || page.Page != 2 || page.PageSize != 10 || page.Items == nil {
 		t.Errorf("filter %+v gav %+v", db.filter, page)
 	}
 }

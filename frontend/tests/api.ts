@@ -8,8 +8,11 @@ export const monuments: Monument[] = [
   { id: 2, name: "Thyras Høj", type: "Rundhøj", dating: "Vikingetid", period: "Vikingetid", lon: 9.421, lat: 55.757 },
   { id: 3, name: "Poskær Stenhus", type: "Rundhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.5, lat: 56.23 },
   { id: 4, name: "Baunehøj", type: "Rundhøj", dating: "Oldtid", period: "Oldtid, uspecificeret", lon: 10.6, lat: 56.3 },
+  { id: 6, name: "Barkær", type: "Langhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.58, lat: 56.31 },
   { id: 5, name: "Kalø", type: "Borg/Voldsted", dating: "Middelalder", period: "Middelalder", lon: 10.47, lat: 56.28 },
 ];
+
+const groupOf: Record<string, string> = { Runesten: "Runesten og andre sten", "Rundhøj": "Grave og gravhøje", "Langhøj": "Grave og gravhøje", "Borg/Voldsted": "Borge og forsvar" };
 
 const count = (key: "type" | "period") =>
   Object.entries(Object.groupBy(monuments, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
@@ -25,10 +28,10 @@ export async function mockApi(page: Page) {
     const words = (p.get("q") ?? "").toLowerCase().split(/\s+/);
     const [w, s, e, n] = (p.get("bbox") ?? "-180,-90,180,90").split(",").map(Number) as [number, number, number, number];
     const hits = monuments.filter((m) =>
-      words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.get("type") || m.type === p.get("type")) &&
+      words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.has("type") || p.getAll("type").some((t) => t === m.type || t === groupOf[m.type])) &&
       (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n);
     if (url.pathname.endsWith("/meta"))
-      return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type"), periods: count("period") } satisfies components["schemas"]["Meta"] });
+      return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period") } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
       return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat }) => ({ type: "Feature", id, properties: { id, name, type, period }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
     const id = Number(url.pathname.split("/monuments/")[1]);

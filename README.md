@@ -50,7 +50,7 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 
 | Sti | Indhold |
 |---|---|
-| `/api/v1/monuments` | Søgning med `q`, `type`, `period`, `bbox`, `page` og `pageSize` |
+| `/api/v1/monuments` | Søgning med `q`, `type`, `period` (de to sidste kan gentages), `bbox`, `page` og `pageSize` |
 | `/api/v1/monuments/{id}` | Ét fortidsminde |
 | `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
 | `/api/v1/meta` | Filtre med antal og tidspunkt for seneste import |

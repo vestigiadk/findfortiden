@@ -137,12 +137,18 @@ export interface components {
             name: string;
             count: number;
         };
+        TypeCount: {
+            name: string;
+            count: number;
+            /** @description Guidens gruppering af typerne */
+            group: string;
+        };
         Meta: {
             total: number;
             /** Format: date-time */
             updatedAt: string | null;
             /** @description Hyppigste først */
-            types: components["schemas"]["Count"][];
+            types: components["schemas"]["TypeCount"][];
             /** @description Kronologisk */
             periods: components["schemas"]["Count"][];
         };
@@ -167,8 +173,8 @@ export interface components {
     parameters: {
         /** @description Ord i navn, type, datering eller nummer. Alle ord skal findes. */
         q: string;
-        /** @description Præcis anlægstype fra /meta */
-        type: string;
+        /** @description Anlægstype eller gruppe af typer fra /meta. Kan gentages for at få flere. */
+        type: string[];
         /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
         period: string[];
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
@@ -185,7 +191,7 @@ export interface operations {
             query?: {
                 /** @description Ord i navn, type, datering eller nummer. Alle ord skal findes. */
                 q?: components["parameters"]["q"];
-                /** @description Præcis anlægstype fra /meta */
+                /** @description Anlægstype eller gruppe af typer fra /meta. Kan gentages for at få flere. */
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
@@ -242,7 +248,7 @@ export interface operations {
             query?: {
                 /** @description Ord i navn, type, datering eller nummer. Alle ord skal findes. */
                 q?: components["parameters"]["q"];
-                /** @description Præcis anlægstype fra /meta */
+                /** @description Anlægstype eller gruppe af typer fra /meta. Kan gentages for at få flere. */
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];

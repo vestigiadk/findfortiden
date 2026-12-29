@@ -22,13 +22,16 @@ export const prehistoricOther: Period = {
 };
 
 /** Oldtid og historisk tid omfatter både de enkelte perioder og det, der kun er bredt dateret. */
-export type Group = { name: string; years: string; color: string; periods: Period[]; members: string[] };
+export type Group = { name: string; years: string; color: string; periods: Period[]; members: string[]; other: string };
 const group = (other: Period, years: string, periods: Period[]): Group =>
-  ({ name: other.label, years, color: other.color, periods, members: [...periods, other].map((p) => p.name) });
+  ({ name: other.label, years, color: other.color, periods, members: [...periods, other].map((p) => p.name), other: other.name });
 export const groups = [group(historicOther, "efter 1050", historic), group(prehistoricOther, "før 1050", prehistoric)];
 
 /** De perioder i data, som et valg omfatter. */
-export const membersOf = (choice: string) => groups.find((g) => g.name === choice)?.members ?? (choice ? [choice] : []);
+export const membersOf = (choice: string) => groups.find((g) => g.name === choice)?.members ?? [choice];
+
+/** Teksten på et valg. Den bredt daterede del af en gruppe skal kunne kendes fra hele gruppen. */
+export const labelOf = (choice: string) => groups.some((g) => g.other === choice) ? `${periodOf(choice).label}, bredt dateret` : periodOf(choice).label;
 
 /** Det valg, der dækker en periode. Bredt daterede hører til hele oldtiden eller historisk tid. */
 export const choiceOf = (period: string) => [historicOther, prehistoricOther].find((p) => p.name === period)?.label ?? period;

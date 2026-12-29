@@ -1,0 +1,92 @@
+// Package kind samler registerets mange anlægstyper i få grupper.
+package kind
+
+import (
+	"slices"
+	"strings"
+)
+
+// Other er gruppen for typer, som ikke er nævnt i members.
+const Other = "Andet"
+
+var members = map[string][]string{
+	"Grave og gravhøje": {
+		"Rundhøj", "Langhøj", "Gravrøse", "Tuegrav", "Megalitgrav (uspecificeret type)", "Stenkiste", "Stenbygget grav",
+		"Dysse", "Jættestue", "Skibssætning", "Brandgrav", "Jordfæstegrav", "Moselig", "Begravelsesplads",
+		"Begravelse, uspec undergruppe",
+	},
+	"Runesten og andre sten": {
+		"Runesten", "Bautasten", "Skåltegn", "Helleristning/billedsten", "Sagnsten", "Stensætning", "Stenrække",
+		"Røse (uspecificeret)", "Stenlægning/Stensamling", "Stenlægning/stensamling", "Indskrift",
+	},
+	"Borge og forsvar": {
+		"Borg/Voldsted", "Skanse", "Befæstning", "Fæstningsanlæg", "Forsvarsvold", "Vandfyldt grav", "Voldgrav", "Batteri",
+		"Militærvæsen, uspec undergruppe", "Militærdepot", "Skyttegrav", "Søfort", "Flådebase/-havn", "Sejlspærring",
+		"Kampanlæg", "Beskyttelsesanlæg", "Øvelsesområde",
+	},
+	"Kirker, tro og sagn": {
+		"Ødekirke", "Kirke", "Kapel", "Klosteranlæg", "Ødekirkegård", "Kirkegård", "Kors", "Helligkilde", "Kildeanlæg",
+		"Kildeblok", "Sagntræ", "Højsagn", "Sten- og grenkast", "Depotfund", "Tro og tradition, uspec undergruppe",
+	},
+	"Mindesmærker og krigergrave": {"Genforeningssten", "Mindesmærke", "Krigergrav", "Gravsten"},
+	"Færdsel og grænser": {
+		"Milepæl/-sten", "Milepælhøj", "Kilometersten", "Vejmærke", "Bro", "Vejkiste", "Hulvej", "Vej", "Vejdæmning",
+		"Hjulspor", "Vadested", "Trædesten", "Brolægning", "Bom", "Toldsted", "Jernbaneanlæg", "Vildtbaneafmærkning",
+		"Stademærke", "Skelsten", "Skelsten (ejendom)", "Skelsten (offentlig administration)",
+		"Skel (offentlig administration)", "Dige (amt/sogn)", "Dige (ejerlav)", "Sømærke", "Skibsbro", "Fortøjningspæl",
+	},
+	"Landbrug, vand og produktion": {
+		"Saltudvinding", "Mølledæmning", "Mølledam", "Møllekanal", "Vandmølle", "Vindmølle", "Dæmning (uspecificeret)",
+		"Kanal", "Brønd", "Dyrefold", "Led", "Hegn/gærde", "Markrøse", "Marksystem", "Dyrkningsspor", "Vandingsanlæg",
+		"Grøft (afvanding)", "Afløbsrende", "Dige", "Dige (mark)", "Dige (skov)", "Dige (kystsikring)", "Kystsikring",
+		"Skovbrug", "Trækul (fremstilling)", "Tegl (fremstilling)", "Kultanlæg", "Kalk (indvinding og forarbejdning)",
+		"Tørv (gravning og produktion)", "Ler (indvinding og forarbejdning)", "Jern (udvinding og forabejdning)",
+		"Trævarer (forarbejdning og fremstilling)", "Hørtørringsanlæg", "Brændsel", "Stenbrud", "Flintmine", "Værksted",
+		"Fangstgrube", "Fiskegård", "Båd-/skibsværft", "Primær subsistens, uspec undergruppe",
+	},
+	"Bopladser og bygninger": {
+		"Bosættelse, uspec undergruppe", "Skaldynge", "Kulturlag", "Varf", "Hus", "Gård", "Bygning", "Hovedbygning",
+		"Herregårdsanlæg/Slot", "Embedsbolig", "Kælderanlæg", "Fiskebod", "Pinsebod", "Bådhus", "Kro", "Hospital",
+		"Lystanlæg", "Bageovn", "Latrin og toilet", "Affaldsgrube", "Brandplet", "Tingsted", "Rettersted", "Handel",
+		"Social og samfund, uspec undergruppe",
+	},
+}
+
+var (
+	groupOf = map[string]string{}
+	known   []string
+)
+
+func init() {
+	for g, types := range members {
+		for _, t := range types {
+			groupOf[t] = g
+			known = append(known, t)
+		}
+	}
+	slices.Sort(known)
+}
+
+// Group returnerer gruppen for en anlægstype.
+func Group(kind string) string {
+	if g, ok := groupOf[strings.TrimSpace(kind)]; ok {
+		return g
+	}
+	return Other
+}
+
+// Expand oversætter en blanding af typer og grupper til typer. Er gruppen Other
+// med, returneres også de typer, som hører til de øvrige grupper.
+func Expand(names []string) (types, notOther []string) {
+	for _, n := range names {
+		switch m, ok := members[n]; {
+		case ok:
+			types = append(types, m...)
+		case n == Other:
+			notOther = known
+		default:
+			types = append(types, n)
+		}
+	}
+	return types, notOther
+}

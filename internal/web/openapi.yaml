@@ -89,8 +89,8 @@ components:
     type:
       name: type
       in: query
-      description: Præcis anlægstype fra /meta
-      schema: { type: string, maxLength: 100 }
+      description: "Anlægstype eller gruppe af typer fra /meta. Kan gentages for at få flere."
+      schema: { type: array, maxItems: 200, items: { type: string, maxLength: 100 } }
     period:
       name: period
       in: query
@@ -190,6 +190,14 @@ components:
       properties:
         name: { type: string }
         count: { type: integer }
+    TypeCount:
+      type: object
+      required: [name, count, group]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        count: { type: integer }
+        group: { type: string, description: "Guidens gruppering af typerne" }
     Meta:
       type: object
       required: [total, updatedAt, types, periods]
@@ -200,7 +208,7 @@ components:
         types:
           type: array
           description: Hyppigste først
-          items: { $ref: "#/components/schemas/Count" }
+          items: { $ref: "#/components/schemas/TypeCount" }
         periods:
           type: array
           description: Kronologisk

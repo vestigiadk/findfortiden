@@ -2,14 +2,14 @@ import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Sn
 import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
-import { type Filters, useMeta, useMonument, useMonuments, usePoints } from "./api/client";
+import { Link, useLocation, useMatch, useNavigate } from "react-router";
+import { type Filters, noFilters, useMeta, useMonument, useMonuments, usePoints } from "./api/client";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { Profile } from "./components/Profile";
 import { LoadingRows, Notice, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
-import { FilterBar, PeriodTag, SearchField } from "./components/Search";
+import { FilterBar, FilterTags, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
@@ -24,7 +24,6 @@ const profileWidth = 132;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
@@ -49,24 +48,26 @@ export function App() {
   }, [panel]);
   const fold = (open: boolean, focus = "#fold") => { focusNext.current = focus; setPanel(open); };
 
-  const q = params.get("q") ?? "", type = params.get("type") ?? "", period = choiceOf(params.get("periode") ?? "");
-  const filters = useMemo<Filters>(() => ({ q, type, period }), [q, type, period]);
-  const filtered = !!(q || type || period);
+  const filters = useMemo<Filters>(() => {
+    const p = new URLSearchParams(search);
+    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode") };
+  }, [search]);
+  const { q, types, periods } = filters;
+  const filtered = !!(q || types.length || periods.length);
 
   const meta = useMeta();
   const points = usePoints(filters);
   const list = useMonuments(filters, bbox, isList && !position && !!bbox);
 
   const change = useCallback((c: Partial<Filters>) => {
-    const next = { q, type, period, ...c };
+    const next = { ...filters, ...c };
     const p = new URLSearchParams();
     if (next.q) p.set("q", next.q);
-    if (next.type) p.set("type", next.type);
-    if (next.period) p.set("periode", next.period);
+    next.types.forEach((t) => p.append("type", t));
+    next.periods.forEach((name) => p.append("periode", name));
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
-  }, [q, type, period, navigate]);
+  }, [filters, navigate]);
   const setQuery = useCallback((text: string) => change({ q: text }), [change]);
-  const setPeriod = (name: string) => { change({ period: name }); setDrawer(false); };
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
   const back = () => navigate({ pathname: "/", search });
 
@@ -140,20 +141,20 @@ export function App() {
   const total = list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
-    : total === undefined ? "" : `${formatCount(total)} ${period ? "" : total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
+    : total === undefined ? "" : `${formatCount(total)} ${total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
 
   const results = position ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !nearest ? <LoadingRows />
         : nearest.length ? <RowList rows={nearest} />
-          : <Notice action="Ryd filtre" onAction={() => change({ q: "", type: "", period: "" })}>Ingen fortidsminder passer til din søgning.</Notice>
+          : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning.</Notice>
   ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
     : !list.data ? <LoadingRows />
       : total === 0 ? (
         points.data?.features.length
           ? <Notice action="Vis hele Danmark" onAction={showAll}>Ingen i dette udsnit af kortet, men {formatCount(points.data.features.length)} andre steder i landet.</Notice>
-          : <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change({ q: "", type: "", period: "" })}>Ingen fortidsminder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
-      ) : !filtered && total === meta.data?.total ? <Explore types={meta.data?.types ?? []} onType={(name) => change({ type: name })} />
+          : <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
+      ) : !filtered && total === meta.data?.total ? <Explore types={meta.data?.types ?? []} onType={(name) => change({ types: [name] })} />
       : <>
         <RowList rows={list.data.pages.flatMap((p) => p.items)} />
         {list.hasNextPage && <Box sx={{ p: 2.5 }}><Button fullWidth variant="outlined" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Vis flere</Button></Box>}
@@ -161,13 +162,15 @@ export function App() {
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
   const listHeader = (
-    <Box component="section" aria-label="Antal og periode" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 40, px: 2.5 }}>
-      <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{summary}</Typography>
-      {period && <PeriodTag period={period} onClear={() => change({ period: "" })} />}
+    <Box component="section" aria-label="Antal og valg">
+      <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
+        <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{summary}</Typography>
+      </Box>
+      <FilterTags filters={filters} onChange={change} />
     </Box>
   );
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
-  const profile = <Profile compact={desktop} chosen={period} shown={(isDetails && selected && choiceOf(selected.period)) || period} onSelect={setPeriod} />;
+  const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
