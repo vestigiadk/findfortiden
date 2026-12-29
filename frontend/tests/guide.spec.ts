@@ -160,3 +160,22 @@ test("emnet under musen i listen vises på kortet", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Store Jellingsten" })).toBeVisible();
   await expect(marker).toBeHidden();
 });
+
+test("et link med en søgning zoomer til resultaterne, også når kortet er længe om at blive klar", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/assets/MapView-*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  await page.goto("/?q=jellingsten");
+  await expect(page).toHaveURL(/#14\.0\/55\.7/, { timeout: 10_000 });
+});
+
+test("markøren bliver på kortet, når listen hentes igen under musen", async ({ page }) => {
+  test.skip(isMobile(), "Der er ingen mus på mobil.");
+  await start(page);
+  await page.getByRole("textbox", { name: "Søg efter fortidsminder" }).fill("jellingsten");
+  await page.getByRole("link", { name: /Store Jellingsten/ }).hover();
+  await expect(page.getByTestId("hovered")).toBeVisible();
+  // Kortet zoomer stadig ind og henter listen igen for det nye udsnit.
+  await expect(page).toHaveURL(/#14\.0\//);
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("hovered")).toBeVisible();
+});

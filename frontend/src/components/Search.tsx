@@ -42,6 +42,7 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear, on
       <Autocomplete size="small" sx={{ flex: 1, minWidth: 0 }} options={types} value={types.find((t) => t.name === filters.type) ?? null}
         getOptionLabel={(t) => t.name} getOptionKey={(t) => t.name} isOptionEqualToValue={(a, b) => a.name === b.name}
         onChange={(_, t) => onChange({ type: t?.name ?? "" })} onOpen={onFocus} noOptionsText="Ingen typer matcher"
+        slotProps={{ popper: { placement: "bottom-start", style: { width: 300 } } }}
         clearText="Ryd type" openText="Vis typer" closeText="Luk"
         renderOption={({ key, ...props }, t) => (
           <Box component="li" key={key} {...props} sx={{ gap: 1.25, minHeight: 44 }}>

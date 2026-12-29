@@ -2,7 +2,7 @@ import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { formatDistance } from "../geo";
-import { setHovered } from "../hovered";
+import { keepHovered, setHovered } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 
@@ -10,8 +10,9 @@ export type Row = { id: number; name: string; type: string; period: string; lon:
 
 export function RowList({ rows }: { rows: Row[] }) {
   const { search } = useLocation();
-  // Listen kan skifte, uden at musen forlader emnet.
-  useEffect(() => () => setHovered(undefined), [rows]);
+  // Et emne kan forsvinde fra listen, uden at musen forlader det.
+  useEffect(() => keepHovered(rows), [rows]);
+  useEffect(() => () => setHovered(undefined), []);
   return (
     <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
       {rows.map((m) => {
