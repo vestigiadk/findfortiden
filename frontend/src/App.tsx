@@ -44,9 +44,11 @@ export function App() {
   // Knapperne skifter plads, når sidebaren foldes, så tastaturets fokus skal følge med.
   const focusNext = useRef("");
   useEffect(() => {
-    if (focusNext.current) document.querySelector<HTMLElement>(focusNext.current)?.focus();
+    const target = focusNext.current && document.querySelector<HTMLElement>(focusNext.current);
+    if (!target) return; // Søgefeltet findes først, når detaljerne er lukket.
+    target.focus();
     focusNext.current = "";
-  }, [panel]);
+  }, [panel, isDetails]);
   const fold = (open: boolean, focus = "#fold") => { focusNext.current = focus; setPanel(open); };
 
   const filters = useMemo<Filters>(() => {
@@ -184,6 +186,8 @@ export function App() {
     </Snackbar>
   </>;
   const home = { pathname: "/" };
+  // Detaljerne overtager periodernes plads, så de får luft, uden at kortet flytter sig.
+  const wide = isDetails && panel;
 
   if (desktop) {
     return (
@@ -192,11 +196,11 @@ export function App() {
           <Box component="section" aria-label="Sidebar" sx={{ width: railWidth, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, pt: 1.25, bgcolor: "background.paper", color: "text.primary" }}>
             <Typography component="h1" sx={visuallyHidden}>{siteName}</Typography>
             <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
-            <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => fold(true, "#panel input")}><MagnifyingGlassIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
           </Box>
         )}
-        <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
+        <Box id="panel" sx={{ width: wide ? panelWidth + profileWidth : panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
           <Box component="header" sx={{ display: "flex", alignItems: "center", pl: 2.5, pr: 1, pt: 1.25, pb: 1 }}>
             <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
               <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
@@ -204,11 +208,11 @@ export function App() {
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
-          <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>
+          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>}
           {isList && listHeader}
-          <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{content}</Box>
+          <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
         </Box>
-        <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>
+        {!wide && <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>}
         <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
           {map}
         </Box>

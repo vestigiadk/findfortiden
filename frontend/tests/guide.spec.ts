@@ -278,3 +278,26 @@ test("detaljevisningen linker til det ansvarlige museum", async ({ page }) => {
   await expect(page.getByText("Vejlemuseerne")).toBeVisible();
   await expect(page.getByRole("link", { name: "Vejlemuseerne" })).toHaveCount(0);
 });
+
+test("detaljerne overtager periodernes plads, uden at kortet flytter sig", async ({ page }) => {
+  test.skip(isMobile(), "På mobil fylder panelet hele bredden");
+  await start(page, "/?periode=Vikingetid");
+  const map = page.getByRole("region", { name: "Kort", exact: true });
+  const periods = page.getByRole("button", { name: /^Vikingetid/ });
+  const search = page.getByRole("textbox", { name: "Søg efter fortidsminder" });
+  const before = await map.boundingBox();
+  await expect(periods).toBeVisible();
+  await page.getByRole("main").getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: "Fra registeret" })).toBeVisible();
+  await expect(periods).toHaveCount(0);
+  await expect(search).toHaveCount(0);
+  expect(await map.boundingBox()).toEqual(before);
+  await accessible(page);
+  // Søgning fra den sammenfoldede sidebar fører tilbage til listen.
+  await page.getByRole("button", { name: "Fold sidebaren sammen" }).click();
+  await expect(periods).toBeVisible();
+  await page.getByRole("button", { name: "Søg", exact: true }).click();
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/\/\?periode=Vikingetid/);
+  expect(await map.boundingBox()).toEqual(before);
+});

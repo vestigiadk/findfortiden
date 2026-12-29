@@ -34,7 +34,11 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
       .sort((a, b) => a.distance - b.distance).slice(0, 5);
   }, [m, points]);
 
-  const back = <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>Tilbage til listen</Button>;
+  const back = (
+    <Box sx={{ position: "sticky", top: 0, zIndex: 1, px: 1.25, py: 0.5, bgcolor: "background.paper" }}>
+      <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>
+    </Box>
+  );
   if (error) {
     const missing = error instanceof ApiError && error.status === 404;
     return <>{back}<Notice action={missing ? undefined : "Prøv igen"} onAction={() => refetch()}>
@@ -78,6 +82,9 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
         {m.access && <Visit access={m.access} />}
+        <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
+          Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.
+        </Typography>
         {m.articles.length > 0 && <>
           <Typography variant="h2" sx={{ mt: 3 }}>Læs mere</Typography>
           <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 0.5 }}>
@@ -94,20 +101,20 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
             ))}
           </Box>
         </>}
-        <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
-          Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.
-        </Typography>
-        <Box component="dl" sx={{ mt: 3, mb: 0, display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 6fr)", rowGap: 1, columnGap: 2, "& dd": { m: 0 }, "& dt": { color: "text.secondary" }, fontSize: 15 }}>
+      </Box>
+      {neighbours.length > 0 && <>
+        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre fortidsminder tæt på</Typography>
+        <RowList rows={neighbours} />
+      </>}
+      <Box sx={{ px: 2.5 }}>
+        <Typography variant="h2" sx={{ mt: 3 }}>Fra registeret</Typography>
+        <Box component="dl" sx={{ mt: 1, mb: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", rowGap: 1, columnGap: 2, "& dd": { m: 0 }, "& dt": { color: "text.secondary" }, fontSize: 15 }}>
           {facts.filter(([, v]) => v).map(([k, v]) => <Box key={k} sx={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></Box>)}
         </Box>
         <MuiLink href={m.sourceUrl} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, mt: 2, minHeight: 44 }}>
           Se den officielle registrering <ArrowSquareOutIcon size={18} aria-hidden />
         </MuiLink>
       </Box>
-      {neighbours.length > 0 && <>
-        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre fortidsminder tæt på</Typography>
-        <RowList rows={neighbours} />
-      </>}
       <Snackbar open={!!message} message={message} autoHideDuration={5000} onClose={() => setMessage("")} />
     </Box>
   );
