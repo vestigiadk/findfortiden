@@ -2,7 +2,7 @@
 # til importen, men ikke ændre containere, database eller konto.
 resource "scaleway_iam_application" "upload" {
   name        = "fortidsminder-upload"
-  description = "import.sh i vestigiadk/fortidsminder"
+  description = "import.sh i vestigiadk/findfortiden"
 }
 
 resource "scaleway_iam_policy" "upload" {

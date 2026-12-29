@@ -11,9 +11,9 @@ Kræver Go 1.27, Node 26 og PostgreSQL med PostGIS. På macOS: `brew install go 
 ```sh
 scripts/dev-db.sh start
 export DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder
-go run ./cmd/fortidsminder import
+go run ./cmd/findfortiden import
 (cd frontend && npm ci && npm run build)
-HOST=127.0.0.1 go run ./cmd/fortidsminder serve
+HOST=127.0.0.1 go run ./cmd/findfortiden serve
 ```
 
 Guiden kører derefter på <http://127.0.0.1:8080>. Når du arbejder på frontenden, kan du i stedet køre `npm run dev` i `frontend/` og bruge <http://127.0.0.1:5173>, som henter data fra serveren på port 8080.

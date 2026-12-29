@@ -75,7 +75,7 @@ func (c Client) fetchPage(ctx context.Context, start, size int) ([]Monument, err
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "fortidsminder/0.1 (+https://github.com/vestigiadk/fortidsminder)")
+	req.Header.Set("User-Agent", "fortidsminder/0.1 (+https://github.com/vestigiadk/findfortiden)")
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, err

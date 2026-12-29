@@ -12,7 +12,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 func testStore(t *testing.T) *Store {

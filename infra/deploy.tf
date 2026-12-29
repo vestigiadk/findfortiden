@@ -3,7 +3,7 @@
 # "production", som kun main kan bruge.
 resource "scaleway_iam_application" "deploy" {
   name        = "fortidsminder-deploy"
-  description = "Udrulning fra GitHub Actions i vestigiadk/fortidsminder"
+  description = "Udrulning fra GitHub Actions i vestigiadk/findfortiden"
 }
 
 resource "scaleway_iam_policy" "deploy" {

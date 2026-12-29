@@ -1,4 +1,4 @@
-module github.com/vestigiadk/fortidsminder
+module github.com/vestigiadk/findfortiden
 
 go 1.27.5
 

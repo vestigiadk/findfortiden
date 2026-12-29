@@ -9,7 +9,7 @@ key=$(security find-generic-password -s fortidsminder-upload -w)
 data=$(mktemp)
 trap 'rm -f "$data"' EXIT
 
-go run ./cmd/fortidsminder fetch >"$data"
+go run ./cmd/findfortiden fetch >"$data"
 # Nøglen gives via stdin, så den ikke kan ses i proceslisten.
 printf 'header = "X-Auth-Token: %s"\n' "$key" |
   curl --config - --silent --show-error --fail-with-body --max-time 600 --upload-file "$data" "$url/import"
