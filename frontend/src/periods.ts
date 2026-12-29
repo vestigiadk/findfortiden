@@ -4,28 +4,28 @@ export type Period = { name: string; label: string; years: string; color: string
 
 export const historic: Period[] = [
   { name: "Nyere tid", label: "Nyere tid", years: "efter 1536", color: "#47653a" },
-  { name: "Middelalder", label: "Middelalder", years: "1050–1536", color: "#a23e2a" },
+  { name: "Middelalder", label: "Middelalder", years: "1066–1536", color: "#a23e2a" },
 ];
 
 export const prehistoric: Period[] = [
-  { name: "Vikingetid", label: "Vikingetid", years: "750–1050", color: "#2c5c8a" },
+  { name: "Vikingetid", label: "Vikingetid", years: "750–1066", color: "#2c5c8a" },
   { name: "Jernalder", label: "Jernalder", years: "500 f.Kr.–750", color: "#9c5c0c" },
   { name: "Bronzealder", label: "Bronzealder", years: "1700–500 f.Kr.", color: "#1f766a" },
   { name: "Stenalder", label: "Stenalder", years: "før 1700 f.Kr.", color: "#454b54" },
 ];
 
 export const historicOther: Period = {
-  name: "Historisk tid, uspecificeret", label: "Historisk tid", years: "efter 1050, ikke nærmere dateret", color: "#7a6a58",
+  name: "Historisk tid, uspecificeret", label: "Historisk tid", years: "efter 1066, ikke nærmere dateret", color: "#7a6a58",
 };
 export const prehistoricOther: Period = {
-  name: "Oldtid, uspecificeret", label: "Oldtid", years: "før 1050, ikke nærmere dateret", color: "#7c5288",
+  name: "Oldtid, uspecificeret", label: "Oldtid", years: "før 1066, ikke nærmere dateret", color: "#7c5288",
 };
 
 /** Oldtid og historisk tid omfatter både de enkelte perioder og det, der kun er bredt dateret. */
 export type Group = { name: string; years: string; color: string; periods: Period[]; members: string[]; other: string };
 const group = (other: Period, years: string, periods: Period[]): Group =>
   ({ name: other.label, years, color: other.color, periods, members: [...periods, other].map((p) => p.name), other: other.name });
-export const groups = [group(historicOther, "efter 1050", historic), group(prehistoricOther, "før 1050", prehistoric)];
+export const groups = [group(historicOther, "efter 1066", historic), group(prehistoricOther, "før 1066", prehistoric)];
 
 /** De perioder i data, som et valg omfatter. */
 export const membersOf = (choice: string) => groups.find((g) => g.name === choice)?.members ?? [choice];

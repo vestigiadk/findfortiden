@@ -142,7 +142,7 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toBeFocused();
 });
 
-test("Oldtid slår alle perioder før 1050 til, og de kan slås fra igen", async ({ page }) => {
+test("Oldtid slår alle perioder før 1066 til, og de kan slås fra igen", async ({ page }) => {
   await start(page);
   await inPeriods(page, async () => {
     await period(page, "Oldtid").click();
@@ -341,5 +341,5 @@ test("detaljerne viser den mest præcise datering i toppen", async ({ page }) =>
   await expect(page.locator("dd", { hasText: /^Neolitikum$/ })).toBeVisible();
   // En bred datering vises som guidens egen periode.
   await page.goto("/fortidsminde/4");
-  await expect(page.getByText("Oldtid, før 1050, ikke nærmere dateret")).toBeVisible();
+  await expect(page.getByText("Oldtid, før 1066, ikke nærmere dateret")).toBeVisible();
 });
