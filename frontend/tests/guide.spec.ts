@@ -376,3 +376,18 @@ test("et sted uden for kortet vises ved kanten, uden at kortet flytter sig", asy
   expect(box.y).toBeGreaterThan(map.y);
   expect(page.url()).toBe(url);
 });
+
+test("på mobil vises parkering og toiletter hele tiden i detaljerne", async ({ page }) => {
+  await start(page, "/fortidsminde/1#15.0/55.7560/9.4200");
+  const spots = page.getByTestId("fixed-spot");
+  await expect(page.getByRole("heading", { name: "Før du tager afsted" })).toBeVisible();
+  await expect(spots).toHaveCount(isMobile() ? 3 : 0);
+  if (!isMobile()) return;
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await expect(spots).toHaveCount(0);
+  // Et fortidsminde uden oplysninger har ingen markører.
+  await page.goto("/om");
+  await page.goto("/fortidsminde/4#15.0/56.3000/10.6000");
+  await expect(page.getByRole("heading", { name: "Baunehøj" })).toBeVisible();
+  await expect(spots).toHaveCount(0);
+});
