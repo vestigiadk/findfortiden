@@ -324,3 +324,13 @@ for (const { device, userAgent, touch, directions, parking } of [
     await accessible(page);
   });
 }
+
+test("typen forklares med et link til Lex, når der er en artikel", async ({ page }) => {
+  await start(page, "/fortidsminde/1");
+  const links = page.getByRole("link", { name: /^Læs om .* på Lex$/ });
+  await expect(links).toHaveText("Læs om runesten på Lex");
+  await expect(links).toHaveAttribute("href", "https://lex.dk/runesten");
+  await accessible(page);
+  await page.goto("/fortidsminde/3");
+  await expect(links).toHaveAttribute("href", "https://trap.lex.dk/gravhøj");
+});

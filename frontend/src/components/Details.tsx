@@ -3,7 +3,7 @@ import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, MagnifyingGlassPlu
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { at, distance } from "../geo";
-import { explain, KindIcon } from "../kinds";
+import { articleAbout, KindIcon } from "../kinds";
 import { directionsLink, osmUrl, usesMapApp } from "../maps";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
@@ -49,7 +49,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
   if (!m) return <>{back}<Box sx={{ px: 2.5 }} role="status" aria-label="Henter fortidsmindet"><Skeleton height={56} width="70%" /><Skeleton /><Skeleton width="60%" /></Box></>;
 
   const p = periodOf(m.period);
-  const about = explain(m.type);
+  const article = articleAbout(m.type);
   const share = async () => {
     const url = `${location.origin}/fortidsminde/${m.id}`;
     try {
@@ -76,7 +76,11 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
             <Typography color="text.secondary">{p.label}{p.years && `, ${p.years}`}</Typography>
           </Box>
         </Box>
-        {about && <Typography sx={{ mt: 2 }}>{about}</Typography>}
+        {article && (
+          <MuiLink href={article.url} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 1.25, mt: 1, minHeight: 44 }}>
+            <BookOpenTextIcon size={22} aria-hidden style={{ flexShrink: 0 }} />Læs om {article.about} på Lex
+          </MuiLink>
+        )}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 2.5, "& .MuiButton-root": { px: 1.5 } }}>
           <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} {...directionsLink(m, m.name)}>Find vej</Button>
           <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
