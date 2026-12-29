@@ -1,11 +1,14 @@
+import { Box } from "@mui/material";
 import type { FeatureCollection, Point } from "geojson";
 import { type MapLayerMouseEvent, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useMemo, useRef } from "react";
-import Map, { AttributionControl, Layer, type MapRef, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
+import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
 import { denmark, type Position, readView, writeView } from "../geo";
-import { periodColors } from "../periods";
+import { useHovered } from "../hovered";
+import { KindIcon } from "../kinds";
+import { periodColors, periodOf } from "../periods";
 import { ink } from "../theme";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -94,10 +97,24 @@ export default function MapView({ points, selected, position, onReady, onMove, o
         <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
         <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": ink, "circle-stroke-width": 2.5 }} />
       </Source>
+      <HoveredMarker />
       <NavigationControl position="top-right" showCompass={false} />
       <ScaleControl position="bottom-left" />
       <AttributionControl position="bottom-right" compact={false} />
     </Map>
+  );
+}
+
+/** Viser emnet under musen i listen med samme ikon og farve som i listen. */
+function HoveredMarker() {
+  const m = useHovered();
+  if (!m) return null;
+  return (
+    <Marker longitude={m.lon} latitude={m.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
+      <Box data-testid="hovered" sx={{ width: 42, height: 42, borderRadius: "50%", bgcolor: periodOf(m.period).color, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 3px ${ink}` }}>
+        <KindIcon type={m.type} size={24} />
+      </Box>
+    </Marker>
   );
 }
 

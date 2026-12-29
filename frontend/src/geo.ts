@@ -31,3 +31,5 @@ export function writeView(map: MapRef | null) {
   const { pathname, search } = window.location;
   window.history.replaceState(window.history.state, "", `${pathname}${search}#${map.getZoom().toFixed(1)}/${lat.toFixed(4)}/${lng.toFixed(4)}`);
 }
+
+export const at = (f: { geometry: { coordinates: number[] } }): Position => ({ lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! });
