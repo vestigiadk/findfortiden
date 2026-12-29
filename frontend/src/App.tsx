@@ -3,11 +3,11 @@ import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon,
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router";
-import { type Filters, noFilters, type Place, useMeta, useMonument, useMonuments, usePlaces, usePoints } from "./api/client";
+import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { Profile } from "./components/Profile";
-import { LoadingRows, Notice, RowList } from "./components/ResultList";
+import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
 import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
@@ -62,7 +62,7 @@ export function App() {
 
   const meta = useMeta();
   const points = usePoints(filters);
-  const list = useMonuments(filters, bbox, isList && !position && !!bbox);
+  const list = useGroups(filters, bbox, isList && !position && !!bbox);
 
   const change = useCallback((c: Partial<Filters>) => {
     const next = { ...filters, ...c };
@@ -147,11 +147,24 @@ export function App() {
   };
   const nearest = useMemo(() => {
     if (!position || !points.data) return undefined;
-    return points.data.features
-      .map((f) => ({ ...f.properties, ...at(f) }))
+    const sorted = points.data.features
+      .map(({ properties: { group, ...m }, ...f }) => ({ ...m, ...at(f), group: group ?? m.id }))
       .map((m) => ({ ...m, distance: distance(position, m) }))
-      .sort((a, b) => a.distance - b.distance).slice(0, 50);
+      .sort((a, b) => a.distance - b.distance);
+    // Map husker rækkefølgen, så gruppen står, hvor dens nærmeste fortidsminde ville have stået.
+    const groups = new Map<number, typeof sorted>();
+    for (const m of sorted) {
+      const rows = groups.get(m.group);
+      if (rows) rows.push(m); else groups.set(m.group, [m]);
+    }
+    return [...groups].slice(0, 50).map(([group, rows]): RowGroup & { rows: Row[] } => ({
+      id: group, count: rows.length, first: rows[0]!, rows, sign: rows.some((m) => m.sign),
+      types: [...new Set(rows.map((m) => m.type))], periods: [...new Set(rows.map((m) => m.period))],
+    }));
   }, [position, points.data]);
+  // Udfoldede grupper huskes, så listen ser ens ud, når man vender tilbage fra detaljerne.
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  const toggleGroup = (group: number) => setOpened((all) => { const next = new Set(all); if (!next.delete(group)) next.add(group); return next; });
 
   const showAll = () => { setPosition(undefined); mapRef.current?.fitBounds(denmark, { padding: 24, duration: 700 }); };
   const total = list.data?.pages[0]?.total;
@@ -162,7 +175,7 @@ export function App() {
   const results = position ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !nearest ? <LoadingRows />
-        : nearest.length ? <RowList rows={nearest} />
+        : nearest.length ? <RowList groups={nearest} open={opened} onToggle={toggleGroup} members={(g) => <MonumentList group={g.first.name} rows={nearest.find((n) => n.id === g.id)?.rows ?? []} />} />
           : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning.</Notice>
   ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
     : !list.data ? <LoadingRows />
@@ -180,7 +193,7 @@ export function App() {
           </>
       ) : !filtered && total === meta.data?.total ? <Explore types={meta.data?.types ?? []} onType={(name) => change({ types: [name] })} />
       : <>
-        <RowList rows={list.data.pages.flatMap((p) => p.items)} />
+        <RowList groups={list.data.pages.flatMap((p) => p.items)} open={opened} onToggle={toggleGroup} members={(g) => <FetchedMembers group={g} filters={filters} bbox={bbox} />} />
         {list.hasNextPage && <Box sx={{ p: 2.5 }}><Button fullWidth variant="outlined" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Vis flere</Button></Box>}
       </>;
 

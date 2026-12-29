@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { mockApi } from "./api";
+import { mockApi, neighbours } from "./api";
 
 const isMobile = () => test.info().project.name === "mobil";
 
-async function start(page: Page, path = "/") {
-  const seen = await mockApi(page);
+async function start(page: Page, path = "/", extra: Parameters<typeof mockApi>[1] = []) {
+  const seen = await mockApi(page, extra);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(path);
@@ -101,7 +101,7 @@ test("tomme resultater og manglende fortidsminder giver en vej videre", async ({
 test("fejl kan prøves igen", async ({ page }) => {
   await mockApi(page);
   let broken = true;
-  await page.route("**/api/v1/monuments?**", (r) => (broken ? r.abort() : r.fallback()));
+  await page.route("**/api/v1/groups?**", (r) => (broken ? r.abort() : r.fallback()));
   await page.goto("/?type=Runesten");
   await expect(page.getByText("Listen kunne ikke hentes")).toBeAttached({ timeout: 15_000 });
   broken = false;
@@ -475,4 +475,40 @@ test("en søgning uden fortidsminder tilbyder stedet i listen", async ({ page })
   await expand(page);
   await page.getByRole("button", { name: "Knebel (Landsby i Syddjurs Kommune)" }).click();
   await expect(page).toHaveURL(/\/#13\.0\/56\.2/);
+});
+
+test("naboer med samme navn er samlet og kan foldes ud", async ({ page }) => {
+  await start(page, "/?q=tustrup", neighbours);
+  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await expand(page);
+  const group = page.getByRole("button", { name: /^Tustrup, 3 fortidsminder/ });
+  const members = page.getByRole("list", { name: "Tustrup" }).getByRole("link");
+  await expect(group).toContainText("Skilt på stedet");
+  await expect(members).toHaveCount(0);
+  await group.click();
+  await expect(members).toHaveCount(3);
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+  await accessible(page);
+  await members.nth(1).click();
+  await expect(page).toHaveURL(/fortidsminde\/8/);
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await expect(members).toHaveCount(3);
+  await group.click();
+  await expect(members).toHaveCount(0);
+});
+
+test("kun fortidsminder, der passer til filteret, tæller med i en gruppe", async ({ page }) => {
+  await start(page, "/?q=tustrup&type=Rundh%C3%B8j", neighbours);
+  await expand(page);
+  await page.getByRole("button", { name: /^Tustrup, 2 fortidsminder/ }).click();
+  await expect(page.getByRole("list", { name: "Tustrup" }).getByRole("link")).toHaveCount(2);
+});
+
+test("I nærheden samler også naboer med samme navn", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ longitude: 10.6225, latitude: 56.35 });
+  await start(page, "/?q=tustrup", neighbours);
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await page.getByRole("button", { name: /^Tustrup, 3 fortidsminder/ }).click();
+  await expect(page.getByRole("list", { name: "Tustrup" }).getByRole("link").first()).toContainText("30 m");
 });

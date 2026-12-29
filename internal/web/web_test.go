@@ -31,6 +31,10 @@ func (f *fake) Search(_ context.Context, fl store.Filter, _, offset int) ([]stor
 	}
 	return []store.Monument{one}, 120, f.err
 }
+func (f *fake) Groups(_ context.Context, fl store.Filter, _, _ int) ([]store.Group, int, int, error) {
+	f.filter = fl
+	return []store.Group{{Monument: one, GroupID: 1, Count: 6, Types: []string{"Langhøj", "Rundhøj"}, Periods: []string{"Stenalder"}, AnySign: true}}, 80, 120, f.err
+}
 func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 	if id != 1 {
 		return store.Monument{}, store.ErrNotFound
@@ -42,7 +46,7 @@ func (f *fake) Extras(context.Context, int) ([]wfs.Article, *wfs.Access, error) 
 	return []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}, &wfs.Access{Parking: near, Toilet: near, WheelchairToilet: near, Site: &wfs.Site{Name: "Kraghøj", Wheelchair: "no"}}, f.err
 }
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
-	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Lon: 8.123456789, Lat: 56}}, f.err
+	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Group: 7, Lon: 8.123456789, Lat: 56}}, f.err
 }
 func (f *fake) Periods(context.Context) (map[string]int, error) {
 	return map[string]int{"Middelalder": 2, "Stenalder": 1}, f.err

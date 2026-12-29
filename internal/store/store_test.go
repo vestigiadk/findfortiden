@@ -101,6 +101,54 @@ func TestSearchUsesDanishOrder(t *testing.T) {
 	}
 }
 
+func TestGroups(t *testing.T) {
+	s := testStore(t)
+	at := func(id int, name, kind string, x float64) wfs.Monument {
+		return wfs.Monument{ID: id, Name: name, Type: kind, Dating: "Oldtid", X: 550000 + x, Y: 6200000}
+	}
+	ms := []wfs.Monument{
+		at(1, "Alstrup", "Rundhøj", 0), at(2, "Alstrup", "Langhøj", 450), at(3, "Alstrup", "Rundhøj", 900), // en kæde
+		at(4, "Alstrup", "Rundhøj", 1500), // for langt væk
+		at(5, "Barkær", "Rundhøj", 100),   // et andet navn
+	}
+	ms[1].Attraction, ms[2].Sign, ms[4].Sign = "national", true, true
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	type row struct{ group, first, count, types int }
+	check := func(when string, f Filter, limit, offset, wantGroups, wantTotal int, want ...row) {
+		t.Helper()
+		gs, groups, total, err := s.Groups(t.Context(), f, limit, offset)
+		var got []row
+		for _, g := range gs {
+			got = append(got, row{g.GroupID, g.ID, g.Count, len(g.Types)})
+		}
+		if err != nil || groups != wantGroups || total != wantTotal || !slices.Equal(got, want) {
+			t.Errorf("%s: fik %v, %d grupper og %d i alt (fejl %v)", when, got, groups, total, err)
+		}
+	}
+	check("alt", Filter{}, 10, 0, 3, 5, row{1, 2, 3, 2}, row{4, 4, 1, 1}, row{5, 5, 1, 1})
+	check("side 2", Filter{}, 2, 2, 3, 5, row{5, 5, 1, 1})
+	check("type", Filter{Types: []string{"Rundhøj"}}, 10, 0, 3, 4, row{1, 1, 2, 1}, row{4, 4, 1, 1}, row{5, 5, 1, 1})
+	check("værd at besøge", Filter{WorthVisiting: true}, 10, 0, 2, 3, row{1, 2, 2, 2}, row{5, 5, 1, 1})
+	if found, total, err := s.Search(t.Context(), Filter{Group: 1}, 10, 0); err != nil || total != 3 || len(found) != 3 {
+		t.Errorf("gruppe 1: fik %d af %d (fejl %v)", len(found), total, err)
+	}
+	points, err := s.Points(t.Context(), Filter{})
+	var groups []int
+	for _, p := range points {
+		groups = append(groups, p.Group)
+	}
+	if err != nil || !slices.Equal(groups, []int{0, 1, 1, 0, 0}) {
+		t.Errorf("punkternes grupper: %v (fejl %v)", groups, err)
+	}
+	// Før første import med grupper står alle for sig selv.
+	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN group_id`); err != nil {
+		t.Fatal(err)
+	}
+	check("uden kolonnen", Filter{Query: "alstrup"}, 10, 0, 4, 4, row{1, 1, 1, 1}, row{2, 2, 1, 1}, row{3, 3, 1, 1}, row{4, 4, 1, 1})
+}
+
 func TestWorthVisitingOrder(t *testing.T) {
 	s := testStore(t)
 	var ms []wfs.Monument

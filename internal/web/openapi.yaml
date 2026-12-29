@@ -19,18 +19,39 @@ paths:
         - $ref: "#/components/parameters/period"
         - $ref: "#/components/parameters/worthVisiting"
         - $ref: "#/components/parameters/bbox"
-        - name: page
+        - name: group
           in: query
-          schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
-        - name: pageSize
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+          description: Kun fortidsminderne i denne gruppe fra /groups
+          schema: { type: integer, minimum: 1 }
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/pageSize"
       responses:
         "200":
           description: Én side af resultaterne
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MonumentPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /groups:
+    get:
+      operationId: searchGroups
+      summary: Søg i fortidsminder, hvor naboer med samme navn er samlet
+      description: Fortidsminder med samme navn er i samme gruppe, når der er højst 500 m fra det ene til det næste.
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/type"
+        - $ref: "#/components/parameters/period"
+        - $ref: "#/components/parameters/worthVisiting"
+        - $ref: "#/components/parameters/bbox"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/pageSize"
+      responses:
+        "200":
+          description: Én side af grupperne
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupPage" }
         "400": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
   /monuments/{id}:
@@ -125,6 +146,14 @@ components:
       in: query
       description: Kortudsnit som vest,syd,øst,nord i grader
       schema: { type: string, example: "9.0,55.0,10.0,56.0" }
+    page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+    pageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
   responses:
     Problem:
       description: Fejl
@@ -132,6 +161,26 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    GroupPage:
+      type: object
+      required: [total, groups, page, pageSize, items]
+      properties:
+        total: { type: integer, description: Antal fortidsminder }
+        groups: { type: integer, description: Antal grupper }
+        page: { type: integer }
+        pageSize: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/Group" } }
+    Group:
+      type: object
+      description: Fortidsminder med samme navn, der ligger tæt sammen. Kun dem, der matcher filteret, tæller med.
+      required: [id, count, types, periods, first]
+      properties:
+        id: { type: integer }
+        count: { type: integer, minimum: 1 }
+        types: { type: array, items: { type: string } }
+        periods: { type: array, items: { type: string } }
+        sign: { $ref: "#/components/schemas/Sign" }
+        first: { $ref: "#/components/schemas/Monument" }
     PlaceList:
       type: object
       required: [items]
@@ -269,6 +318,7 @@ components:
             period: { type: string }
             attraction: { $ref: "#/components/schemas/Attraction" }
             sign: { $ref: "#/components/schemas/Sign" }
+            group: { type: integer, description: "Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet." }
         geometry:
           type: object
           required: [type, coordinates]

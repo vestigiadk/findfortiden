@@ -12,6 +12,16 @@ export const monuments: Monument[] = [
   { id: 5, name: "Kalø", type: "Borg/Voldsted", dating: "Middelalder", period: "Middelalder", lon: 10.47, lat: 56.28 },
 ];
 
+/** Tre naboer med samme navn, til testene af grupper. */
+export const neighbours: Monument[] = [
+  { id: 7, name: "Tustrup", type: "Rundhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.62, lat: 56.35 },
+  { id: 8, name: "Tustrup", type: "Langhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.621, lat: 56.35, sign: true },
+  { id: 9, name: "Tustrup", type: "Rundhøj", dating: "Bronzealder", period: "Bronzealder", lon: 10.622, lat: 56.35 },
+];
+
+/** Id'et på gruppen, hvis fortidsmindet ikke selv er det første i den. */
+const memberOf: Record<number, number> = { 8: 7, 9: 7 };
+
 const groupOf: Record<string, string> = { Runesten: "Runesten og andre sten", "Rundhøj": "Grave og gravhøje", "Langhøj": "Grave og gravhøje", "Borg/Voldsted": "Borge og forsvar" };
 
 const count = (key: "type" | "period") =>
@@ -39,7 +49,8 @@ const places: components["schemas"]["Place"][] = [
 ];
 
 /** Svarer som API'et med få fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
-export async function mockApi(page: Page) {
+export async function mockApi(page: Page, extra: Monument[] = []) {
+  const all = [...monuments, ...extra];
   const seen: string[] = [];
   await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await page.route("**/api/v1/**", (route) => {
@@ -48,18 +59,24 @@ export async function mockApi(page: Page) {
     const p = url.searchParams;
     const words = (p.get("q") ?? "").toLowerCase().split(/\s+/);
     const [w, s, e, n] = (p.get("bbox") ?? "-180,-90,180,90").split(",").map(Number) as [number, number, number, number];
-    const hits = monuments.filter((m) =>
+    const hits = all.filter((m) =>
       words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.has("type") || p.getAll("type").some((t) => t === m.type || t === groupOf[m.type])) &&
-      (p.get("worthVisiting") !== "true" || m.attraction || m.sign) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n);
+      (p.get("worthVisiting") !== "true" || m.attraction || m.sign) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n && (!p.has("group") || (memberOf[m.id] ?? m.id) === Number(p.get("group"))));
     if (url.pathname.endsWith("/meta"))
-      return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length } satisfies components["schemas"]["Meta"] });
+      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
-      return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
+      return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign, group: memberOf[id] }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
+    if (url.pathname.endsWith("/groups")) {
+      const groups = Object.entries(Object.groupBy(hits, (m) => memberOf[m.id] ?? m.id)).map(([id, ms]) => ({
+        id: Number(id), count: ms!.length, types: [...new Set(ms!.map((m) => m.type))], periods: [...new Set(ms!.map((m) => m.period))], sign: ms!.some((m) => m.sign), first: ms![0]!,
+      }));
+      return route.fulfill({ json: { total: hits.length, groups: groups.length, page: 1, pageSize: 50, items: groups } satisfies components["schemas"]["GroupPage"] });
+    }
     if (url.pathname.endsWith("/places"))
       return route.fulfill({ json: { items: places.filter((x) => x.name.toLowerCase().startsWith((p.get("q") ?? "").toLowerCase())) } satisfies components["schemas"]["PlaceList"] });
     const id = Number(url.pathname.split("/monuments/")[1]);
     if (id) {
-      const m = monuments.find((x) => x.id === id);
+      const m = all.find((x) => x.id === id);
       if (!m) return route.fulfill({ status: 404, json: { title: "Not Found", status: 404, detail: "Findes ikke." } });
       return route.fulfill({ json: { ...m, museum: "Vejlemuseerne", museumUrl: id === 1 ? "https://www.vejlemuseerne.dk/" : undefined, siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id] } satisfies components["schemas"]["MonumentDetails"] });
     }
