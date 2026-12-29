@@ -24,6 +24,9 @@ CREATE INDEX IF NOT EXISTS monument_period_idx ON monument (period);
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS articles jsonb NOT NULL DEFAULT '[]';
 -- Parkering, toiletter og kørestolsadgang. NULL, indtil det er importeret.
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS access jsonb;
+-- Registerets udpegning som seværdighed (world, national, local) og skilt på stedet.
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS attraction text NOT NULL DEFAULT '';
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS sign boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

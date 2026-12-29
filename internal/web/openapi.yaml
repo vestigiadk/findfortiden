@@ -17,6 +17,7 @@ paths:
         - $ref: "#/components/parameters/q"
         - $ref: "#/components/parameters/type"
         - $ref: "#/components/parameters/period"
+        - $ref: "#/components/parameters/worthVisiting"
         - $ref: "#/components/parameters/bbox"
         - name: page
           in: query
@@ -57,6 +58,7 @@ paths:
         - $ref: "#/components/parameters/q"
         - $ref: "#/components/parameters/type"
         - $ref: "#/components/parameters/period"
+        - $ref: "#/components/parameters/worthVisiting"
         - $ref: "#/components/parameters/bbox"
       responses:
         "200":
@@ -96,6 +98,11 @@ components:
       in: query
       description: "Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder."
       schema: { type: array, maxItems: 10, items: { type: string, maxLength: 100 } }
+    worthVisiting:
+      name: worthVisiting
+      in: query
+      description: Kun seværdigheder ifølge registeret og steder med skilt
+      schema: { type: boolean, default: false }
     bbox:
       name: bbox
       in: query
@@ -119,6 +126,15 @@ components:
         period: { type: string, description: "Guidens gruppering af dateringen" }
         lon: { type: number }
         lat: { type: number }
+        attraction: { $ref: "#/components/schemas/Attraction" }
+        sign: { $ref: "#/components/schemas/Sign" }
+    Attraction:
+      type: string
+      description: "Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er."
+      enum: [world, national, local]
+    Sign:
+      type: boolean
+      description: "Om der er et skilt på stedet ifølge registeret"
     MonumentDetails:
       type: object
       required: [id, name, type, dating, period, lon, lat, museum, siteNo, protectionId, protectionZone, sourceUrl, articles]
@@ -131,6 +147,8 @@ components:
         period: { type: string }
         lon: { type: number }
         lat: { type: number }
+        attraction: { $ref: "#/components/schemas/Attraction" }
+        sign: { $ref: "#/components/schemas/Sign" }
         museum: { type: string, description: "Ansvarligt museum" }
         museumUrl: { type: string, description: "Museets websted. Mangler, hvis guiden ikke kender det." }
         siteNo: { type: string, description: "Sted- og lokalitetsnummer" }
@@ -215,6 +233,8 @@ components:
             name: { type: string }
             type: { type: string }
             period: { type: string }
+            attraction: { $ref: "#/components/schemas/Attraction" }
+            sign: { $ref: "#/components/schemas/Sign" }
         geometry:
           type: object
           required: [type, coordinates]
@@ -243,7 +263,7 @@ components:
         group: { type: string, description: "Guidens gruppering af typerne" }
     Meta:
       type: object
-      required: [total, updatedAt, types, periods]
+      required: [total, updatedAt, types, periods, worthVisiting]
       additionalProperties: false
       properties:
         total: { type: integer }
@@ -256,6 +276,7 @@ components:
           type: array
           description: Kronologisk
           items: { $ref: "#/components/schemas/Count" }
+        worthVisiting: { type: integer, description: "Antal seværdigheder og steder med skilt" }
     Problem:
       type: object
       required: [title, status, detail]

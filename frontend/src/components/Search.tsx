@@ -5,6 +5,7 @@ import type { Filters, TypeCount } from "../api/client";
 import { labelOf, periodOf } from "../periods";
 import { ink } from "../theme";
 import { TypePicker } from "./TypePicker";
+import { worthLabel } from "./Worth";
 
 type Props = {
   filters: Filters;
@@ -47,9 +48,10 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
   );
 }
 
-/** De valgte perioder og typer, som kan fjernes enkeltvis. */
+/** De valgte filtre, som kan fjernes enkeltvis. */
 export function FilterTags({ filters, onChange }: { filters: Filters; onChange: (change: Partial<Filters>) => void }) {
   const tags = [
+    ...(filters.worth ? [{ key: "worth", label: worthLabel, color: ink, change: { worth: false } }] : []),
     ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
     ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: ink, change: { types: filters.types.filter((x) => x !== t) } })),
   ];
@@ -62,7 +64,7 @@ export function FilterTags({ filters, onChange }: { filters: Filters; onChange: 
           <IconButton size="small" aria-label={`Fjern ${t.label}`} onClick={() => onChange(t.change)} sx={{ color: "inherit", width: 34, height: 34 }}><XIcon size={15} /></IconButton>
         </Box>
       ))}
-      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [] })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
+      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [], worth: false })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
     </Box>
   );
 }

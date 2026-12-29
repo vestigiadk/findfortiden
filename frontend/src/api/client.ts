@@ -8,7 +8,7 @@ export type Monument = components["schemas"]["Monument"];
 export type MonumentDetails = components["schemas"]["MonumentDetails"];
 export type TypeCount = components["schemas"]["TypeCount"];
 export type Points = components["schemas"]["PointCollection"];
-export type Filters = { q: string; types: string[]; periods: string[] };
+export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean };
 
 const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -21,18 +21,18 @@ function unwrap<T>(r: { data?: T; error?: { detail?: string }; response: Respons
   return r.data;
 }
 
-const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.types : undefined, period: f.periods.length ? f.periods.flatMap(membersOf) : undefined });
+const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.types : undefined, period: f.periods.length ? f.periods.flatMap(membersOf) : undefined, worthVisiting: f.worth || undefined });
 
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });
 
-export const noFilters: Filters = { q: "", types: [], periods: [] };
+export const noFilters: Filters = { q: "", types: [], periods: [], worth: false };
 
 /**
- * Kortets punkter. Serveren søger kun på fritekst. Typer og perioder filtreres her,
+ * Kortets punkter. Serveren søger kun på fritekst. Resten filtreres her,
  * så kortet skifter med det samme.
  */
-export function usePoints({ q, types, periods }: Filters) {
+export function usePoints({ q, types, periods, worth }: Filters) {
   const { data: all, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ["points", q],
     queryFn: async ({ signal }) => unwrap(await api.GET("/monuments.geojson", { params: { query: { q: q || undefined } }, signal })),
@@ -40,7 +40,7 @@ export function usePoints({ q, types, periods }: Filters) {
   });
   const { data: meta, error: metaError, refetch: refetchMeta } = useMeta();
   const data = useMemo(() => {
-    if (!all || (!types.length && !periods.length)) return all;
+    if (!all || (!types.length && !periods.length && !worth)) return all;
     if (types.length && !meta) return undefined; // Grupperne kendes først, når meta er hentet.
     const wantedPeriods = new Set(periods.flatMap(membersOf));
     const chosen = new Set(types);
@@ -48,9 +48,9 @@ export function usePoints({ q, types, periods }: Filters) {
     return {
       ...all,
       features: all.features.filter(({ properties: p }) =>
-        (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+        (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
     };
-  }, [all, meta, types, periods]);
+  }, [all, meta, types, periods, worth]);
   const needsMeta = types.length > 0 && !meta;
   return {
     data, isPlaceholderData, error: error ?? (needsMeta ? metaError : null),

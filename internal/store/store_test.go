@@ -100,6 +100,57 @@ func TestSearchUsesDanishOrder(t *testing.T) {
 	}
 }
 
+func TestWorthVisiting(t *testing.T) {
+	s := testStore(t)
+	ms := slices.Clone(sample)
+	ms[0].Attraction, ms[0].Sign = "national", true
+	ms[1].Sign = true
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	check := func(when string, want []int) {
+		t.Helper()
+		f := Filter{WorthVisiting: true}
+		var listed, mapped []int
+		found, total, err1 := s.Search(t.Context(), f, 10, 0)
+		for _, m := range found {
+			listed = append(listed, m.ID)
+		}
+		points, err2 := s.Points(t.Context(), f)
+		for _, p := range points {
+			mapped = append(mapped, p.ID)
+		}
+		slices.Sort(listed)
+		n, err3 := s.WorthVisiting(t.Context())
+		if err := errors.Join(err1, err2, err3); err != nil || total != len(want) || n != len(want) || !slices.Equal(listed, want) || !slices.Equal(mapped, want) {
+			t.Errorf("%s: fik %v, %v, %d og %d, ventede %v (fejl %v)", when, listed, mapped, total, n, want, err)
+		}
+	}
+	check("efter import", []int{1, 2})
+	if m, err := s.Get(t.Context(), 1); err != nil || m.Attraction != "national" || !m.Sign {
+		t.Errorf("fik %+v (fejl %v)", m, err)
+	}
+	// Før første import med de nye kolonner skal alt andet virke som før.
+	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN attraction, DROP COLUMN sign`); err != nil {
+		t.Fatal(err)
+	}
+	check("uden kolonner", nil)
+	if m, err := s.Get(t.Context(), 1); err != nil || m.Name != "Kraghøi" || m.Attraction != "" || m.Sign {
+		t.Errorf("uden kolonner: fik %+v (fejl %v)", m, err)
+	}
+	if found, total, err := s.Search(t.Context(), Filter{Query: "høj", BBox: &BBox{8, 54, 16, 58}}, 10, 0); err != nil || total != 3 || len(found) != 3 {
+		t.Errorf("uden kolonner: fik %d af %d (fejl %v)", len(found), total, err)
+	}
+	// Importen tilføjer dem, mens forbindelserne stadig er åbne.
+	if err := s.Migrate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	check("efter næste import", []int{1, 2})
+}
+
 func TestExtras(t *testing.T) {
 	s := testStore(t)
 	articles := []wfs.Article{{Title: "B", URL: "https://lex.dk/B"}, {Title: "A", URL: "https://trap.lex.dk/A"}}

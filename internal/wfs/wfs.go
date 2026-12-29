@@ -32,9 +32,11 @@ type Monument struct {
 	Dating         string
 	URL            string
 	X, Y           float64
-	// Articles og Access kommer ikke fra WFS'en, men sættes på bagefter.
-	Articles []Article `json:",omitempty"`
-	Access   *Access   `json:",omitempty"`
+	// Resten kommer ikke fra WFS'en, men sættes på bagefter.
+	Attraction string    `json:",omitempty"` // world, national, local eller tom
+	Sign       bool      `json:",omitempty"` // skilt på stedet
+	Articles   []Article `json:",omitempty"`
+	Access     *Access   `json:",omitempty"`
 }
 
 // Article er et link til en artikel om fortidsmindet.

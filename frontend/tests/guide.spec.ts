@@ -334,3 +334,46 @@ test("typen forklares med et link til Lex, når der er en artikel", async ({ pag
   await page.goto("/fortidsminde/3");
   await expect(links).toHaveAttribute("href", "https://trap.lex.dk/gravhøj");
 });
+
+test("»Værd at besøge« viser seværdigheder og steder med skilt og kan deles", async ({ page }) => {
+  const { seen } = await start(page);
+  await page.getByRole("button", { name: "Værd at besøge" }).click();
+  await expect(page).toHaveURL(/vaerd-at-besoege=1/);
+  await expect(page.getByText("2 fortidsminder på kortet")).toBeVisible();
+  expect(seen.filter((u) => u.includes(".geojson"))).toEqual(["/api/v1/monuments.geojson"]);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveAttribute("aria-pressed", "true");
+  await expand(page);
+  await expect(page.getByRole("link", { name: /Store Jellingsten.*Verdensarv/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Poskær Stenhus.*Skilt på stedet/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Thyras Høj/ })).toHaveCount(0);
+  await accessible(page);
+  await page.getByRole("button", { name: "Fjern Værd at besøge" }).click();
+  await expect(page).not.toHaveURL(/vaerd/);
+  await expect(page.getByText("6 fortidsminder på kortet")).toBeVisible();
+});
+
+test("»Ryd alle« fjerner også »Værd at besøge«", async ({ page }) => {
+  await start(page, "/?type=Runesten&vaerd-at-besoege=1");
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expand(page);
+  await page.getByRole("button", { name: "Ryd alle" }).click();
+  await expect(page).not.toHaveURL(/type|vaerd/);
+});
+
+test("detaljevisningen siger, hvad registeret udpeger stedet som", async ({ page }) => {
+  await start(page, "/fortidsminde/1");
+  const marks = page.getByRole("list", { name: "Ifølge registeret" });
+  await expect(marks.getByRole("listitem")).toHaveText(["Verdensarv", "Skilt på stedet"]);
+  await page.goto("/fortidsminde/4");
+  await expect(page.getByRole("heading", { level: 1, name: "Baunehøj" })).toBeVisible();
+  await expect(marks).toHaveCount(0);
+});
+
+test("uden oplysninger i databasen er der ingen knap", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [{ name: "Runesten", count: 1, group: "Andet" }], periods: [], worthVisiting: 0 } }));
+  await page.goto("/?type=Runesten");
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveCount(0);
+});

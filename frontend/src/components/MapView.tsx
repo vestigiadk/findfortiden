@@ -27,6 +27,9 @@ const mapStyle: StyleSpecification = {
 };
 
 const color = ["match", ["get", "period"], ...periodColors, "#666c71"] as unknown as string;
+// Seværdigheder og steder med skilt tegnes øverst og lidt større. Farven er stadig periodens.
+const marked = ["any", ["has", "attraction"], ["has", "sign"]];
+const radius = (r: number, extra: number) => ["case", marked, r + extra, r] as unknown as number;
 const hitLayers = ["points"];
 
 type Props = {
@@ -42,7 +45,7 @@ type Props = {
 export default function MapView({ points, selected, position, onReady, onMove, onOpen, mapRef }: Props) {
   const data = (points ?? { type: "FeatureCollection", features: [] }) as FeatureCollection<Point>;
   // Få punkter tegnes større, så en smal søgning også kan ses på hele landet.
-  const grow = data.features.length < 300 ? 3 : data.features.length < 2500 ? 1.5 : 0;
+  const grow = data.features.length < 300 ? 3 : data.features.length < 3000 ? 1.5 : 0;
   const pin = useMemo(() => pointAt(selected), [selected]);
   const me = useMemo(() => pointAt(position), [position]);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -81,10 +84,10 @@ export default function MapView({ points, selected, position, onReady, onMove, o
       onMouseLeave={() => { if (canvas.current) canvas.current.style.cursor = ""; }}>
       <Source id="monuments" type="geojson" data={data}>
         <Layer id="points" type="circle"
-          layout={{ "circle-sort-key": ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1] }}
+          layout={{ "circle-sort-key": ["case", marked as never, 2, ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1]] }}
           paint={{
             "circle-color": color,
-            "circle-radius": ["interpolate", ["exponential", 1.4], ["zoom"], 5, 1 + grow, 7, 1.7 + grow, 10, 4 + grow, 13, 7 + grow / 2, 17, 11],
+            "circle-radius": ["interpolate", ["exponential", 1.4], ["zoom"], 5, radius(1 + grow, 0.3), 7, radius(1.7 + grow, 0.6), 10, radius(4 + grow, 1.5), 13, radius(7 + grow / 2, 2), 17, radius(11, 2)],
             "circle-stroke-color": "#fff",
             "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, grow / 3, 10, 0.75 + grow / 5, 13, 1.75],
             "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],

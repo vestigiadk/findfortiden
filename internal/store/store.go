@@ -63,6 +63,8 @@ type Monument struct {
 	Period         string
 	SourceURL      string
 	Lon, Lat       float64
+	Attraction     string // world, national, local eller tom
+	Sign           bool
 }
 
 // Normalize gør søgning ufølsom over for store bogstaver og for å/aa.
@@ -94,12 +96,12 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		ALTER TABLE incoming DROP COLUMN geom, ADD COLUMN x float8, ADD COLUMN y float8`); err != nil {
 		return err
 	}
-	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "access", "x", "y"}
+	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "access", "attraction", "sign", "x", "y"}
 	_, err = tx.CopyFrom(ctx, pgx.Identifier{"incoming"}, cols, pgx.CopyFromSlice(len(ms), func(i int) ([]any, error) {
 		m := ms[i]
 		p := period.Of(m.Dating)
 		search := Normalize(strings.Join([]string{m.Name, m.Type, m.Dating, p, m.SiteNo, m.ProtectionID}, " "))
-		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.X, m.Y}, nil
+		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.Attraction, m.Sign, m.X, m.Y}, nil
 	}))
 	if err != nil {
 		return err
@@ -107,8 +109,8 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 	if _, err := tx.Exec(ctx, `DELETE FROM monument`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, geom)
-		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access,
+	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign, geom)
+		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign,
 		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
 		return err
 	}
@@ -145,10 +147,12 @@ type Filter struct {
 	NotOther []string
 	Periods  []string
 	BBox     *BBox
+	// WorthVisiting vælger seværdigheder og steder med skilt.
+	WorthVisiting bool
 }
 
 func (f Filter) IsZero() bool {
-	return f.Query == "" && len(f.Types) == 0 && len(f.NotOther) == 0 && len(f.Periods) == 0 && f.BBox == nil
+	return f.Query == "" && len(f.Types) == 0 && len(f.NotOther) == 0 && len(f.Periods) == 0 && f.BBox == nil && !f.WorthVisiting
 }
 
 func (f Filter) where() (string, []any) {
@@ -171,24 +175,35 @@ func (f Filter) where() (string, []any) {
 	if b := f.BBox; b != nil {
 		conds = append(conds, fmt.Sprintf("geom && ST_MakeEnvelope(%s, %s, %s, %s, 4326)", arg(b.West), arg(b.South), arg(b.East), arg(b.North)))
 	}
+	if f.WorthVisiting {
+		conds = append(conds, worthVisiting)
+	}
 	if len(conds) == 0 {
 		return "", nil
 	}
 	return " WHERE " + strings.Join(conds, " AND "), args
 }
 
-const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat`
+const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat, m.attraction, m.sign`
+
+const worthVisiting = `(m.attraction <> '' OR m.sign)`
+
+// monuments bruges i stedet for tabellen, når en forespørgsel nævner kolonner, som
+// først kommer ved næste import. Mangler en af dem i tabellen, finder PostgreSQL
+// navnet i missing, så en ny version af guiden virker imens.
+const monuments = `(SELECT '' AS attraction, false AS sign) AS missing,
+	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign FROM monument) AS m`
 
 // Search returnerer én side af resultaterne og det samlede antal. Navnene står i
 // dansk rækkefølge: æ, ø og å efter z, og aa som å.
 func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monument, int, error) {
 	where, args := f.where()
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM monument`+where, args...).Scan(&total); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM `+monuments+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	n := len(args)
-	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM monument%s ORDER BY name COLLATE "da-x-icu", id LIMIT $%d OFFSET $%d`, columns, where, n+1, n+2), append(args, limit, offset)...)
+	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM %s%s ORDER BY name COLLATE "da-x-icu", id LIMIT $%d OFFSET $%d`, columns, monuments, where, n+1, n+2), append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -197,7 +212,7 @@ func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monu
 }
 
 func (s *Store) Get(ctx context.Context, id int) (Monument, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM monument WHERE id = $1`, id)
+	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM `+monuments+` WHERE id = $1`, id)
 	if err != nil {
 		return Monument{}, err
 	}
@@ -226,6 +241,8 @@ type Point struct {
 	Name, Type string
 	Period     string
 	Lon, Lat   float64
+	Attraction string
+	Sign       bool
 }
 
 // Points returnerer alle punkter, der matcher filteret, til kortet.
@@ -251,11 +268,18 @@ type querier interface {
 
 func queryPoints(ctx context.Context, q querier, f Filter) ([]Point, error) {
 	where, args := f.where()
-	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom) FROM monument`+where+` ORDER BY id`, args...)
+	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom), m.attraction, m.sign FROM `+monuments+where+` ORDER BY id`, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Point])
+}
+
+// WorthVisiting returnerer antallet af seværdigheder og steder med skilt.
+func (s *Store) WorthVisiting(ctx context.Context) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM `+monuments+` WHERE `+worthVisiting).Scan(&n)
+	return n, err
 }
 
 type TypeCount struct {

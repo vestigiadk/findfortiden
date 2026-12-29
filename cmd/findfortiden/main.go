@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/access"
+	"github.com/vestigiadk/findfortiden/internal/attraction"
 	"github.com/vestigiadk/findfortiden/internal/lex"
 	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/store"
@@ -26,6 +27,8 @@ const (
 	defaultMin = 30000
 	// Normalt får cirka 18.000 en artikel. Langt færre tyder på en fejl hos kilden.
 	minLinked = 15000
+	// Normalt er cirka 2.600 seværdigheder eller har et skilt.
+	minMarked = 2000
 	// Under 10 minutter, så svaret når frem, før en planlagt opgave giver op.
 	importTimeout = 9 * time.Minute
 	uploadTimeout = 2 * time.Minute
@@ -121,6 +124,11 @@ func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
 	if unknown := museum.Unknown(museums); len(unknown) > 0 {
 		slog.Warn("museer mangler i internal/museum/museums.csv", "navne", unknown)
 	}
+	marks, err := attraction.Client{URL: attraction.DefaultURL, HTTP: client, Pause: time.Second, Min: minMarked}.Fetch(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("seværdigheder: %w", err)
+	}
+	slog.Info("seværdigheder og skilte fundet", "fortidsminder", attraction.Link(ms, marks))
 	places, err := lex.Client{URL: lex.DefaultURL, HTTP: client, Pause: 300 * time.Millisecond}.Fetch(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("artikler: %w", err)

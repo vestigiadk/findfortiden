@@ -18,7 +18,7 @@ func pack(s string) []byte {
 
 func TestDatasetRoundTrip(t *testing.T) {
 	want := []Monument{
-		{ID: 1, SiteNo: "110110-155", ProtectionID: "1304132", Name: "Kraghøi <æ>", Museum: "M", ProtectionZone: true, Type: "Rundhøj", Dating: "Oldtid", URL: "https://example.com/1", X: 472674.25, Y: 6304236.5,
+		{ID: 1, SiteNo: "110110-155", ProtectionID: "1304132", Name: "Kraghøi <æ>", Museum: "M", ProtectionZone: true, Type: "Rundhøj", Dating: "Oldtid", URL: "https://example.com/1", X: 472674.25, Y: 6304236.5, Attraction: "national", Sign: true,
 			Articles: []Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}},
 		{ID: 2, X: 1, Y: 2},
 	}

@@ -25,13 +25,15 @@ var openAPI []byte
 const maxPageSize = 100
 
 type apiMonument struct {
-	ID     int     `json:"id"`
-	Name   string  `json:"name"`
-	Type   string  `json:"type"`
-	Dating string  `json:"dating"`
-	Period string  `json:"period"`
-	Lon    float64 `json:"lon"`
-	Lat    float64 `json:"lat"`
+	ID         int     `json:"id"`
+	Name       string  `json:"name"`
+	Type       string  `json:"type"`
+	Dating     string  `json:"dating"`
+	Period     string  `json:"period"`
+	Lon        float64 `json:"lon"`
+	Lat        float64 `json:"lat"`
+	Attraction string  `json:"attraction,omitempty"`
+	Sign       bool    `json:"sign,omitempty"`
 }
 
 type apiMonumentDetails struct {
@@ -96,10 +98,11 @@ type apiType struct {
 }
 
 type apiMeta struct {
-	Total     int        `json:"total"`
-	UpdatedAt *time.Time `json:"updatedAt"`
-	Types     []apiType  `json:"types"`
-	Periods   []apiCount `json:"periods"`
+	Total         int        `json:"total"`
+	UpdatedAt     *time.Time `json:"updatedAt"`
+	Types         []apiType  `json:"types"`
+	Periods       []apiCount `json:"periods"`
+	WorthVisiting int        `json:"worthVisiting"`
 }
 
 func (s *server) registerAPI(mux *http.ServeMux) {
@@ -115,7 +118,7 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 }
 
 func summary(m store.Monument) apiMonument {
-	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat}
+	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign}
 }
 
 func (s *server) apiSearch(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +194,12 @@ func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMeta{Types: make([]apiType, len(types)), Periods: []apiCount{}}
+	worth, err := s.db.WorthVisiting(r.Context())
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	res := apiMeta{WorthVisiting: worth, Types: make([]apiType, len(types)), Periods: []apiCount{}}
 	for i, t := range types {
 		res.Types[i] = apiType{t.Name, t.Count, kind.Group(t.Name)}
 		res.Total += t.Count

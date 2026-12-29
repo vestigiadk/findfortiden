@@ -9,6 +9,7 @@ import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
 import { Notice, RowList } from "./ResultList";
 import { Visit } from "./Visit";
+import { Marks } from "./Worth";
 
 const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
 
@@ -76,6 +77,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
             <Typography color="text.secondary">{p.label}{p.years && `, ${p.years}`}</Typography>
           </Box>
         </Box>
+        <Marks attraction={m.attraction} sign={m.sign} />
         {article && (
           <MuiLink href={article.url} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 1.25, mt: 1, minHeight: 44 }}>
             <BookOpenTextIcon size={22} aria-hidden style={{ flexShrink: 0 }} />Læs om {article.about} på Lex

@@ -1,12 +1,14 @@
 import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
+import type { Monument } from "../api/client";
 import { formatDistance } from "../geo";
 import { keepHovered, setHovered } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
+import { Mark } from "./Worth";
 
-export type Row = { id: number; name: string; type: string; period: string; lon: number; lat: number; distance?: number };
+export type Row = Omit<Monument, "dating"> & { distance?: number };
 
 export function RowList({ rows }: { rows: Row[] }) {
   const { search } = useLocation();
@@ -30,6 +32,7 @@ export function RowList({ rows }: { rows: Row[] }) {
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{m.name}</Typography>
                 <Typography variant="body2" color="text.secondary">{m.type}, {p.label.toLowerCase()}</Typography>
+                <Mark attraction={m.attraction} sign={m.sign} />
               </Box>
               {m.distance !== undefined && <Typography variant="body2" sx={{ whiteSpace: "nowrap" }}>{formatDistance(m.distance)}</Typography>}
             </ButtonBase>
