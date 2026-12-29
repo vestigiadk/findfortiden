@@ -105,7 +105,7 @@ export interface components {
             protectionZone: boolean;
             /** @description Den officielle registrering */
             sourceUrl: string;
-            /** @description Artikler om fortidsmindet i Danmarks Nationalleksikon og Trap Danmark */
+            /** @description Artikler om fortidsmindet på Lex, herunder Trap Danmark */
             articles: components["schemas"]["Article"][];
         };
         Article: {

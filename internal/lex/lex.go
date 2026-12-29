@@ -1,4 +1,4 @@
-// Package lex finder artikler i Danmarks Nationalleksikon og Trap Danmark, som
+// Package lex finder artikler på Lex (Danmarks Nationalleksikon), herunder Trap Danmark, som
 // med sikkerhed handler om et bestemt fortidsminde.
 package lex
 
