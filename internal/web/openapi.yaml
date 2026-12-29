@@ -94,8 +94,8 @@ components:
     period:
       name: period
       in: query
-      description: Præcis hovedperiode fra /meta
-      schema: { type: string, maxLength: 100 }
+      description: "Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder."
+      schema: { type: array, maxItems: 10, items: { type: string, maxLength: 100 } }
     bbox:
       name: bbox
       in: query

@@ -41,7 +41,7 @@ test("periode vælges i jordprofilen og kan fjernes igen", async ({ page }) => {
   if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();
   await page.getByRole("button", { name: /^Stenalder/ }).click();
   await expect(page).toHaveURL(/periode=Stenalder/);
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 på kortet")).toBeVisible();
   await page.getByRole("button", { name: "Fjern Stenalder" }).click();
   await expect(page).not.toHaveURL(/periode/);
 });
@@ -130,4 +130,16 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await accessible(page);
   await page.getByRole("button", { name: "Søg", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toBeFocused();
+});
+
+test("Oldtid omfatter også de enkelte perioder før 1050", async ({ page }) => {
+  // Gamle links bruger registerets navn for de bredt daterede.
+  await start(page, "/?periode=Oldtid%2C+uspecificeret");
+  await expect(page.getByText("4 på kortet")).toBeVisible();
+  if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();
+  await expect(page.getByRole("button", { name: /^Oldtid/ })).toHaveAttribute("aria-pressed", "true");
+  await accessible(page);
+  await page.getByRole("button", { name: /^Historisk tid/ }).click();
+  await expect(page).toHaveURL(/periode=Historisk\+tid/);
+  await expect(page.getByText("1 på kortet")).toBeVisible();
 });

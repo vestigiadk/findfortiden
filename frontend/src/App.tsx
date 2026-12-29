@@ -12,7 +12,7 @@ import { Explore } from "./components/Explore";
 import { FilterBar, PeriodTag, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
 import { denmark, distance, formatCount, type Position, writeView } from "./geo";
-import { historic, prehistoric } from "./periods";
+import { choiceOf, historic, prehistoric } from "./periods";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
 const MapView = lazy(() => import("./components/MapView"));
@@ -20,7 +20,7 @@ const MapView = lazy(() => import("./components/MapView"));
 const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
 const panelWidth = 340;
 const railWidth = 56;
-const profileWidth = 124;
+const profileWidth = 132;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
@@ -49,14 +49,13 @@ export function App() {
   }, [panel]);
   const fold = (open: boolean, focus = "#fold") => { focusNext.current = focus; setPanel(open); };
 
-  const q = params.get("q") ?? "", type = params.get("type") ?? "", period = params.get("periode") ?? "";
+  const q = params.get("q") ?? "", type = params.get("type") ?? "", period = choiceOf(params.get("periode") ?? "");
   const filters = useMemo<Filters>(() => ({ q, type, period }), [q, type, period]);
   const filtered = !!(q || type || period);
 
   const meta = useMeta();
   const points = usePoints(filters);
   const list = useMonuments(filters, bbox, isList && !position && !!bbox);
-  const counts = useMemo(() => new Map(meta.data?.periods.map((p) => [p.name, p.count])), [meta.data]);
 
   const change = useCallback((c: Partial<Filters>) => {
     const next = { q, type, period, ...c };
@@ -140,7 +139,7 @@ export function App() {
   const total = list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
-    : total === undefined ? "" : `${formatCount(total)} ${total === 1 ? "fortidsminde" : "fortidsminder"} på kortet`;
+    : total === undefined ? "" : `${formatCount(total)} ${period ? "" : total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
 
   const results = position ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
@@ -161,13 +160,13 @@ export function App() {
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
   const listHeader = (
-    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 40, px: 2.5 }}>
+    <Box component="section" aria-label="Antal og periode" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 40, px: 2.5 }}>
       <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{summary}</Typography>
       {period && <PeriodTag period={period} onClear={() => change({ period: "" })} />}
     </Box>
   );
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
-  const profile = <Profile compact={desktop} counts={counts} active={(isDetails && selected?.period) || period} onSelect={setPeriod} />;
+  const profile = <Profile compact={desktop} chosen={period} shown={(isDetails && selected && choiceOf(selected.period)) || period} onSelect={setPeriod} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
@@ -231,7 +230,7 @@ export function App() {
           {isList && <Box sx={{ px: 2.5, py: 2 }}><MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink></Box>}
         </Box>
       </Sheet>
-      <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { sx: { width: 264 } } }}>
+      <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>
           <Typography variant="h2">Vælg periode</Typography>
           <IconButton aria-label="Luk" onClick={() => setDrawer(false)}><XIcon size={22} /></IconButton>

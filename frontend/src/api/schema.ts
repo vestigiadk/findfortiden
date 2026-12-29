@@ -169,8 +169,8 @@ export interface components {
         q: string;
         /** @description Præcis anlægstype fra /meta */
         type: string;
-        /** @description Præcis hovedperiode fra /meta */
-        period: string;
+        /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
+        period: string[];
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
     };
@@ -187,7 +187,7 @@ export interface operations {
                 q?: components["parameters"]["q"];
                 /** @description Præcis anlægstype fra /meta */
                 type?: components["parameters"]["type"];
-                /** @description Præcis hovedperiode fra /meta */
+                /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
@@ -244,7 +244,7 @@ export interface operations {
                 q?: components["parameters"]["q"];
                 /** @description Præcis anlægstype fra /meta */
                 type?: components["parameters"]["type"];
-                /** @description Præcis hovedperiode fra /meta */
+                /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];

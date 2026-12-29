@@ -139,10 +139,14 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 type BBox struct{ West, South, East, North float64 }
 
 type Filter struct {
-	Query  string
-	Type   string
-	Period string
-	BBox   *BBox
+	Query   string
+	Type    string
+	Periods []string
+	BBox    *BBox
+}
+
+func (f Filter) IsZero() bool {
+	return f.Query == "" && f.Type == "" && len(f.Periods) == 0 && f.BBox == nil
 }
 
 func (f Filter) where() (string, []any) {
@@ -156,8 +160,8 @@ func (f Filter) where() (string, []any) {
 	if f.Type != "" {
 		conds = append(conds, "type = "+arg(f.Type))
 	}
-	if f.Period != "" {
-		conds = append(conds, "period = "+arg(f.Period))
+	if len(f.Periods) > 0 {
+		conds = append(conds, "period = ANY("+arg(f.Periods)+")")
 	}
 	if b := f.BBox; b != nil {
 		conds = append(conds, fmt.Sprintf("geom && ST_MakeEnvelope(%s, %s, %s, %s, 4326)", arg(b.West), arg(b.South), arg(b.East), arg(b.North)))

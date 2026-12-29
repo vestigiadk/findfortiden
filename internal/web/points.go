@@ -17,8 +17,16 @@ import (
 var errBadFilter = errors.New("ugyldigt filter")
 
 func parseFilter(q url.Values) (store.Filter, error) {
-	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type"), Period: q.Get("period")}
-	for _, v := range []string{f.Query, f.Type, f.Period} {
+	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type")}
+	for _, p := range q["period"] {
+		if p != "" {
+			f.Periods = append(f.Periods, p)
+		}
+	}
+	if len(f.Periods) > maxPeriods {
+		return f, errBadFilter
+	}
+	for _, v := range append([]string{f.Query, f.Type}, f.Periods...) {
 		if len([]rune(v)) > maxQueryLen || strings.ContainsRune(v, 0) || strings.ToValidUTF8(v, "") != v {
 			return f, errBadFilter
 		}
@@ -53,7 +61,7 @@ func (s *server) apiPoints(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Vary", "Accept-Encoding")
 	gzipOK := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
-	if gzipOK && f == (store.Filter{}) {
+	if gzipOK && f.IsZero() {
 		body, id, err := s.db.AllPoints(r.Context())
 		if err != nil {
 			// Kortet virker stadig, bare langsommere, f.eks. før første import efter en opdatering.

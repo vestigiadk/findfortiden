@@ -37,6 +37,7 @@ const (
 	pageSize    = 50
 	maxQueryLen = 100
 	maxPage     = 10000
+	maxPeriods  = 10
 )
 
 type Store interface {

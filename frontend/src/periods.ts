@@ -20,10 +20,23 @@ export const historicOther: Period = {
 export const prehistoricOther: Period = {
   name: "Oldtid, uspecificeret", label: "Oldtid", years: "før 1050, ikke nærmere dateret", color: "#7c5288",
 };
+
+/** Oldtid og historisk tid omfatter både de enkelte perioder og det, der kun er bredt dateret. */
+export type Group = { name: string; years: string; color: string; periods: Period[]; members: string[] };
+const group = (other: Period, years: string, periods: Period[]): Group =>
+  ({ name: other.label, years, color: other.color, periods, members: [...periods, other].map((p) => p.name) });
+export const groups = [group(historicOther, "efter 1050", historic), group(prehistoricOther, "før 1050", prehistoric)];
+
+/** De perioder i data, som et valg omfatter. */
+export const membersOf = (choice: string) => groups.find((g) => g.name === choice)?.members ?? (choice ? [choice] : []);
+
+/** Det valg, der dækker en periode. Bredt daterede hører til hele oldtiden eller historisk tid. */
+export const choiceOf = (period: string) => [historicOther, prehistoricOther].find((p) => p.name === period)?.label ?? period;
+
 export const undated: Period = { name: "Udateret", label: "Udateret", years: "", color: "#666c71" };
 
 const all = [...historic, ...prehistoric, historicOther, prehistoricOther, undated];
-const byName = new Map(all.map((p) => [p.name, p]));
+const byName = new Map(all.flatMap((p) => [[p.name, p], [p.label, p]]));
 
 export const periodOf = (name: string): Period => byName.get(name) ?? { ...undated, name, label: name };
 
