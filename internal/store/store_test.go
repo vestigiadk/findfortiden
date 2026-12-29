@@ -1,8 +1,11 @@
 package store
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"math"
 	"os"
 	"testing"
@@ -79,5 +82,43 @@ func TestReplaceKeepsDataWhenImportIsTooSmall(t *testing.T) {
 	}
 	if _, total, _ := s.Search(ctx, Filter{}, 10, 0); total != 3 {
 		t.Fatalf("data blev ændret: %d tilbage", total)
+	}
+}
+
+func TestStoredPointsMatchData(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if body, _, err := s.AllPoints(ctx); body != nil || err != nil {
+		t.Fatalf("før import: %d bytes, fejl %v", len(body), err)
+	}
+	var last int64
+	for range 2 {
+		if err := s.Replace(ctx, sample, 1); err != nil {
+			t.Fatal(err)
+		}
+		body, id, err := s.AllPoints(ctx)
+		if err != nil || id <= last {
+			t.Fatalf("id %d efter %d, fejl %v", id, last, err)
+		}
+		last = id
+		gz, err := gzip.NewReader(bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(gz)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ps, err := s.Points(ctx, Filter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want, _ := GeoJSON(ps); len(ps) != 3 || !bytes.Equal(got, want) {
+			t.Errorf("gemte punkter afviger: %s", got)
+		}
+	}
+	var stored int
+	if err := s.pool.QueryRow(ctx, `SELECT count(points) FROM import_run`).Scan(&stored); err != nil || stored != 1 {
+		t.Errorf("%d importer har gemte punkter, ventede 1 (fejl %v)", stored, err)
 	}
 }

@@ -28,6 +28,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **`import`** opretter skemaet, henter alle poster fra WFS'en og udskifter datasættet i én transaktion. Et svar med under 30.000 poster eller under 90 procent af de nuværende afvises, så de gamle data bliver stående.
 - **`serve-import`** kører samme import ved `POST /import`, så en planlagt opgave kan starte den. Endepunktet har ingen adgangskontrol og må kun køre i en privat container.
 - **`fetch`** henter datasættet uden at bruge databasen og skriver det til stdout som gzippet JSON med én post pr. linje. Filen kan sendes til `PUT /import`, når containeren ikke selv kan nå styrelsen. Den kontrolleres på samme måde som en almindelig import.
+- **Kortpunkter** gemmes som færdig, gzippet GeoJSON ved hver import, så kortet ikke skal beregnes ved hvert besøg.
 - **`serve`** er webserveren. HTML laves på serveren, så søgning og sider også virker uden JavaScript.
 - **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
 - **Kort:** MapLibre GL JS 6.23.1 ligger i `internal/web/static/vendor` (BSD-3-Clause). Der er intet byggetrin til frontend.

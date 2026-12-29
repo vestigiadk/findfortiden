@@ -112,7 +112,21 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO import_run (count) VALUES ($1)`, len(ms)); err != nil {
+	points, err := queryPoints(ctx, tx, Filter{})
+	if err != nil {
+		return err
+	}
+	body, err := GeoJSON(points)
+	if err != nil {
+		return err
+	}
+	if body, err = gzipped(body); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE import_run SET points = NULL WHERE points IS NOT NULL`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO import_run (count, points) VALUES ($1, $2)`, len(ms), body); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -193,8 +207,28 @@ type Point struct {
 
 // Points returnerer alle punkter, der matcher filteret, til kortet.
 func (s *Store) Points(ctx context.Context, f Filter) ([]Point, error) {
+	return queryPoints(ctx, s.pool, f)
+}
+
+// AllPoints returnerer den gzippede GeoJSON med alle punkter, som importen har
+// gemt, og importens id. Uden gemte punkter er svaret nil.
+func (s *Store) AllPoints(ctx context.Context) ([]byte, int64, error) {
+	var body []byte
+	var id int64
+	err := s.pool.QueryRow(ctx, `SELECT points, id FROM import_run WHERE points IS NOT NULL ORDER BY id DESC LIMIT 1`).Scan(&body, &id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, nil
+	}
+	return body, id, err
+}
+
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func queryPoints(ctx context.Context, q querier, f Filter) ([]Point, error) {
 	where, args := f.where()
-	rows, err := s.pool.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom) FROM monument`+where+` ORDER BY id`, args...)
+	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom) FROM monument`+where+` ORDER BY id`, args...)
 	if err != nil {
 		return nil, err
 	}
