@@ -1,0 +1,39 @@
+import { Box, Button, Link, Typography } from "@mui/material";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { useEffect } from "react";
+import { useMeta } from "../api/client";
+import { formatCount } from "../geo";
+
+export function About({ onBack }: { onBack: () => void }) {
+  const { data } = useMeta();
+  useEffect(() => {
+    document.title = "Om guiden – Danmarks fortidsminder";
+    return () => { document.title = "Danmarks fortidsminder"; };
+  }, []);
+  const updated = data?.updatedAt && new Intl.DateTimeFormat("da-DK", { dateStyle: "long" }).format(new Date(data.updatedAt));
+  return (
+    <Box component="article" sx={{ pb: 4 }}>
+      <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>Tilbage til listen</Button>
+      <Box sx={{ px: 2.5, "& h2": { mt: 3, mb: 0.5 } }}>
+        <Typography variant="h1">Om guiden</Typography>
+        <Typography sx={{ mt: 1.5 }}>
+          Her kan du finde {data ? `alle ${formatCount(data.total)}` : "Danmarks"} beskyttede fortidsminder, der står i det officielle register. Guiden er en prototype og ikke en officiel tjeneste.
+        </Typography>
+        <Typography variant="h2">Perioderne</Typography>
+        <Typography>
+          Perioderne vises som jordlag, hvor det ældste ligger nederst. Inddelingen er guidens egen forenkling af registerets dateringer. Mange høje er kun dateret til oldtiden og ligger derfor i et lag for sig. Årstallene er omtrentlige.
+        </Typography>
+        <Typography variant="h2">Din placering</Typography>
+        <Typography>Når du vælger »Nær mig«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
+        <Typography variant="h2">Data</Typography>
+        <Typography>
+          Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Forklaringerne af typerne er guidens egne.
+        </Typography>
+        <Typography variant="h2">Kort og kildekode</Typography>
+        <Typography>
+          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/fortidsminder">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
+        </Typography>
+      </Box>
+    </Box>
+  );
+}

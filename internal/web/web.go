@@ -1,29 +1,37 @@
-// Package web viser guiden som HTML og leverer punkter til kortet.
+// Package web leverer frontenden og et JSON-API med fortidsminderne.
 package web
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"embed"
 	"errors"
 	"fmt"
-	"html/template"
+	"html"
 	"io/fs"
 	"log/slog"
-	"math"
+	"mime"
 	"net/http"
-	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/vestigiadk/fortidsminder/internal/period"
 	"github.com/vestigiadk/fortidsminder/internal/store"
 )
 
-//go:embed templates static
-var files embed.FS
+// Frontenden bygges til dist med "npm run build" i frontend/.
+//
+//go:embed all:dist
+var dist embed.FS
+
+// Frontend er den byggede frontend, som er indlejret i programmet.
+func Frontend() fs.FS {
+	sub, err := fs.Sub(dist, "dist")
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
 
 const (
 	pageSize    = 50
@@ -42,41 +50,44 @@ type Store interface {
 }
 
 type server struct {
-	db    Store
-	pages map[string]*template.Template
+	db       Store
+	frontend fs.FS
+	index    string
 }
 
-func New(db Store) (http.Handler, error) {
-	s := &server{db: db, pages: map[string]*template.Template{}}
-	for _, name := range []string{"index", "monument", "about", "error"} {
-		t, err := template.ParseFS(files, "templates/layout.html", "templates/results.html", "templates/"+name+".html")
-		if err != nil {
-			return nil, err
-		}
-		s.pages[name] = t
-	}
-	static, err := fs.Sub(files, "static")
+const (
+	siteTitle       = "Danmarks fortidsminder"
+	siteDescription = "Find Danmarks beskyttede fortidsminder på kortet: gravhøje, runesten, voldsteder og meget mere."
+	metaStart       = "<!--meta-->"
+	metaEnd         = "<!--/meta-->"
+)
+
+func New(db Store, frontend fs.FS) (http.Handler, error) {
+	index, err := fs.ReadFile(frontend, "index.html")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("frontenden er ikke bygget, kør \"npm run build\" i frontend/: %w", err)
 	}
+	if !strings.Contains(string(index), metaStart) || !strings.Contains(string(index), metaEnd) {
+		return nil, errors.New("index.html mangler markeringen af metadata")
+	}
+	s := &server{db: db, frontend: frontend, index: string(index)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz)
-	mux.Handle("GET /static/", http.StripPrefix("/static/", cache("public, max-age=3600", http.FileServerFS(static))))
-	mux.HandleFunc("GET /{$}", s.index)
-	mux.HandleFunc("GET /resultater", s.results)
-	mux.HandleFunc("GET /punkter.geojson", s.points)
-	mux.HandleFunc("GET /fortidsminde/{id}", s.monument)
-	mux.HandleFunc("GET /om", s.about)
 	s.registerAPI(mux)
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) { s.fail(w, http.StatusNotFound, nil) })
-	return secure(mux), nil
-}
-
-func cache(value string, h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", value)
-		h.ServeHTTP(w, r)
+	mux.HandleFunc("GET /assets/", s.asset)
+	mux.HandleFunc("GET /favicon.svg", s.asset)
+	mux.HandleFunc("GET /licenses.txt", s.asset)
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		s.page(w, http.StatusOK, siteTitle, siteDescription)
 	})
+	mux.HandleFunc("GET /om", func(w http.ResponseWriter, _ *http.Request) {
+		s.page(w, http.StatusOK, "Om guiden – "+siteTitle, siteDescription)
+	})
+	mux.HandleFunc("GET /fortidsminde/{id}", s.monument)
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) {
+		s.page(w, http.StatusNotFound, "Siden findes ikke – "+siteTitle, siteDescription)
+	})
+	return secure(mux), nil
 }
 
 func secure(h http.Handler) http.Handler {
@@ -94,217 +105,74 @@ func secure(h http.Handler) http.Handler {
 	})
 }
 
-func (s *server) render(w http.ResponseWriter, status int, page, name string, data any) {
-	var buf bytes.Buffer
-	if err := s.pages[page].ExecuteTemplate(&buf, name, data); err != nil {
-		slog.Error("skabelon", "side", page, "fejl", err)
-		http.Error(w, "Der opstod en fejl.", http.StatusInternalServerError)
-		return
-	}
+// page sender frontendens index.html med sidens egen titel og beskrivelse, så
+// delte links kan vises med indhold uden JavaScript.
+func (s *server) page(w http.ResponseWriter, status int, title, description string) {
+	before, rest, _ := strings.Cut(s.index, metaStart)
+	_, after, _ := strings.Cut(rest, metaEnd)
+	t, d := html.EscapeString(title), html.EscapeString(description)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(status)
-	buf.WriteTo(w)
-}
-
-func (s *server) fail(w http.ResponseWriter, status int, err error) {
-	text := map[int]string{
-		http.StatusNotFound:   "Siden findes ikke.",
-		http.StatusBadRequest: "Søgningen kunne ikke forstås.",
-	}[status]
-	if text == "" {
-		text = "Der opstod en fejl. Prøv igen om lidt."
-		if !errors.Is(err, context.Canceled) {
-			slog.Error("forespørgsel", "fejl", err)
-		}
-	}
-	s.render(w, status, "error", "layout", map[string]any{"Title": text, "Message": text})
-}
-
-var errBadFilter = errors.New("ugyldigt filter")
-
-// parseFilter læser et filter. Perioden hedder "periode" på siderne og "period" i API'et.
-func parseFilter(q url.Values, periodKey string) (store.Filter, error) {
-	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type"), Period: q.Get(periodKey)}
-	for _, v := range []string{f.Query, f.Type, f.Period} {
-		if len([]rune(v)) > maxQueryLen || strings.ContainsRune(v, 0) || strings.ToValidUTF8(v, "") != v {
-			return f, errBadFilter
-		}
-	}
-	if raw := q.Get("bbox"); raw != "" {
-		parts := strings.Split(raw, ",")
-		if len(parts) != 4 {
-			return f, errBadFilter
-		}
-		var n [4]float64
-		for i, p := range parts {
-			v, err := strconv.ParseFloat(p, 64)
-			if err != nil || math.IsNaN(v) || math.Abs(v) > 360 {
-				return f, errBadFilter
-			}
-			n[i] = v
-		}
-		if n[0] >= n[2] || n[1] >= n[3] {
-			return f, errBadFilter
-		}
-		f.BBox = &store.BBox{West: n[0], South: n[1], East: n[2], North: n[3]}
-	}
-	return f, nil
-}
-
-type resultPage struct {
-	Monuments   []store.Monument
-	Total       int
-	First, Last int
-	InView      bool
-	Prev, Next  string
-}
-
-func (s *server) search(r *http.Request) (store.Filter, resultPage, error) {
-	q := r.URL.Query()
-	f, err := parseFilter(q, "periode")
-	if err != nil {
-		return f, resultPage{}, err
-	}
-	page := 1
-	if raw := q.Get("side"); raw != "" {
-		if page, err = strconv.Atoi(raw); err != nil || page < 1 || page > maxPage {
-			return f, resultPage{}, errBadFilter
-		}
-	}
-	offset := (page - 1) * pageSize
-	ms, total, err := s.db.Search(r.Context(), f, pageSize, offset)
-	if err != nil {
-		return f, resultPage{}, err
-	}
-	res := resultPage{Monuments: ms, Total: total, First: offset + 1, Last: offset + len(ms), InView: f.BBox != nil}
-	link := func(n int) string {
-		q.Set("side", strconv.Itoa(n))
-		return "/?" + q.Encode()
-	}
-	if page > 1 {
-		res.Prev = link(page - 1)
-	}
-	if res.Last < total && len(ms) > 0 {
-		res.Next = link(page + 1)
-	}
-	return f, res, nil
-}
-
-func (s *server) searchFailed(w http.ResponseWriter, err error) {
-	if errors.Is(err, errBadFilter) {
-		s.fail(w, http.StatusBadRequest, err)
-		return
-	}
-	s.fail(w, http.StatusInternalServerError, err)
-}
-
-func (s *server) index(w http.ResponseWriter, r *http.Request) {
-	f, res, err := s.search(r)
-	if err != nil {
-		s.searchFailed(w, err)
-		return
-	}
-	types, err := s.db.Types(r.Context())
-	if err != nil {
-		s.fail(w, http.StatusInternalServerError, err)
-		return
-	}
-	s.render(w, http.StatusOK, "index", "layout", map[string]any{
-		"Title": "Danmarks fortidsminder", "Wide": true, "Filter": f, "Types": types, "Periods": period.All, "Results": res,
-	})
-}
-
-func (s *server) results(w http.ResponseWriter, r *http.Request) {
-	_, res, err := s.search(r)
-	if err != nil {
-		s.searchFailed(w, err)
-		return
-	}
-	s.render(w, http.StatusOK, "index", "results", res)
-}
-
-func (s *server) points(w http.ResponseWriter, r *http.Request) {
-	s.writePoints(w, r, "periode", s.fail)
-}
-
-func (s *server) writePoints(w http.ResponseWriter, r *http.Request, periodKey string, fail func(http.ResponseWriter, int, error)) {
-	f, err := parseFilter(r.URL.Query(), periodKey)
-	if err != nil {
-		fail(w, http.StatusBadRequest, err)
-		return
-	}
-	h := w.Header()
-	h.Set("Vary", "Accept-Encoding")
-	gzipOK := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
-	if gzipOK && f == (store.Filter{}) {
-		body, id, err := s.db.AllPoints(r.Context())
-		if err != nil {
-			// Kortet virker stadig, bare langsommere, f.eks. før første import efter en opdatering.
-			slog.Warn("gemte punkter", "fejl", err)
-		} else if body != nil {
-			etag := fmt.Sprintf(`"import-%d"`, id)
-			h.Set("ETag", etag)
-			h.Set("Cache-Control", "public, max-age=300")
-			if strings.Contains(r.Header.Get("If-None-Match"), etag) {
-				w.WriteHeader(http.StatusNotModified)
-				return
-			}
-			h.Set("Content-Type", "application/geo+json")
-			h.Set("Content-Encoding", "gzip")
-			h.Set("Content-Length", strconv.Itoa(len(body)))
-			w.Write(body)
-			return
-		}
-	}
-	ps, err := s.db.Points(r.Context(), f)
-	if err != nil {
-		fail(w, http.StatusInternalServerError, err)
-		return
-	}
-	body, err := store.GeoJSON(ps)
-	if err != nil {
-		fail(w, http.StatusInternalServerError, err)
-		return
-	}
-	h.Set("Content-Type", "application/geo+json")
-	h.Set("Cache-Control", "public, max-age=300")
-	if !gzipOK {
-		w.Write(body)
-		return
-	}
-	h.Set("Content-Encoding", "gzip")
-	gz := gzip.NewWriter(w)
-	gz.Write(body)
-	gz.Close()
+	fmt.Fprintf(w, `%s<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="website"><meta property="og:locale" content="da_DK">%s`,
+		before, t, d, t, d, after)
 }
 
 func (s *server) monument(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	var m store.Monument
 	if err != nil {
-		s.fail(w, http.StatusNotFound, nil)
-		return
+		err = store.ErrNotFound
+	} else {
+		m, err = s.db.Get(r.Context(), int(id))
 	}
-	m, err := s.db.Get(r.Context(), int(id))
-	if errors.Is(err, store.ErrNotFound) {
-		s.fail(w, http.StatusNotFound, nil)
-		return
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		s.page(w, http.StatusNotFound, "Fortidsmindet findes ikke – "+siteTitle, siteDescription)
+	case err != nil:
+		// Siden kan stadig vises. Frontenden henter selv data og viser fejlen.
+		slog.Error("forespørgsel", "fejl", err)
+		s.page(w, http.StatusOK, siteTitle, siteDescription)
+	default:
+		s.page(w, http.StatusOK, fmt.Sprintf("%s, %s – %s", m.Name, strings.ToLower(m.Type), siteTitle),
+			fmt.Sprintf("%s. Datering: %s. Se placeringen på kortet, og find andre fortidsminder i nærheden.", m.Type, m.Dating))
 	}
-	if err != nil {
-		s.fail(w, http.StatusInternalServerError, err)
-		return
-	}
-	s.render(w, http.StatusOK, "monument", "layout", map[string]any{"Title": m.Name + " – " + m.Type, "M": m})
 }
 
-func (s *server) about(w http.ResponseWriter, r *http.Request) {
-	t, err := s.db.LastImport(r.Context())
-	if err != nil {
-		s.fail(w, http.StatusInternalServerError, err)
+// asset sender en fil fra frontenden, helst i en udgave, der er komprimeret ved bygningen.
+func (s *server) asset(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+	h := w.Header()
+	h.Set("Vary", "Accept-Encoding")
+	accepted := r.Header.Get("Accept-Encoding")
+	for _, enc := range []struct{ name, ext string }{{"br", ".br"}, {"gzip", ".gz"}, {"", ""}} {
+		if !strings.Contains(accepted, enc.name) {
+			continue
+		}
+		body, err := fs.ReadFile(s.frontend, name+enc.ext)
+		if err != nil {
+			continue
+		}
+		if enc.name != "" {
+			h.Set("Content-Encoding", enc.name)
+		}
+		h.Set("Content-Type", contentType(name))
+		h.Set("Content-Length", strconv.Itoa(len(body)))
+		h.Set("Cache-Control", "public, max-age=3600")
+		if strings.HasPrefix(name, "assets/") {
+			// Filnavnet indeholder en hash af indholdet.
+			h.Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		w.Write(body)
 		return
 	}
-	date := ""
-	if !t.IsZero() {
-		date = t.UTC().Format("02.01.2006")
+	http.NotFound(w, r)
+}
+
+func contentType(name string) string {
+	if t := mime.TypeByExtension(path.Ext(name)); t != "" {
+		return t
 	}
-	s.render(w, http.StatusOK, "about", "layout", map[string]any{"Title": "Om guiden", "Updated": date})
+	// Containeren har ingen liste over filtyper.
+	return map[string]string{".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}[path.Ext(name)]
 }

@@ -1,0 +1,109 @@
+import type { FeatureCollection, Point } from "geojson";
+import { type MapLayerMouseEvent, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { useMemo, useRef } from "react";
+import Map, { AttributionControl, Layer, type MapRef, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
+import type { Points } from "../api/client";
+import { denmark, type Position, readView, writeView } from "../geo";
+import { periodColors } from "../periods";
+import { ink } from "../theme";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+setWorkerUrl(workerUrl);
+
+// Kortet er dæmpet, så periodernes farver står tydeligt.
+const mapStyle: StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a>',
+    },
+  },
+  layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12, "raster-brightness-min": 0.12 } }],
+};
+
+const color = ["match", ["get", "period"], ...periodColors, "#666c71"] as unknown as string;
+const hitLayers = ["points"];
+
+type Props = {
+  points: Points | undefined;
+  selected: Position | undefined;
+  position: Position | undefined;
+  onReady: () => void;
+  onMove: (bbox: string) => void;
+  onOpen: (id: number) => void;
+  mapRef: React.RefObject<MapRef | null>;
+};
+
+export default function MapView({ points, selected, position, onReady, onMove, onOpen, mapRef }: Props) {
+  const data = (points ?? { type: "FeatureCollection", features: [] }) as FeatureCollection<Point>;
+  // Få punkter tegnes større, så en smal søgning også kan ses på hele landet.
+  const grow = data.features.length < 300 ? 3 : data.features.length < 2500 ? 1.5 : 0;
+  const pin = useMemo(() => pointAt(selected), [selected]);
+  const me = useMemo(() => pointAt(position), [position]);
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  const report = () => {
+    writeView(mapRef.current);
+    const b = mapRef.current?.getBounds();
+    if (b) onMove([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((n) => n.toFixed(4)).join(","));
+  };
+
+  // Små prikker er svære at ramme. Vælg det nærmeste punkt inden for en fingerbredde.
+  const click = (e: MapLayerMouseEvent) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const r = 14;
+    const { x, y } = e.point;
+    const hits = map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: hitLayers });
+    if (!hits.length) return;
+    if (map.getZoom() < 9 && hits.length > 1) {
+      map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2.5, 11) });
+      return;
+    }
+    const away = (f: (typeof hits)[number]) => {
+      const p = map.project((f.geometry as Point).coordinates as [number, number]);
+      return (p.x - x) ** 2 + (p.y - y) ** 2;
+    };
+    onOpen(Number(hits.reduce((a, b) => (away(b) < away(a) ? b : a)).id));
+  };
+
+  return (
+    <Map ref={mapRef} mapStyle={mapStyle} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
+      initialViewState={readView(window.location.hash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
+      onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); report(); onReady(); }}
+      onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
+      onMouseEnter={() => { if (canvas.current) canvas.current.style.cursor = "pointer"; }}
+      onMouseLeave={() => { if (canvas.current) canvas.current.style.cursor = ""; }}>
+      <Source id="monuments" type="geojson" data={data}>
+        <Layer id="points" type="circle"
+          layout={{ "circle-sort-key": ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1] }}
+          paint={{
+            "circle-color": color,
+            "circle-radius": ["interpolate", ["exponential", 1.4], ["zoom"], 5, 1 + grow, 7, 1.7 + grow, 10, 4 + grow, 13, 7 + grow / 2, 17, 11],
+            "circle-stroke-color": "#fff",
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, grow / 3, 10, 0.75 + grow / 5, 13, 1.75],
+            "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],
+          }} />
+      </Source>
+      <Source id="selected" type="geojson" data={pin}>
+        <Layer id="selected" type="circle" paint={{ "circle-radius": 17, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ink, "circle-stroke-width": 4 }} />
+      </Source>
+      <Source id="me" type="geojson" data={me}>
+        <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
+        <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": ink, "circle-stroke-width": 2.5 }} />
+      </Source>
+      <NavigationControl position="top-right" showCompass={false} />
+      <ScaleControl position="bottom-left" />
+      <AttributionControl position="bottom-right" compact={false} />
+    </Map>
+  );
+}
+
+function pointAt(p: Position | undefined): FeatureCollection<Point> {
+  return {
+    type: "FeatureCollection",
+    features: p ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }] : [],
+  };
+}
