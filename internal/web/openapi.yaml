@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Danmarks fortidsminder
+  title: Find fortiden
   version: "1"
   description: |
     Beskyttede fortidsminder fra registeret Fund og Fortidsminder (Slots- og
@@ -138,7 +138,7 @@ components:
         sourceUrl: { type: string, description: "Den officielle registrering" }
         articles:
           type: array
-          description: "Artikler om fortidsmindet i Danmarks Nationalleksikon og Trap Danmark"
+          description: "Artikler om fortidsmindet på Lex, herunder Trap Danmark"
           items: { $ref: "#/components/schemas/Article" }
     Article:
       type: object

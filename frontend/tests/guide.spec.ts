@@ -61,7 +61,7 @@ test("et fortidsminde åbnes fra listen og tilbage bevarer filteret", async ({ p
   await expand(page);
   await page.getByRole("link", { name: /Store Jellingsten/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Store Jellingsten" })).toBeFocused();
-  await expect(page).toHaveTitle(/Store Jellingsten, runesten/);
+  await expect(page).toHaveTitle("Store Jellingsten, runesten – Find fortiden");
   await expect(page.getByRole("link", { name: "Find vej" })).toHaveAttribute("href", /55\.75600%2C9\.42000/);
   await expect(page.getByRole("link", { name: /Thyras Høj.*m$/ })).toBeAttached();
   await accessible(page);
@@ -242,8 +242,8 @@ test("et langt typenavn skubber ikke knapperne ud af sidebaren", async ({ page }
 test("detaljevisningen linker til artikler om fortidsmindet", async ({ page }) => {
   await start(page, "/fortidsminde/1");
   await expect(page.getByRole("heading", { name: "Læs mere" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Jelling voldsted Danmarks Nationalleksikon" })).toHaveAttribute("href", "https://lex.dk/Jelling");
-  await expect(page.getByRole("link", { name: "Borg/Voldsted, Jelling Trap Danmark" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jelling voldsted Lex – Danmarks Nationalleksikon" })).toHaveAttribute("href", "https://lex.dk/Jelling");
+  await expect(page.getByRole("link", { name: "Borg/Voldsted, Jelling Trap Danmark på Lex" })).toBeVisible();
   for (const gone of ["Sted- og lokalitetsnummer", "Fredningsnummer", "Beskyttelseslinje"]) await expect(page.getByText(gone)).toHaveCount(0);
 });
 

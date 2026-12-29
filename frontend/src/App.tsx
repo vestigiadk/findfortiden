@@ -13,6 +13,7 @@ import { FilterBar, FilterTags, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
+import { siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
 const MapView = lazy(() => import("./components/MapView"));
@@ -189,7 +190,7 @@ export function App() {
       <Box sx={{ height: "100dvh", display: "flex" }}>
         {!panel && (
           <Box component="section" aria-label="Sidebar" sx={{ width: railWidth, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, pt: 1.25, bgcolor: "background.paper", color: "text.primary" }}>
-            <Typography component="h1" sx={visuallyHidden}>Danmarks fortidsminder</Typography>
+            <Typography component="h1" sx={visuallyHidden}>{siteName}</Typography>
             <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => fold(true, "#panel input")}><MagnifyingGlassIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
@@ -198,7 +199,7 @@ export function App() {
         <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
           <Box component="header" sx={{ display: "flex", alignItems: "center", pl: 2.5, pr: 1, pt: 1.25, pb: 1 }}>
             <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
-              <MuiLink component={Link} to={home} underline="none" color="inherit">Danmarks fortidsminder</MuiLink>
+              <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
             </Typography>
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
@@ -217,7 +218,7 @@ export function App() {
   }
   return (
     <Box sx={{ height: "100dvh", position: "relative", overflow: "hidden" }}>
-      {isList && <header><Typography component="h1" sx={visuallyHidden}>Danmarks fortidsminder</Typography></header>}
+      {isList && <header><Typography component="h1" sx={visuallyHidden}>{siteName}</Typography></header>}
       <Box component="section" aria-label="Kort" 
         sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
           // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.

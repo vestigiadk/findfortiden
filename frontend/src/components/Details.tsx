@@ -5,9 +5,10 @@ import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { at, distance } from "../geo";
 import { explain, KindIcon } from "../kinds";
 import { periodOf } from "../periods";
+import { frontTitle, siteName } from "../site";
 import { Notice, RowList } from "./ResultList";
 
-const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark" : "Danmarks Nationalleksikon";
+const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
 
 export function Details({ id, onBack, onShow }: { id: number; onBack: () => void; onShow: (lon: number, lat: number) => void }) {
   const { data: m, error, refetch } = useMonument(id);
@@ -15,8 +16,8 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    document.title = m ? `${m.name}, ${m.type.toLowerCase()} – Danmarks fortidsminder` : "Danmarks fortidsminder";
-    return () => { document.title = "Danmarks fortidsminder"; };
+    document.title = m ? `${m.name}, ${m.type.toLowerCase()} – ${siteName}` : frontTitle;
+    return () => { document.title = frontTitle; };
   }, [m]);
 
   // Flyt fokus til overskriften, så skærmlæsere opdager, at indholdet er skiftet.

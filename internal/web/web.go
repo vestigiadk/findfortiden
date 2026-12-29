@@ -60,7 +60,8 @@ type server struct {
 }
 
 const (
-	siteTitle       = "Danmarks fortidsminder"
+	siteTitle       = "Find fortiden"
+	frontTitle      = siteTitle + " – Danmarks fortidsminder"
 	siteDescription = "Find Danmarks beskyttede fortidsminder på kortet: gravhøje, runesten, voldsteder og meget mere."
 	metaStart       = "<!--meta-->"
 	metaEnd         = "<!--/meta-->"
@@ -82,7 +83,7 @@ func New(db Store, frontend fs.FS) (http.Handler, error) {
 	mux.HandleFunc("GET /favicon.svg", s.asset)
 	mux.HandleFunc("GET /licenses.txt", s.asset)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		s.page(w, http.StatusOK, siteTitle, siteDescription)
+		s.page(w, http.StatusOK, frontTitle, siteDescription)
 	})
 	mux.HandleFunc("GET /om", func(w http.ResponseWriter, _ *http.Request) {
 		s.page(w, http.StatusOK, "Om guiden – "+siteTitle, siteDescription)
@@ -136,7 +137,7 @@ func (s *server) monument(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		// Siden kan stadig vises. Frontenden henter selv data og viser fejlen.
 		slog.Error("forespørgsel", "fejl", err)
-		s.page(w, http.StatusOK, siteTitle, siteDescription)
+		s.page(w, http.StatusOK, frontTitle, siteDescription)
 	default:
 		s.page(w, http.StatusOK, fmt.Sprintf("%s, %s – %s", m.Name, strings.ToLower(m.Type), siteTitle),
 			fmt.Sprintf("%s. Datering: %s. Se placeringen på kortet, og find andre fortidsminder i nærheden.", m.Type, m.Dating))

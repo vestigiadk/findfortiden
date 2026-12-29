@@ -3,12 +3,13 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { useMeta } from "../api/client";
 import { formatCount } from "../geo";
+import { frontTitle, siteName } from "../site";
 
 export function About({ onBack }: { onBack: () => void }) {
   const { data } = useMeta();
   useEffect(() => {
-    document.title = "Om guiden – Danmarks fortidsminder";
-    return () => { document.title = "Danmarks fortidsminder"; };
+    document.title = `Om guiden – ${siteName}`;
+    return () => { document.title = frontTitle; };
   }, []);
   const updated = data?.updatedAt && new Intl.DateTimeFormat("da-DK", { dateStyle: "long" }).format(new Date(data.updatedAt));
   return (
@@ -31,7 +32,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Artikler</Typography>
         <Typography>
-          Mange fortidsminder har et link til en artikel i <Link href="https://trap.lex.dk/">Trap Danmark</Link> eller <Link href="https://lex.dk/">Danmarks Nationalleksikon</Link>. Guiden finder artiklerne ud fra navn, type og placering og viser kun dem, der passer tydeligt. En del af koblingerne kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
+          Mange fortidsminder har et link til en artikel i <Link href="https://trap.lex.dk/">Trap Danmark</Link> eller et andet værk på <Link href="https://lex.dk/">Lex, Danmarks Nationalleksikon</Link>. Guiden finder artiklerne ud fra navn, type og placering og viser kun dem, der passer tydeligt. En del af koblingerne kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
         </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
