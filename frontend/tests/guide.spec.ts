@@ -420,12 +420,13 @@ test("et sted uden for kortet vises ved kanten, uden at kortet flytter sig", asy
   expect(page.url()).toBe(url);
 });
 
-test("på mobil vises parkering og toiletter hele tiden i detaljerne", async ({ page }) => {
+test("parkering og toiletter vises under fortidsmindet, mens detaljerne er åbne", async ({ page }) => {
   await start(page, "/fortidsminde/1#15.0/55.7560/9.4200");
   const spots = page.getByTestId("fixed-spot");
   await expect(page.getByRole("heading", { name: "Før du tager afsted" })).toBeVisible();
-  await expect(spots).toHaveCount(isMobile() ? 3 : 0);
-  if (!isMobile()) return;
+  await expect(spots).toHaveCount(3);
+  const layer = (id: string) => page.getByTestId(id).first().evaluate((e) => Number(getComputedStyle(e.closest(".maplibregl-marker") as Element).zIndex));
+  expect(await layer("selected")).toBeGreaterThan(await layer("fixed-spot"));
   await page.getByRole("button", { name: "Tilbage til listen" }).click();
   await expect(spots).toHaveCount(0);
   // Et fortidsminde uden oplysninger har ingen markører.

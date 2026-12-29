@@ -31,11 +31,13 @@ const color = ["match", ["get", "period"], ...periodColors, "#666c71"] as unknow
 // Seværdigheder og steder med skilt tegnes øverst og lidt større. Farven er stadig periodens.
 const marked = ["any", ["has", "attraction"], ["has", "sign"]];
 const radius = (r: number, extra: number) => ["case", marked, r + extra, r] as unknown as number;
+// Parkering og toiletter er til hjælp og må ikke tage opmærksomheden fra fortidsminderne.
+const quiet = "#61716c";
 const hitLayers = ["points"];
 
 type Props = {
   points: Points | undefined;
-  selected: Position | undefined;
+  selected: (Position & { period: string }) | undefined;
   spots: Spot[];
   position: Position | undefined;
   onReady: () => void;
@@ -48,7 +50,6 @@ export default function MapView({ points, selected, spots, position, onReady, on
   const data = (points ?? { type: "FeatureCollection", features: [] }) as FeatureCollection<Point>;
   // Få punkter tegnes større, så en smal søgning også kan ses på hele landet.
   const grow = data.features.length < 300 ? 3 : data.features.length < 3000 ? 1.5 : 0;
-  const pin = useMemo(() => pointAt(selected), [selected]);
   const me = useMemo(() => pointAt(position), [position]);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -95,14 +96,11 @@ export default function MapView({ points, selected, spots, position, onReady, on
             "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],
           }} />
       </Source>
-      <Source id="selected" type="geojson" data={pin}>
-        <Layer id="selected" type="circle" paint={{ "circle-radius": 17, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ink, "circle-stroke-width": 4 }} />
-      </Source>
       <Source id="me" type="geojson" data={me}>
         <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
         <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": ink, "circle-stroke-width": 2.5 }} />
       </Source>
-      {selected && <FixedSpots spots={spots} from={selected} />}
+      {selected && <><FixedSpots spots={spots} from={selected} /><SelectedMarker at={selected} period={selected.period} /></>}
       <HoveredMarker />
       <NavigationControl position="top-right" showCompass={false} />
       <ScaleControl position="bottom-left" />
@@ -117,7 +115,7 @@ function HoveredMarker() {
   if (!m) return null;
   if ("kind" in m) return <SpotMarker spot={m} />;
   return (
-    <Marker longitude={m.lon} latitude={m.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
+    <Marker longitude={m.lon} latitude={m.lat} style={{ pointerEvents: "none", zIndex: 6 }}>
       <Box data-testid="hovered" sx={{ width: 42, height: 42, borderRadius: "50%", bgcolor: periodOf(m.period).color, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 3px ${ink}` }}>
         <KindIcon type={m.type} size={24} />
       </Box>
@@ -136,25 +134,40 @@ function useMovingMap() {
   return map;
 }
 
-function SpotIcon({ kind, size }: { kind: Spot["kind"]; size: number }) {
+function SpotIcon({ kind, size, color = ink }: { kind: Spot["kind"]; size: number; color?: string }) {
   const Icon = kind === "parking" ? CarIcon : ToiletIcon;
   return (
-    <Box sx={{ width: size, height: size, borderRadius: 1.5, bgcolor: ink, color: "#fff", display: "grid", placeItems: "center", border: "2px solid #fff", boxShadow: `0 0 0 2px ${ink}` }}>
+    <Box sx={{ width: size, height: size, borderRadius: 1.5, bgcolor: color, color: "#fff", display: "grid", placeItems: "center", border: "2px solid #fff", boxShadow: `0 0 0 1.5px ${color}` }}>
       <Icon size={size * 0.6} aria-hidden />
     </Box>
   );
 }
 
-/** Parkering og toiletter på berøringsskærme. De vises først, når der er zoomet nok ind til, at de ikke dækker fortidsmindet. */
+/** Parkering og toiletter ved det valgte fortidsminde. Helt tæt på ville de kun være en klat under cirklen. */
 function FixedSpots({ spots, from }: { spots: Spot[]; from: Position }) {
   const map = useMovingMap();
   if (!map) return null;
   const center = map.project([from.lon, from.lat]);
-  return spots.filter((s) => center.dist(map.project([s.lon, s.lat])) > 32).map((s) => (
-    <Marker key={`${s.kind}${s.lon},${s.lat}`} longitude={s.lon} latitude={s.lat} style={{ pointerEvents: "none", zIndex: 4 }}>
-      <Box data-testid="fixed-spot" data-kind={s.kind}><SpotIcon kind={s.kind} size={30} /></Box>
+  return spots.filter((s) => center.dist(map.project([s.lon, s.lat])) > 16).map((s) => (
+    <Marker key={`${s.kind}${s.lon},${s.lat}`} longitude={s.lon} latitude={s.lat} style={{ pointerEvents: "none", zIndex: 3 }}>
+      <Box data-testid="fixed-spot" data-kind={s.kind}><SpotIcon kind={s.kind} size={30} color={quiet} /></Box>
     </Marker>
   ));
+}
+
+/** Det valgte fortidsminde og cirklen om det. HTML som de andre markører, så det kan ligge over dem. */
+function SelectedMarker({ at, period }: { at: Position; period: string }) {
+  const map = useMovingMap();
+  if (!map) return null;
+  // Dækker kortets egen prik, som vokser med zoom.
+  const size = Math.min(28, Math.max(14, 18 + (map.getZoom() - 13) * 2.5));
+  return (
+    <Marker longitude={at.lon} latitude={at.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
+      <Box data-testid="selected" sx={{ width: 42, height: 42, borderRadius: "50%", border: `4px solid ${ink}`, display: "grid", placeItems: "center" }}>
+        <Box sx={{ width: size, height: size, borderRadius: "50%", bgcolor: periodOf(period).color, border: "2px solid #fff" }} />
+      </Box>
+    </Marker>
+  );
 }
 
 /** Viser parkering eller toilet. Uden for udsnittet står markøren ved kanten og peger mod stedet, så kortet ikke flytter sig. */
@@ -170,7 +183,7 @@ function SpotMarker({ spot }: { spot: Spot }) {
   const outside = scale < 1;
   const { lng, lat } = outside ? map.unproject([cx + dx * scale, cy + dy * scale]) : { lng: spot.lon, lat: spot.lat };
   return (
-    <Marker longitude={lng} latitude={lat} style={{ pointerEvents: "none", zIndex: 5 }}>
+    <Marker longitude={lng} latitude={lat} style={{ pointerEvents: "none", zIndex: 4 }}>
       <Box data-testid="spot" data-kind={spot.kind} data-outside={outside} sx={{ position: "relative" }}>
         <SpotIcon kind={spot.kind} size={40} />
         {outside && <Box sx={{ position: "absolute", inset: 0, transform: `rotate(${Math.atan2(dy, dx)}rad)`,
