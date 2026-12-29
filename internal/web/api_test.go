@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,7 +54,7 @@ func TestAPIFollowsContract(t *testing.T) {
 		want int
 	}{
 		{"/api/v1/monuments", &fake{}, 200},
-		{"/api/v1/monuments?q=h%C3%B8j&type=Rundh%C3%B8j&period=Stenalder&bbox=8,54,13,58&page=2&pageSize=10", &fake{}, 200},
+		{"/api/v1/monuments?q=h%C3%B8j&type=Rundh%C3%B8j&period=Stenalder&period=Bronzealder&bbox=8,54,13,58&page=2&pageSize=10", &fake{}, 200},
 		{"/api/v1/monuments?page=0", &fake{}, 400},
 		{"/api/v1/monuments?pageSize=101", &fake{}, 400},
 		{"/api/v1/monuments?bbox=1,2,3", &fake{}, 400},
@@ -82,11 +83,11 @@ func TestAPIFollowsContract(t *testing.T) {
 func TestAPISearch(t *testing.T) {
 	db := &fake{}
 	var page apiPage
-	w := get(t, db, "/api/v1/monuments?period=Stenalder&page=2&pageSize=10")
+	w := get(t, db, "/api/v1/monuments?period=Stenalder&period=Jernalder&page=2&pageSize=10")
 	if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	if db.filter.Period != "Stenalder" || page.Total != 120 || page.Page != 2 || page.PageSize != 10 || page.Items == nil {
+	if !slices.Equal(db.filter.Periods, []string{"Stenalder", "Jernalder"}) || page.Total != 120 || page.Page != 2 || page.PageSize != 10 || page.Items == nil {
 		t.Errorf("filter %+v gav %+v", db.filter, page)
 	}
 }

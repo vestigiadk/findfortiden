@@ -21,7 +21,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Perioderne</Typography>
         <Typography>
-          Perioderne vises som jordlag, hvor det ældste ligger nederst. Inddelingen er guidens egen forenkling af registerets dateringer. Mange høje er kun dateret til oldtiden og ligger derfor i et lag for sig. Årstallene er omtrentlige.
+          Perioderne vises som jordlag, hvor det ældste ligger nederst. Inddelingen er guidens egen forenkling af registerets dateringer. Mange høje er kun dateret til oldtiden. De vises, når du vælger hele oldtiden, men ikke under de enkelte perioder. Årstallene er omtrentlige.
         </Typography>
         <Typography variant="h2">Din placering</Typography>
         <Typography>Når du vælger »Nær mig«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>

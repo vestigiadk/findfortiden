@@ -7,12 +7,14 @@ export const monuments: Monument[] = [
   { id: 1, name: "Store Jellingsten", type: "Runesten", dating: "Vikingetid", period: "Vikingetid", lon: 9.42, lat: 55.756 },
   { id: 2, name: "Thyras Høj", type: "Rundhøj", dating: "Vikingetid", period: "Vikingetid", lon: 9.421, lat: 55.757 },
   { id: 3, name: "Poskær Stenhus", type: "Rundhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.5, lat: 56.23 },
+  { id: 4, name: "Baunehøj", type: "Rundhøj", dating: "Oldtid", period: "Oldtid, uspecificeret", lon: 10.6, lat: 56.3 },
+  { id: 5, name: "Kalø", type: "Borg/Voldsted", dating: "Middelalder", period: "Middelalder", lon: 10.47, lat: 56.28 },
 ];
 
 const count = (key: "type" | "period") =>
   Object.entries(Object.groupBy(monuments, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
 
-/** Svarer som API'et med tre fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
+/** Svarer som API'et med få fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
 export async function mockApi(page: Page) {
   const seen: string[] = [];
   await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
@@ -24,7 +26,7 @@ export async function mockApi(page: Page) {
     const [w, s, e, n] = (p.get("bbox") ?? "-180,-90,180,90").split(",").map(Number) as [number, number, number, number];
     const hits = monuments.filter((m) =>
       words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.get("type") || m.type === p.get("type")) &&
-      (!p.get("period") || m.period === p.get("period")) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n);
+      (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n);
     if (url.pathname.endsWith("/meta"))
       return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type"), periods: count("period") } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))

@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import createClient from "openapi-fetch";
+import { membersOf } from "../periods";
 import type { components, paths } from "./schema";
 
 export type Monument = components["schemas"]["Monument"];
@@ -18,7 +19,7 @@ function unwrap<T>(r: { data?: T; error?: { detail?: string }; response: Respons
   return r.data;
 }
 
-const clean = (f: Filters) => ({ q: f.q || undefined, type: f.type || undefined, period: f.period || undefined });
+const clean = (f: Filters) => ({ q: f.q || undefined, type: f.type || undefined, period: f.period ? membersOf(f.period) : undefined });
 
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });

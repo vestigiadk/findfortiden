@@ -55,7 +55,8 @@ func TestSearch(t *testing.T) {
 		"procent er tegn":    {Filter{Query: "100%"}, 1},
 		"understreg er tegn": {Filter{Query: "_"}, 0},
 		"type":               {Filter{Type: "Langhøj"}, 1},
-		"periode":            {Filter{Period: "Stenalder"}, 1},
+		"periode":            {Filter{Periods: []string{"Stenalder"}}, 1},
+		"flere perioder":     {Filter{Periods: []string{"Stenalder", "Findes ikke"}}, 1},
 		"Bornholm":           {Filter{BBox: &BBox{14, 54, 16, 56}}, 1},
 	} {
 		ms, total, err := s.Search(ctx, c.f, 10, 0)
