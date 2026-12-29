@@ -43,5 +43,5 @@ deploy() {
 deploy import 00814480-e758-462c-bade-38100e1b7d1e
 deploy app 7cb8b449-5472-4129-9f22-b018218dfd1f
 curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 30 --output /dev/null \
-  https://fortidsminder129e64cc-app.functions.fnc.fr-par.scw.cloud/
+  https://fortidsminder.vestigia.dk/
 echo "forsiden svarer"
