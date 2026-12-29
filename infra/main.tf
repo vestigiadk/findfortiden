@@ -62,6 +62,13 @@ resource "scaleway_container" "app" {
   }
 }
 
+# CNAME-recorden styres i vestigiadk/infra og skal findes, før domænet tilføjes.
+# Scaleway udsteder selv certifikatet.
+resource "scaleway_container_domain" "app" {
+  container_id = scaleway_container.app.id
+  hostname     = "fortidsminder.vestigia.dk"
+}
+
 # Serverless Jobs kan ikke nå et Private Network. Importen kører derfor som en
 # container, der vækkes over HTTP af en cron-trigger.
 resource "scaleway_container" "import" {
