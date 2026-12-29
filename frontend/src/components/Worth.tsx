@@ -25,12 +25,12 @@ export function Mark(marks: Marks) {
   );
 }
 
-/** Alt, hvad registeret siger om stedet som seværdighed. */
+/** Stedets kategori som seværdighed, og om der er skilt. */
 export function Marks(marks: Marks) {
   const all = marksOf(marks);
   if (!all.length) return null;
   return (
-    <Box component="ul" aria-label="Ifølge registeret" sx={{ listStyle: "none", p: 0, m: 0, mt: 1.5, display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 0.5 }}>
+    <Box component="ul" aria-label="Seværdighed og skilt" sx={{ listStyle: "none", p: 0, m: 0, mt: 1.5, display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 0.5 }}>
       {all.map(({ Icon, text }) => (
         <Box component="li" key={text} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Icon size={20} weight="fill" aria-hidden style={{ flexShrink: 0 }} />{text}
