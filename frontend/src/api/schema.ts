@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tiles/{layer}/{z}/{x}/{y}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Et felt af et kort fra Datafordeleren
+         * @description Felterne er 512×512 punkter i EPSG:3857. Kun til guidens eget kort. Data fra Danmarks Meteorologiske Institut, Kort og Grunddata (CC BY 4.0).
+         */
+        get: operations["getTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meta": {
         parameters: {
             query?: never;
@@ -274,6 +294,8 @@ export interface components {
             periods: components["schemas"]["Count"][];
             /** @description Antal seværdigheder og steder med skilt */
             worthVisiting: number;
+            /** @description Om /tiles er slået til */
+            mapLayers: boolean;
         };
         Problem: {
             title: string;
@@ -471,6 +493,52 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+        };
+    };
+    getTile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                layer: "terraen" | "luftfoto" | "1800-tallet";
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Billedet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Kaldt fra et andet websted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feltet findes ikke eller ligger uden for Danmark */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Datafordeleren svarede ikke */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getMeta: {

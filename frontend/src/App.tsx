@@ -6,6 +6,7 @@ import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
+import { LayerPicker } from "./components/LayerPicker";
 import { Profile } from "./components/Profile";
 import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
@@ -15,6 +16,7 @@ import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
 import type { Spot } from "./hovered";
+import { type LayerId, layerOf } from "./layers";
 import { siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
@@ -61,6 +63,13 @@ export function App() {
   const filtered = !!(q || types.length || periods.length || worth);
 
   const meta = useMeta();
+  const chosenLayer = new URLSearchParams(search).get("kort");
+  const layer = meta.data?.mapLayers ? layerOf(chosenLayer) : undefined;
+  const setLayer = (id: LayerId | undefined) => {
+    const p = new URLSearchParams(search);
+    if (id) p.set("kort", id); else p.delete("kort");
+    navigate({ pathname, search: p.toString() }, { replace: true });
+  };
   const points = usePoints(filters);
   const list = useGroups(filters, bbox, isList && !position && !!bbox);
 
@@ -71,8 +80,9 @@ export function App() {
     next.types.forEach((t) => p.append("type", t));
     next.periods.forEach((name) => p.append("periode", name));
     if (next.worth) p.set("vaerd-at-besoege", "1");
+    if (chosenLayer) p.set("kort", chosenLayer);
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
-  }, [filters, navigate]);
+  }, [filters, navigate, chosenLayer]);
   const setQuery = useCallback((text: string) => change({ q: text }), [change]);
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
   const back = () => navigate({ pathname: "/", search });
@@ -210,8 +220,9 @@ export function App() {
   const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
-    <Suspense fallback={null}><MapView mapRef={mapRef} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
+    <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
+  const layerPicker = meta.data?.mapLayers && <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10 }}><LayerPicker chosen={layer} compact={!desktop} onChange={setLayer} /></Box>;
   const alerts = <>
     <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem("")} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
       <Alert severity="warning" variant="filled" onClose={() => setProblem("")}>{problem}</Alert>
@@ -250,6 +261,7 @@ export function App() {
         {!wide && <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>}
         <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
           {map}
+          {layerPicker}
         </Box>
         {alerts}
       </Box>
@@ -261,7 +273,7 @@ export function App() {
       <Box component="section" aria-label="Kort" 
         sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
           // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
-          "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}</Box>
+          "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{layerPicker}</Box>
       <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
       <Box sx={{ position: "absolute", left: 10, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", gap: 1 }}>
         <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"

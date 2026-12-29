@@ -19,6 +19,7 @@ import (
 	"github.com/vestigiadk/findfortiden/internal/lex"
 	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/tiles"
 	"github.com/vestigiadk/findfortiden/internal/web"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
@@ -67,7 +68,13 @@ func run(ctx context.Context, args []string) error {
 
 	switch cmd {
 	case "serve":
-		handler, err := web.New(db, web.Frontend())
+		var maps http.Handler
+		if key := os.Getenv("DATAFORDELER_API_KEY"); key != "" {
+			maps = tiles.New(tiles.DefaultURL, key)
+		} else {
+			slog.Warn("DATAFORDELER_API_KEY mangler, så guiden viser kun OpenStreetMap")
+		}
+		handler, err := web.New(db, web.Frontend(), maps)
 		if err != nil {
 			return err
 		}

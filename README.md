@@ -56,6 +56,7 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 | `/api/v1/monuments/{id}` | Ét fortidsminde |
 | `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
 | `/api/v1/places` | Byer, øer og kommuner, hvis navn begynder med `q` |
+| `/api/v1/tiles/{layer}/{z}/{x}/{y}` | Kort fra Datafordeleren, kun til guidens eget kort |
 | `/api/v1/meta` | Filtre med antal og tidspunkt for seneste import |
 | `/api/v1/openapi.yaml` | Kontrakten |
 
@@ -111,6 +112,14 @@ Registeret angiver kun museets navn, og nogle af navnene er forældede. `interna
 
 Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload. Prototypen bruger dem direkte. Før guiden får rigtig trafik, bør kortet hostes selv, for eksempel som PMTiles.
 
+### Datafordeleren
+
+Terræn (Danmarks Højdemodel), luftfoto (GeoDanmark) og kort fra 1800-tallet hentes som WMS fra `https://wms.datafordeler.dk`. De høje målebordsblade mangler Sønderjylland, som var tysk, så dér bruges de preussiske. Reglerne står i `internal/tiles`.
+
+Serveren henter kortene, så nøglen ikke kommer ud i browseren, og gemmer de senest brugte i hukommelsen. Nøglen gives i miljøvariablen `DATAFORDELER_API_KEY`. Uden den er kortvælgeren skjult.
+
+[Vilkårene](https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/) er CC BY 4.0 med kreditering af »Danmarks Meteorologiske Institut, Kort og Grunddata«.
+
 ## Skal afklares før markedsføring
 
 | Hvem | Hvad |
@@ -118,6 +127,7 @@ Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. O
 | Slots- og Kulturstyrelsen | Om registerets data må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0. Om importen må bruge det udokumenterede JSON:API |
 | Lex | Om importen må bruge tjenesten bag kortet på trap.lex.dk. At linke til artiklerne er tilladt |
 | Os selv | Hvordan guiden opfylder ODbL for de oplysninger, den udleder af OpenStreetMap og gemmer. Listen over byer, øer og kommuner ligger allerede åbent i repoet under ODbL. Det kræver ingen tilladelse, men databasen kan være omfattet af krav om deling på samme vilkår |
+| Kort og Grunddata | Om de historiske kort er omfattet af vilkårene for frie geografiske data. Siden om de høje målebordsblade henviser til dem, men vilkårene nævner ikke kortene |
 
 GeoFA er afklaret: vilkårene tillader brug og bearbejdelse mod kreditering.
 

@@ -108,6 +108,25 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PlaceList" }
         "400": { $ref: "#/components/responses/Problem" }
+  /tiles/{layer}/{z}/{x}/{y}:
+    get:
+      operationId: getTile
+      summary: Et felt af et kort fra Datafordeleren
+      description: "Felterne er 512×512 punkter i EPSG:3857. Kun til guidens eget kort. Data fra Danmarks Meteorologiske Institut, Kort og Grunddata (CC BY 4.0)."
+      parameters:
+        - { name: layer, in: path, required: true, schema: { type: string, enum: [terraen, luftfoto, 1800-tallet] } }
+        - { name: z, in: path, required: true, schema: { type: integer, minimum: 5, maximum: 18 } }
+        - { name: x, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: y, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Billedet
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "403": { description: Kaldt fra et andet websted }
+        "404": { description: Feltet findes ikke eller ligger uden for Danmark }
+        "502": { description: Datafordeleren svarede ikke }
   /meta:
     get:
       operationId: getMeta
@@ -347,7 +366,7 @@ components:
         group: { type: string, description: "Guidens gruppering af typerne" }
     Meta:
       type: object
-      required: [total, updatedAt, types, periods, worthVisiting]
+      required: [total, updatedAt, types, periods, worthVisiting, mapLayers]
       additionalProperties: false
       properties:
         total: { type: integer }
@@ -361,6 +380,7 @@ components:
           description: Kronologisk
           items: { $ref: "#/components/schemas/Count" }
         worthVisiting: { type: integer, description: "Antal seværdigheder og steder med skilt" }
+        mapLayers: { type: boolean, description: "Om /tiles er slået til" }
     Problem:
       type: object
       required: [title, status, detail]

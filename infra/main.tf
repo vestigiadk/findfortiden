@@ -42,7 +42,8 @@ resource "scaleway_container" "app" {
   private_network_id = scaleway_vpc_private_network.main.id
 
   secret_environment_variables = {
-    DATABASE_URL = local.database_url.web
+    DATABASE_URL         = local.database_url.web
+    DATAFORDELER_API_KEY = var.datafordeler_api_key
   }
 
   startup_probe {

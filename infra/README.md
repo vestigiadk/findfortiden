@@ -20,6 +20,12 @@ Kræver `tofu`, `scw` og en scw-profil ved navn `fortidsminder` med projektet Fo
    security add-generic-password -a "$USER" -s fortidsminder-tofu-state -w
    ```
 
+3. Opret en API-nøgle på [Datafordeler Administration](https://portal.datafordeler.dk/hjem), og læg den i nøgleringen. Den gælder i to år:
+
+   ```sh
+   security add-generic-password -U -a findfortiden -s datafordeler-api-key -w
+   ```
+
 ## Brug
 
 ```sh
