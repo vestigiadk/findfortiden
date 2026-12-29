@@ -215,3 +215,20 @@ test("markøren bliver på kortet, når listen hentes igen under musen", async (
   await page.waitForTimeout(500);
   await expect(page.getByTestId("hovered")).toBeVisible();
 });
+
+test("typer og perioder skifter på kortet uden at hente punkterne igen", async ({ page }) => {
+  const { seen } = await start(page, "/?type=Grave+og+gravh%C3%B8je");
+  await expect(page.getByText("4 fortidsminder på kortet")).toBeVisible();
+  await inPeriods(page, () => period(page, "Stenalder").click());
+  await expect(page.getByText("2 fortidsminder på kortet")).toBeVisible();
+  expect(seen.filter((u) => u.includes(".geojson"))).toEqual(["/api/v1/monuments.geojson"]);
+});
+
+test("nær mig følger de valgte typer", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 56.23, longitude: 10.5 });
+  await start(page, "/?type=Borge+og+forsvar");
+  await page.getByRole("button", { name: "Nær mig" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: /Kalø/ })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: /Poskær/ })).toHaveCount(0);
+});
