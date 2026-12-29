@@ -179,7 +179,8 @@ func (f Filter) where() (string, []any) {
 
 const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat`
 
-// Search returnerer én side af resultaterne og det samlede antal.
+// Search returnerer én side af resultaterne og det samlede antal. Navnene står i
+// dansk rækkefølge: æ, ø og å efter z, og aa som å.
 func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monument, int, error) {
 	where, args := f.where()
 	var total int
@@ -187,7 +188,7 @@ func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monu
 		return nil, 0, err
 	}
 	n := len(args)
-	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM monument%s ORDER BY name, id LIMIT $%d OFFSET $%d`, columns, where, n+1, n+2), append(args, limit, offset)...)
+	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM monument%s ORDER BY name COLLATE "da-x-icu", id LIMIT $%d OFFSET $%d`, columns, where, n+1, n+2), append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
