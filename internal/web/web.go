@@ -6,8 +6,8 @@ import (
 	"compress/gzip"
 	"context"
 	"embed"
-	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -35,6 +35,7 @@ type Store interface {
 	Search(ctx context.Context, f store.Filter, limit, offset int) ([]store.Monument, int, error)
 	Get(ctx context.Context, id int) (store.Monument, error)
 	Points(ctx context.Context, f store.Filter) ([]store.Point, error)
+	AllPoints(ctx context.Context) ([]byte, int64, error)
 	Types(ctx context.Context) ([]store.TypeCount, error)
 	LastImport(ctx context.Context) (time.Time, error)
 }
@@ -219,45 +220,48 @@ func (s *server) results(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "index", "results", res)
 }
 
-type geoFeature struct {
-	Type       string         `json:"type"`
-	ID         int            `json:"id"`
-	Properties map[string]any `json:"properties"`
-	Geometry   geoPoint       `json:"geometry"`
-}
-
-type geoPoint struct {
-	Type        string     `json:"type"`
-	Coordinates [2]float64 `json:"coordinates"`
-}
-
 func (s *server) points(w http.ResponseWriter, r *http.Request) {
 	f, err := parseFilter(r.URL.Query())
 	if err != nil {
 		s.searchFailed(w, err)
 		return
 	}
+	h := w.Header()
+	h.Set("Vary", "Accept-Encoding")
+	gzipOK := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
+	if gzipOK && f == (store.Filter{}) {
+		body, id, err := s.db.AllPoints(r.Context())
+		if err != nil {
+			// Kortet virker stadig, bare langsommere, f.eks. før første import efter en opdatering.
+			slog.Warn("gemte punkter", "fejl", err)
+		} else if body != nil {
+			etag := fmt.Sprintf(`"import-%d"`, id)
+			h.Set("ETag", etag)
+			h.Set("Cache-Control", "public, max-age=300")
+			if strings.Contains(r.Header.Get("If-None-Match"), etag) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			h.Set("Content-Type", "application/geo+json")
+			h.Set("Content-Encoding", "gzip")
+			h.Set("Content-Length", strconv.Itoa(len(body)))
+			w.Write(body)
+			return
+		}
+	}
 	ps, err := s.db.Points(r.Context(), f)
 	if err != nil {
 		s.fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	round := func(v float64) float64 { return math.Round(v*1e5) / 1e5 }
-	features := make([]geoFeature, len(ps))
-	for i, p := range ps {
-		features[i] = geoFeature{"Feature", p.ID, map[string]any{"id": p.ID, "navn": p.Name, "type": p.Type, "periode": p.Period},
-			geoPoint{"Point", [2]float64{round(p.Lon), round(p.Lat)}}}
-	}
-	body, err := json.Marshal(map[string]any{"type": "FeatureCollection", "features": features})
+	body, err := store.GeoJSON(ps)
 	if err != nil {
 		s.fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	h := w.Header()
 	h.Set("Content-Type", "application/geo+json")
 	h.Set("Cache-Control", "public, max-age=300")
-	h.Set("Vary", "Accept-Encoding")
-	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+	if !gzipOK {
 		w.Write(body)
 		return
 	}

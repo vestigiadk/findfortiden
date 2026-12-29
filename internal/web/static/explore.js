@@ -10,6 +10,7 @@ const inView = /** @type {HTMLInputElement} */ (document.getElementById("inview"
 const DENMARK = [[7.9, 54.5], [15.3, 57.8]];
 const hadPosition = location.hash.length > 1;
 const map = createMap({ bounds: DENMARK, hash: true });
+const mapLoaded = new Promise((resolve) => map.once("load", resolve));
 
 function filters() {
   const params = new URLSearchParams();
@@ -47,6 +48,8 @@ async function updatePoints(fit = true) {
     const res = await fetch("/punkter.geojson?" + params, { signal: request.signal });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
+    await mapLoaded;
+    if (request.signal.aborted) return;
     /** @type {any} */ (map.getSource("monuments")).setData(data);
     if (fit && params.size && data.features.length) {
       const bounds = new LngLatBounds();
@@ -135,6 +138,6 @@ map.on("load", () => {
     map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
   }
   map.on("moveend", () => { if (inView.checked) updateList(); });
-  updatePoints(!hadPosition);
   updateList();
 });
+updatePoints(!hadPosition); // Hentes, mens kortet indlæses.

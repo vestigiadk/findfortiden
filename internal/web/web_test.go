@@ -14,7 +14,9 @@ import (
 )
 
 type fake struct {
+	all    []byte
 	err    error
+	allErr error
 	filter store.Filter
 }
 
@@ -36,6 +38,7 @@ func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
 	return []store.Point{{ID: 1, Name: one.Name, Lon: 8.123456789, Lat: 56}}, f.err
 }
+func (f *fake) AllPoints(context.Context) ([]byte, int64, error) { return f.all, 7, f.allErr }
 func (f *fake) Types(context.Context) ([]store.TypeCount, error) {
 	return []store.TypeCount{{Name: "Rundhøj", Count: 1}}, f.err
 }
@@ -104,5 +107,38 @@ func TestPoints(t *testing.T) {
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &fc); err != nil || len(fc.Features) != 1 || fc.Features[0].Geometry.Coordinates[0] != 8.12346 {
 		t.Fatalf("uventet svar (%v): %s", err, w.Body)
+	}
+}
+
+func TestStoredPoints(t *testing.T) {
+	request := func(db *fake, path, encoding, etag string) *httptest.ResponseRecorder {
+		h, err := New(db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.Header.Set("Accept-Encoding", encoding)
+		r.Header.Set("If-None-Match", etag)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	db := &fake{all: []byte("gemt")}
+	w := request(db, "/punkter.geojson", "gzip", "")
+	if w.Code != 200 || w.Body.String() != "gemt" || w.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("gemte punkter blev ikke brugt: %d %v", w.Code, w.Header())
+	}
+	if w := request(db, "/punkter.geojson", "gzip", w.Header().Get("ETag")); w.Code != 304 || w.Body.Len() != 0 {
+		t.Errorf("kendt ETag gav %d", w.Code)
+	}
+	for name, w := range map[string]*httptest.ResponseRecorder{
+		"filter":    request(db, "/punkter.geojson?q=x", "gzip", ""),
+		"uden gzip": request(db, "/punkter.geojson", "", ""),
+		"ikke gemt": request(&fake{}, "/punkter.geojson", "gzip", ""),
+		"læsefejl":  request(&fake{all: []byte("gemt"), allErr: errors.New("mangler")}, "/punkter.geojson", "gzip", ""),
+	} {
+		if w.Code != 200 || w.Body.String() == "gemt" || w.Header().Get("ETag") != "" {
+			t.Errorf("%s: skulle beregne punkterne, fik %d", name, w.Code)
+		}
 	}
 }

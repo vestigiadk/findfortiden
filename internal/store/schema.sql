@@ -25,3 +25,5 @@ CREATE TABLE IF NOT EXISTS import_run (
     finished_at timestamptz NOT NULL DEFAULT now(),
     count       integer NOT NULL
 );
+-- Alle kortpunkter som gzippet GeoJSON. Kun den seneste import har dem.
+ALTER TABLE import_run ADD COLUMN IF NOT EXISTS points bytea;
