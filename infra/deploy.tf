@@ -8,12 +8,13 @@ resource "scaleway_iam_application" "deploy" {
 
 resource "scaleway_iam_policy" "deploy" {
   name           = "fortidsminder-deploy"
-  description    = "Ændring af containere i projektet Fortidsminder"
+  description    = "Ændring af containere og læsning af images i projektet Fortidsminder"
   application_id = scaleway_iam_application.deploy.id
 
   rule {
-    project_ids          = [scaleway_container_namespace.main.project_id]
-    permission_set_names = ["ContainersFullAccess"]
+    project_ids = [scaleway_container_namespace.main.project_id]
+    # Scaleway kontrollerer, at nøglen kan læse det image, der udrulles.
+    permission_set_names = ["ContainersFullAccess", "ContainerRegistryReadOnly"]
   }
 }
 

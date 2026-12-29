@@ -16,8 +16,11 @@ call() {
 
 deploy() {
   local name=$1 id=$2 state status
-  # Svaret indeholder containerens opsætning og skrives derfor ikke i loggen.
-  call --request PATCH --json "{\"image\":\"$image\"}" --output /dev/null "$api/$id"
+  # Et vellykket svar indeholder containerens opsætning og skrives derfor ikke i loggen.
+  state=$(call --request PATCH --json "{\"image\":\"$image\"}" "$api/$id") || {
+    echo "$name kunne ikke opdateres: $(jq -c '{message, details}' <<<"$state")" >&2
+    return 1
+  }
   for _ in {1..60}; do
     sleep 3
     state=$(call "$api/$id")
