@@ -87,7 +87,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
         </MuiLink>
       </Box>
       {neighbours.length > 0 && <>
-        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>I nærheden</Typography>
+        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre fortidsminder tæt på</Typography>
         <RowList rows={neighbours} />
       </>}
       <Snackbar open={!!message} message={message} autoHideDuration={5000} onClose={() => setMessage("")} />

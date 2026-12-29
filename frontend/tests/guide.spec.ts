@@ -73,7 +73,7 @@ test("nær mig sorterer efter afstand uden at sende placeringen", async ({ page,
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 56.234567, longitude: 10.512345 });
   const { seen } = await start(page);
-  await page.getByRole("button", { name: "Nær mig" }).click();
+  await page.getByRole("button", { name: "I nærheden" }).click();
   await expect(page.getByText("Nærmest dig")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link").first()).toContainText("Poskær Stenhus");
   expect(seen.filter((u) => u.includes("56.2345") || u.includes("10.5123"))).toEqual([]);
@@ -85,7 +85,7 @@ test("afvist placering forklares", async ({ page, context }) => {
     navigator.geolocation.getCurrentPosition = (_ok, fail) => fail?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
   });
   await start(page);
-  await page.getByRole("button", { name: "Nær mig" }).click();
+  await page.getByRole("button", { name: "I nærheden" }).click();
   await expect(page.getByRole("alert")).toContainText("ikke givet adgang");
 });
 
@@ -228,7 +228,13 @@ test("nær mig følger de valgte typer", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 56.23, longitude: 10.5 });
   await start(page, "/?type=Borge+og+forsvar");
-  await page.getByRole("button", { name: "Nær mig" }).click();
+  await page.getByRole("button", { name: "I nærheden" }).click();
   await expect(page.getByRole("main").getByRole("link", { name: /Kalø/ })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /Poskær/ })).toHaveCount(0);
+});
+
+test("et langt typenavn skubber ikke knapperne ud af sidebaren", async ({ page }) => {
+  await start(page, "/?type=Mindesm%C3%A6rker+og+krigergrave");
+  const box = (await page.getByRole("button", { name: "I nærheden" }).boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(isMobile() ? 370 : 320);
 });

@@ -35,7 +35,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **Kortpunkter** gemmes som færdig, gzippet GeoJSON ved hver import, så kortet ikke skal beregnes ved hvert besøg.
 - **`serve`** er webserveren. Den leverer API'et og den byggede frontend, som er indlejret i programmet. Serveren indsætter titel og beskrivelse for hvert fortidsminde, så delte links kan vises med indhold.
 - **Frontenden** ligger i `frontend/` og er skrevet i React og TypeScript med MUI, Phosphor-ikoner og MapLibre GL JS. Typerne i `src/api/schema.ts` laves ud fra API-kontrakten med `npm run api-types`.
-- **»Nær mig«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
+- **»I nærheden«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
 - **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
 
 | Miljøvariabel | Betydning |

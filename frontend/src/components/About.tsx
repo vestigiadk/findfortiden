@@ -24,7 +24,7 @@ export function About({ onBack }: { onBack: () => void }) {
           Perioderne vises som jordlag, hvor det ældste ligger nederst. Inddelingen er guidens egen forenkling af registerets dateringer. Mange høje er kun dateret til oldtiden. De vises, når du vælger hele oldtiden, men ikke under de enkelte perioder. Årstallene er omtrentlige.
         </Typography>
         <Typography variant="h2">Din placering</Typography>
-        <Typography>Når du vælger »Nær mig«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
+        <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
         <Typography variant="h2">Data</Typography>
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Forklaringerne og grupperingen af typerne er guidens egne.
