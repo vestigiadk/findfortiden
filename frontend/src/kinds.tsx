@@ -48,23 +48,31 @@ export function KindIcon({ type, size }: { type: string; size?: number }) {
   return <>{I({ size })}</>;
 }
 
-// Korte forklaringer af de typer, man oftest møder. Teksterne er guidens egne.
-const explanations: Record<string, string> = {
-  "Rundhøj": "En rund gravhøj, bygget af jord eller græstørv over én eller flere grave. De fleste er fra bondestenalderen og bronzealderen, og mange er brugt til nye begravelser gennem århundreder.",
-  "Langhøj": "En aflang gravhøj, ofte med randsten langs siderne. Mange er fra bondestenalderen og kan rumme et eller flere gravkamre af store sten.",
-  "Gravrøse": "En gravhøj bygget af sten i stedet for jord. Røser findes især, hvor der er mange sten i landskabet, for eksempel på Bornholm.",
-  "Dysse": "Et gravkammer fra bondestenalderen, bygget af store sten med en eller flere dæksten. Oprindeligt var det helt eller delvist omgivet af en høj.",
-  "Jættestue": "Et stort stenkammer fra bondestenalderen med en lang, smal indgang. Kammeret blev brugt til mange begravelser gennem lang tid.",
-  "Runesten": "En sten med indskrift i runer. De fleste danske runesten er rejst i vikingetiden, ofte til minde om en slægtning.",
-  "Bautasten": "En rejst sten uden indskrift. Den kan markere en grav eller et mindested og står ofte alene i landskabet.",
-  "Skibssætning": "Sten sat i form som et skib, ofte omkring en grav. De kendes især fra bronzealderen og vikingetiden.",
-  "Skåltegn": "Små, runde fordybninger hugget eller slebet ind i en sten. De er det mest almindelige billedtegn fra bronzealderen, og betydningen er ukendt.",
-  "Stenkiste": "En grav bygget af flade sten sat på højkant, med plads til én eller flere døde.",
-  "Borg/Voldsted": "Resterne af en befæstet gård eller borg. I dag ses ofte kun banken, volden og gravene, hvor bygningerne engang stod.",
-  "Tuegrav": "En lille, lav gravhøj, typisk fra jernalderen. Tuegrave ligger som regel mange sammen.",
-  "Hulvej": "En vej, der er slidt ned i terrænet af hjul, hove og regnvand gennem lang tids brug.",
-  "Milepæl/-sten": "En sten, der viste afstanden langs hovedvejene. De ældste danske er fra slutningen af 1600-tallet.",
-  "Genforeningssten": "En mindesten for Genforeningen i 1920, da Sønderjylland blev dansk igen.",
-  "Vildtbaneafmærkning": "En sten, der markerede grænsen for et område, hvor kongen havde jagtretten.",
+/**
+ * Artikler på Lex om de typer, der har en. Kun artikler, der handler om selve typen,
+ * er med. Listen vedligeholdes i hånden.
+ */
+const articles: Record<string, { about: string; url: string }> = {
+  "Rundhøj": { about: "gravhøje", url: "https://trap.lex.dk/gravhøj" },
+  "Langhøj": { about: "de første langhøje", url: "https://danmarksoldtid.lex.dk/De_første_langhøje" },
+  "Gravrøse": { about: "røser", url: "https://lex.dk/røse" },
+  "Tuegrav": { about: "tuegrave", url: "https://lex.dk/tuegrav" },
+  "Megalitgrav (uspecificeret type)": { about: "megalitgrave", url: "https://lex.dk/megalitgrav" },
+  "Dysse": { about: "dysser og jættestuer", url: "https://trap.lex.dk/dysse_eller_jættestue" },
+  "Jættestue": { about: "jættestuer", url: "https://lex.dk/jættestue" },
+  "Stenkiste": { about: "stenkister", url: "https://trap.lex.dk/stenkiste" },
+  "Skibssætning": { about: "skibssætninger", url: "https://lex.dk/skibssætning" },
+  "Bautasten": { about: "bautasten", url: "https://trap.lex.dk/bautasten" },
+  "Runesten": { about: "runesten", url: "https://lex.dk/runesten" },
+  "Skåltegn": { about: "skåltegn", url: "https://lex.dk/skåltegn" },
+  "Helleristning/billedsten": { about: "helleristninger", url: "https://lex.dk/helleristninger" },
+  "Borg/Voldsted": { about: "voldsteder", url: "https://lex.dk/voldsted" },
+  "Skanse": { about: "skanser", url: "https://lex.dk/skanse_-_befæstningsanlæg" },
+  "Klosteranlæg": { about: "klostre", url: "https://lex.dk/kloster" },
+  "Helligkilde": { about: "helligkilder", url: "https://lex.dk/helligkilde" },
+  "Hulvej": { about: "hulveje", url: "https://trap.lex.dk/hulvej" },
+  "Milepæl/-sten": { about: "milesten", url: "https://trap.lex.dk/milesten" },
+  "Genforeningssten": { about: "genforeningssten", url: "https://lex.dk/genforeningssten" },
+  "Skaldynge": { about: "køkkenmøddinger", url: "https://lex.dk/køkkenmødding" },
 };
-export const explain = (type: string) => explanations[type];
+export const articleAbout = (type: string) => articles[type];

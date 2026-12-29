@@ -78,6 +78,7 @@ Guiden linker til artikler, der med sikkerhed handler om fortidsmindet, og gemme
 
 - **Automatisk:** `https://trap.lex.dk/api/map/v1/featurePoints?index=<kommune>` leverer navn, link og position for alle artikler i en kommune. Tjenesten bruges af kortet på trap.lex.dk, men er ikke dokumenteret og kan ændre sig uden varsel. Importen kalder den én gang pr. kommune og matcher på type, navn og position. Reglerne står i `internal/lex/match.go`. Er der tvivl, kommer der ikke et link.
 - **I hånden:** `internal/lex/curated.csv` har de skrevne artikler, som reglerne ikke kan finde. De fleste på lex.dk er koblet via Wikidatas egenskaber [P3596](https://www.wikidata.org/wiki/Property:P3596) og [P8313](https://www.wikidata.org/wiki/Property:P8313) (CC0) og derefter gennemgået. Filens kolonner er fortidsmindets id, titel og adresse.
+- **Typerne:** `frontend/src/kinds.tsx` kobler anlægstyper til artikler om selve typen, for eksempel gravhøje. Listen vedligeholdes i hånden. Typer uden en passende artikel har ikke noget link.
 
 Svigter kilden, stopper importen, og de eksisterende data bliver stående.
 
