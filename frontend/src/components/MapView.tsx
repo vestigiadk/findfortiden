@@ -3,12 +3,13 @@ import { CarIcon, ToiletIcon } from "@phosphor-icons/react";
 import type { FeatureCollection, Point } from "geojson";
 import { type MapLayerMouseEvent, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source, useMap } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
 import { denmark, type Position, readView, writeView } from "../geo";
 import { type Spot, useHovered } from "../hovered";
 import { KindIcon } from "../kinds";
+import type { LayerId } from "../layers";
 import { periodColors, periodOf } from "../periods";
 import { ink } from "../theme";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -24,8 +25,11 @@ const mapStyle: StyleSpecification = {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a>',
     },
   },
-  layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12, "raster-brightness-min": 0.12 } }],
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#e4e7e2" } }, { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12, "raster-brightness-min": 0.12 } }],
 };
+
+const datafordeler = '<a href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</a>';
+const covered: [number, number, number, number] = [7.9, 54.5, 15.3, 57.85];
 
 const color = ["match", ["get", "period"], ...periodColors, "#666c71"] as unknown as string;
 // Seværdigheder og steder med skilt tegnes øverst og lidt større. Farven er stadig periodens.
@@ -36,6 +40,7 @@ const quiet = "#61716c";
 const hitLayers = ["points"];
 
 type Props = {
+  layer: LayerId | undefined;
   points: Points | undefined;
   selected: (Position & { period: string }) | undefined;
   spots: Spot[];
@@ -46,12 +51,16 @@ type Props = {
   mapRef: React.RefObject<MapRef | null>;
 };
 
-export default function MapView({ points, selected, spots, position, onReady, onMove, onOpen, mapRef }: Props) {
+export default function MapView({ layer, points, selected, spots, position, onReady, onMove, onOpen, mapRef }: Props) {
   const data = (points ?? { type: "FeatureCollection", features: [] }) as FeatureCollection<Point>;
   // Få punkter tegnes større, så en smal søgning også kan ses på hele landet.
   const grow = data.features.length < 300 ? 3 : data.features.length < 3000 ? 1.5 : 0;
   const me = useMemo(() => pointAt(position), [position]);
   const canvas = useRef<HTMLCanvasElement>(null);
+
+  // OpenStreetMap hentes ikke, når et andet kort dækker det.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { if (loaded) mapRef.current?.getMap().setLayoutProperty("osm", "visibility", layer ? "none" : "visible"); }, [loaded, layer, mapRef]);
 
   const report = () => {
     writeView(mapRef.current);
@@ -81,10 +90,15 @@ export default function MapView({ points, selected, spots, position, onReady, on
   return (
     <Map ref={mapRef} mapStyle={mapStyle} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
       initialViewState={readView(window.location.hash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
-      onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); report(); onReady(); }}
+      onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); setLoaded(true); report(); onReady(); }}
       onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
       onMouseEnter={() => { if (canvas.current) canvas.current.style.cursor = "pointer"; }}
       onMouseLeave={() => { if (canvas.current) canvas.current.style.cursor = ""; }}>
+      {layer && (
+        <Source key={layer} id="layer" type="raster" tiles={[`${window.location.origin}/api/v1/tiles/${layer}/{z}/{x}/{y}`]} tileSize={512} minzoom={5} maxzoom={18} bounds={covered} attribution={datafordeler}>
+          <Layer id="layer" type="raster" beforeId="points" />
+        </Source>
+      )}
       <Source id="monuments" type="geojson" data={data}>
         <Layer id="points" type="circle"
           layout={{ "circle-sort-key": ["case", marked as never, 2, ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1]] }}

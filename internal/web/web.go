@@ -59,6 +59,7 @@ type server struct {
 	db       Store
 	frontend fs.FS
 	index    string
+	tiles    http.Handler // nil uden nøgle til Datafordeleren
 }
 
 const (
@@ -69,7 +70,8 @@ const (
 	metaEnd         = "<!--/meta-->"
 )
 
-func New(db Store, frontend fs.FS) (http.Handler, error) {
+// New samler frontend og API. tiles sender kort fra Datafordeleren og må være nil.
+func New(db Store, frontend fs.FS, tiles http.Handler) (http.Handler, error) {
 	index, err := fs.ReadFile(frontend, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("frontenden er ikke bygget, kør \"npm run build\" i frontend/: %w", err)
@@ -77,7 +79,7 @@ func New(db Store, frontend fs.FS) (http.Handler, error) {
 	if !strings.Contains(string(index), metaStart) || !strings.Contains(string(index), metaEnd) {
 		return nil, errors.New("index.html mangler markeringen af metadata")
 	}
-	s := &server{db: db, frontend: frontend, index: string(index)}
+	s := &server{db: db, frontend: frontend, index: string(index), tiles: tiles}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz)
 	s.registerAPI(mux)

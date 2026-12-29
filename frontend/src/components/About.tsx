@@ -48,7 +48,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
-          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
+          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Terræn, luftfoto og målebordsblade er fra <Link href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</Link> (CC BY 4.0). De går gennem guidens egen server, så din adresse ikke sendes videre. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
         </Typography>
       </Box>
     </Box>

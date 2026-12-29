@@ -69,7 +69,7 @@ var frontend = fstest.MapFS{
 
 func get(t *testing.T, db Store, path string) *httptest.ResponseRecorder {
 	t.Helper()
-	h, err := New(db, frontend)
+	h, err := New(db, frontend, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestDatabaseErrorIsHidden(t *testing.T) {
 }
 
 func TestAssetEncoding(t *testing.T) {
-	h, err := New(&fake{}, frontend)
+	h, err := New(&fake{}, frontend, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestAssetEncoding(t *testing.T) {
 }
 
 func TestMissingFrontend(t *testing.T) {
-	if _, err := New(&fake{}, fstest.MapFS{}); err == nil {
+	if _, err := New(&fake{}, fstest.MapFS{}, nil); err == nil {
 		t.Error("ventede en fejl uden bygget frontend")
 	}
 }
@@ -149,7 +149,7 @@ func TestPoints(t *testing.T) {
 
 func TestStoredPoints(t *testing.T) {
 	request := func(db *fake, path, encoding, etag string) *httptest.ResponseRecorder {
-		h, err := New(db, frontend)
+		h, err := New(db, frontend, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,7 +181,7 @@ func TestStoredPoints(t *testing.T) {
 }
 
 func TestOtherHostsRedirect(t *testing.T) {
-	h, err := New(&fake{}, frontend)
+	h, err := New(&fake{}, frontend, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

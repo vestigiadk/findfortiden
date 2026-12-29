@@ -126,6 +126,7 @@ type apiMeta struct {
 	Types         []apiType  `json:"types"`
 	Periods       []apiCount `json:"periods"`
 	WorthVisiting int        `json:"worthVisiting"`
+	MapLayers     bool       `json:"mapLayers"`
 }
 
 type apiPlace struct {
@@ -149,6 +150,9 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/groups", s.apiGroups)
 	mux.HandleFunc("GET /api/v1/places", s.apiPlaces)
 	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
+	if s.tiles != nil {
+		mux.Handle("GET /api/v1/tiles/{layer}/{z}/{x}/{y}", s.tiles)
+	}
 	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
 		w.Write(openAPI)
@@ -275,7 +279,7 @@ func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMeta{WorthVisiting: worth, Types: make([]apiType, len(types)), Periods: []apiCount{}}
+	res := apiMeta{WorthVisiting: worth, MapLayers: s.tiles != nil, Types: make([]apiType, len(types)), Periods: []apiCount{}}
 	for i, t := range types {
 		res.Types[i] = apiType{t.Name, t.Count, kind.Group(t.Name)}
 		res.Total += t.Count

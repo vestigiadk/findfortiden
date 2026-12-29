@@ -55,6 +55,7 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
   await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await page.route("**/api/v1/**", (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.includes("/tiles/")) return route.abort();
     seen.push(url.pathname + url.search);
     const p = url.searchParams;
     const words = (p.get("q") ?? "").toLowerCase().split(/\s+/);
@@ -63,7 +64,7 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
       words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.has("type") || p.getAll("type").some((t) => t === m.type || t === groupOf[m.type])) &&
       (p.get("worthVisiting") !== "true" || m.attraction || m.sign) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n && (!p.has("group") || (memberOf[m.id] ?? m.id) === Number(p.get("group"))));
     if (url.pathname.endsWith("/meta"))
-      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length } satisfies components["schemas"]["Meta"] });
+      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length, mapLayers: true } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
       return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign, group: memberOf[id] }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
     if (url.pathname.endsWith("/groups")) {

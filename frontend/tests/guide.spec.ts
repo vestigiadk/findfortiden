@@ -19,8 +19,8 @@ async function expand(page: Page) {
   await page.getByRole("button", { name: "Gør listen større" }).click();
 }
 
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+async function accessible(page: Page, ...except: string[]) {
+  const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
 }
 
@@ -372,7 +372,7 @@ test("detaljevisningen siger, hvad registeret udpeger stedet som", async ({ page
 
 test("uden oplysninger i databasen er der ingen knap", async ({ page }) => {
   await mockApi(page);
-  await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [{ name: "Runesten", count: 1, group: "Andet" }], periods: [], worthVisiting: 0 } }));
+  await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [{ name: "Runesten", count: 1, group: "Andet" }], periods: [], worthVisiting: 0, mapLayers: false } }));
   await page.goto("/?type=Runesten");
   await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveCount(0);
@@ -511,4 +511,31 @@ test("I nærheden samler også naboer med samme navn", async ({ page, context })
   await page.getByRole("button", { name: "I nærheden" }).click();
   await page.getByRole("button", { name: /^Tustrup, 3 fortidsminder/ }).click();
   await expect(page.getByRole("list", { name: "Tustrup" }).getByRole("link").first()).toContainText("30 m");
+});
+
+test("kortet kan skiftes, og valget følger med i links", async ({ page }) => {
+  const tiles: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/tiles/")) tiles.push(r.url()); });
+  await start(page, "/?type=Runesten");
+  await page.getByRole("button", { name: "Vælg kort. Nu vises Kort" }).click();
+  await accessible(page, "region"); // En åben menu ligger uden for sidens områder.
+  await page.getByRole("menuitemradio", { name: /Terræn/ }).click();
+  await expect(page).toHaveURL(/type=Runesten&kort=terraen/);
+  await expect.poll(() => tiles.some((t) => /\/tiles\/terraen\/\d+\/\d+\/\d+$/.test(t))).toBe(true);
+  await expect(page.getByRole("link", { name: "Danmarks Meteorologiske Institut, Kort og Grunddata" })).toBeVisible();
+  if (isMobile()) await page.getByRole("button", { name: "Gør listen større" }).click();
+  await page.getByRole("link", { name: /Store Jellingsten/ }).click();
+  await expect(page).toHaveURL(/fortidsminde\/1\?.*kort=terraen/);
+  await page.getByRole("button", { name: "Vælg kort. Nu vises Terræn" }).click();
+  await page.getByRole("menuitemradio", { name: /Veje, byer/ }).click();
+  await expect(page).not.toHaveURL(/kort=/);
+  await expect(page.getByRole("link", { name: "OpenStreetMaps bidragydere" })).toBeVisible();
+});
+
+test("kortvælgeren er skjult, når serveren kun har OpenStreetMap", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [], periods: [], worthVisiting: 0, mapLayers: false } }));
+  await page.goto("/?kort=terraen");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Vælg kort/ })).toHaveCount(0);
 });
