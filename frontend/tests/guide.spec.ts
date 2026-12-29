@@ -386,3 +386,36 @@ test("detaljerne viser den mest præcise datering i toppen", async ({ page }) =>
   await page.goto("/fortidsminde/4");
   await expect(page.getByText("Oldtid, før 1066, ikke nærmere dateret")).toBeVisible();
 });
+
+test("parkering og toilet vises på kortet, når man peger på linket", async ({ page }) => {
+  test.skip(isMobile(), "Der er ingen mus på mobil.");
+  await start(page, "/fortidsminde/1#14.0/55.7560/9.4200");
+  const spot = page.getByTestId("spot");
+  await page.getByRole("link", { name: "Parkering 180 m væk" }).hover();
+  await expect(spot).toHaveAttribute("data-kind", "parking");
+  await expect(spot).toHaveAttribute("data-outside", "false");
+  await page.getByRole("link", { name: "Toilet 240 m væk" }).hover();
+  await expect(spot).toHaveAttribute("data-kind", "toilet");
+  await page.getByRole("heading", { name: "Store Jellingsten" }).hover();
+  await expect(spot).toHaveCount(0);
+  // Tastaturet virker som musen.
+  await page.getByRole("link", { name: "Find vej" }).focus();
+  while (!(await page.getByRole("link", { name: "Parkering 180 m væk" }).evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
+  await expect(spot).toHaveAttribute("data-kind", "parking");
+});
+
+test("et sted uden for kortet vises ved kanten, uden at kortet flytter sig", async ({ page }) => {
+  test.skip(isMobile(), "Der er ingen mus på mobil.");
+  await start(page, "/fortidsminde/1#17.0/55.7560/9.4200");
+  await page.waitForTimeout(1000);
+  const url = page.url();
+  await page.getByRole("link", { name: "Toilet egnet til kørestol 1,2 km væk" }).hover();
+  const spot = page.getByTestId("spot");
+  await expect(spot).toHaveAttribute("data-outside", "true");
+  const [box, map] = [await spot.boundingBox(), await page.getByRole("region", { name: "Kort", exact: true }).boundingBox()];
+  if (!box || !map) throw new Error("mangler markør eller kort");
+  expect(box.x).toBeGreaterThan(map.x);
+  expect(box.x + box.width).toBeLessThan(map.x + map.width);
+  expect(box.y).toBeGreaterThan(map.y);
+  expect(page.url()).toBe(url);
+});
