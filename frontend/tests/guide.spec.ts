@@ -363,7 +363,7 @@ test("»Ryd alle« fjerner også »Værd at besøge«", async ({ page }) => {
 
 test("detaljevisningen siger, hvad registeret udpeger stedet som", async ({ page }) => {
   await start(page, "/fortidsminde/1");
-  const marks = page.getByRole("list", { name: "Ifølge registeret" });
+  const marks = page.getByRole("list", { name: "Seværdighed og skilt" });
   await expect(marks.getByRole("listitem")).toHaveText(["Verdensarv", "Skilt på stedet"]);
   await page.goto("/fortidsminde/4");
   await expect(page.getByRole("heading", { level: 1, name: "Baunehøj" })).toBeVisible();

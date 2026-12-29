@@ -26,7 +26,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Værd at besøge</Typography>
         <Typography>
-          Filteret viser de fortidsminder, som registeret udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Stederne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
+          Filteret viser de fortidsminder, som registeret udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Vi har selv tilføjet de fem vikingeborge og de to høje i Jelling som verdensarv, fordi registeret mangler dem. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Stederne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
         </Typography>
         <Typography variant="h2">Din placering</Typography>
         <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
