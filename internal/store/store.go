@@ -249,6 +249,19 @@ func (s *Store) Types(ctx context.Context) ([]TypeCount, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[TypeCount])
 }
 
+// Periods returnerer antallet af fortidsminder i hver hovedperiode.
+func (s *Store) Periods(ctx context.Context) (map[string]int, error) {
+	rows, err := s.pool.Query(ctx, `SELECT period, count(*)::int FROM monument GROUP BY period`)
+	if err != nil {
+		return nil, err
+	}
+	periods := map[string]int{}
+	var name string
+	var count int
+	_, err = pgx.ForEachRow(rows, []any{&name, &count}, func() error { periods[name] = count; return nil })
+	return periods, err
+}
+
 // LastImport er nul, hvis der ikke er importeret data endnu.
 func (s *Store) LastImport(ctx context.Context) (time.Time, error) {
 	var t *time.Time

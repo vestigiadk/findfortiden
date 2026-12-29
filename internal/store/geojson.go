@@ -16,9 +16,9 @@ type geoFeature struct {
 
 type geoProperties struct {
 	ID     int    `json:"id"`
-	Name   string `json:"navn"`
+	Name   string `json:"name"`
 	Type   string `json:"type"`
-	Period string `json:"periode"`
+	Period string `json:"period"`
 }
 
 type geoPoint struct {

@@ -37,6 +37,7 @@ type Store interface {
 	Points(ctx context.Context, f store.Filter) ([]store.Point, error)
 	AllPoints(ctx context.Context) ([]byte, int64, error)
 	Types(ctx context.Context) ([]store.TypeCount, error)
+	Periods(ctx context.Context) (map[string]int, error)
 	LastImport(ctx context.Context) (time.Time, error)
 }
 
@@ -66,6 +67,7 @@ func New(db Store) (http.Handler, error) {
 	mux.HandleFunc("GET /punkter.geojson", s.points)
 	mux.HandleFunc("GET /fortidsminde/{id}", s.monument)
 	mux.HandleFunc("GET /om", s.about)
+	s.registerAPI(mux)
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) { s.fail(w, http.StatusNotFound, nil) })
 	return secure(mux), nil
 }
@@ -120,8 +122,9 @@ func (s *server) fail(w http.ResponseWriter, status int, err error) {
 
 var errBadFilter = errors.New("ugyldigt filter")
 
-func parseFilter(q url.Values) (store.Filter, error) {
-	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type"), Period: q.Get("periode")}
+// parseFilter læser et filter. Perioden hedder "periode" på siderne og "period" i API'et.
+func parseFilter(q url.Values, periodKey string) (store.Filter, error) {
+	f := store.Filter{Query: strings.TrimSpace(q.Get("q")), Type: q.Get("type"), Period: q.Get(periodKey)}
 	for _, v := range []string{f.Query, f.Type, f.Period} {
 		if len([]rune(v)) > maxQueryLen || strings.ContainsRune(v, 0) || strings.ToValidUTF8(v, "") != v {
 			return f, errBadFilter
@@ -158,7 +161,7 @@ type resultPage struct {
 
 func (s *server) search(r *http.Request) (store.Filter, resultPage, error) {
 	q := r.URL.Query()
-	f, err := parseFilter(q)
+	f, err := parseFilter(q, "periode")
 	if err != nil {
 		return f, resultPage{}, err
 	}
@@ -221,9 +224,13 @@ func (s *server) results(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) points(w http.ResponseWriter, r *http.Request) {
-	f, err := parseFilter(r.URL.Query())
+	s.writePoints(w, r, "periode", s.fail)
+}
+
+func (s *server) writePoints(w http.ResponseWriter, r *http.Request, periodKey string, fail func(http.ResponseWriter, int, error)) {
+	f, err := parseFilter(r.URL.Query(), periodKey)
 	if err != nil {
-		s.searchFailed(w, err)
+		fail(w, http.StatusBadRequest, err)
 		return
 	}
 	h := w.Header()
@@ -251,12 +258,12 @@ func (s *server) points(w http.ResponseWriter, r *http.Request) {
 	}
 	ps, err := s.db.Points(r.Context(), f)
 	if err != nil {
-		s.fail(w, http.StatusInternalServerError, err)
+		fail(w, http.StatusInternalServerError, err)
 		return
 	}
 	body, err := store.GeoJSON(ps)
 	if err != nil {
-		s.fail(w, http.StatusInternalServerError, err)
+		fail(w, http.StatusInternalServerError, err)
 		return
 	}
 	h.Set("Content-Type", "application/geo+json")

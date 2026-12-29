@@ -1,0 +1,204 @@
+package web
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/vestigiadk/fortidsminder/internal/period"
+	"github.com/vestigiadk/fortidsminder/internal/store"
+)
+
+// Beskrivelsen er kontrakten med frontenden. Testene holder svarene op mod den.
+//
+//go:embed openapi.yaml
+var openAPI []byte
+
+const maxPageSize = 100
+
+type apiMonument struct {
+	ID     int     `json:"id"`
+	Name   string  `json:"name"`
+	Type   string  `json:"type"`
+	Dating string  `json:"dating"`
+	Period string  `json:"period"`
+	Lon    float64 `json:"lon"`
+	Lat    float64 `json:"lat"`
+}
+
+type apiMonumentDetails struct {
+	apiMonument
+	Museum         string `json:"museum"`
+	SiteNo         string `json:"siteNo"`
+	ProtectionID   string `json:"protectionId"`
+	ProtectionZone bool   `json:"protectionZone"`
+	SourceURL      string `json:"sourceUrl"`
+}
+
+type apiPage struct {
+	Total    int           `json:"total"`
+	Page     int           `json:"page"`
+	PageSize int           `json:"pageSize"`
+	Items    []apiMonument `json:"items"`
+}
+
+type apiCount struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+type apiMeta struct {
+	Total     int        `json:"total"`
+	UpdatedAt *time.Time `json:"updatedAt"`
+	Types     []apiCount `json:"types"`
+	Periods   []apiCount `json:"periods"`
+}
+
+func (s *server) registerAPI(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/v1/monuments", s.apiSearch)
+	mux.HandleFunc("GET /api/v1/monuments/{id}", s.apiMonument)
+	mux.HandleFunc("GET /api/v1/monuments.geojson", func(w http.ResponseWriter, r *http.Request) {
+		s.writePoints(w, r, "period", apiFail)
+	})
+	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
+	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml")
+		w.Write(openAPI)
+	})
+	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, _ *http.Request) { apiFail(w, http.StatusNotFound, nil) })
+}
+
+func summary(m store.Monument) apiMonument {
+	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat}
+}
+
+func (s *server) apiSearch(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	f, err := parseFilter(q, "period")
+	if err != nil {
+		apiFail(w, http.StatusBadRequest, err)
+		return
+	}
+	page, err := parseInt(q.Get("page"), 1, maxPage)
+	if err != nil {
+		apiFail(w, http.StatusBadRequest, err)
+		return
+	}
+	size, err := parseInt(q.Get("pageSize"), pageSize, maxPageSize)
+	if err != nil {
+		apiFail(w, http.StatusBadRequest, err)
+		return
+	}
+	ms, total, err := s.db.Search(r.Context(), f, size, (page-1)*size)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	res := apiPage{Total: total, Page: page, PageSize: size, Items: make([]apiMonument, len(ms))}
+	for i, m := range ms {
+		res.Items[i] = summary(m)
+	}
+	apiWrite(w, res)
+}
+
+func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil {
+		apiFail(w, http.StatusNotFound, nil)
+		return
+	}
+	m, err := s.db.Get(r.Context(), int(id))
+	if errors.Is(err, store.ErrNotFound) {
+		apiFail(w, http.StatusNotFound, nil)
+		return
+	}
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	apiWrite(w, apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL})
+}
+
+func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {
+	types, err := s.db.Types(r.Context())
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	periods, err := s.db.Periods(r.Context())
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	updated, err := s.db.LastImport(r.Context())
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	res := apiMeta{Types: make([]apiCount, len(types)), Periods: []apiCount{}}
+	for i, t := range types {
+		res.Types[i] = apiCount(t)
+		res.Total += t.Count
+	}
+	// Kronologisk rækkefølge, og kun perioder med fortidsminder.
+	for _, name := range period.All {
+		if n := periods[name]; n > 0 {
+			res.Periods = append(res.Periods, apiCount{name, n})
+		}
+	}
+	if !updated.IsZero() {
+		updated = updated.UTC()
+		res.UpdatedAt = &updated
+	}
+	apiWrite(w, res)
+}
+
+func parseInt(raw string, fallback, limit int) (int, error) {
+	if raw == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > limit {
+		return 0, errBadFilter
+	}
+	return n, nil
+}
+
+func apiWrite(w http.ResponseWriter, v any) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.Write(body)
+}
+
+// apiFail svarer med application/problem+json (RFC 9457).
+func apiFail(w http.ResponseWriter, status int, err error) {
+	detail := map[int]string{
+		http.StatusNotFound:   "Det, du leder efter, findes ikke.",
+		http.StatusBadRequest: "Søgningen kunne ikke forstås.",
+	}[status]
+	if detail == "" {
+		detail = "Der opstod en fejl. Prøv igen om lidt."
+		if !errors.Is(err, context.Canceled) {
+			slog.Error("api", "fejl", err)
+		}
+	}
+	body, _ := json.Marshal(struct {
+		Title  string `json:"title"`
+		Status int    `json:"status"`
+		Detail string `json:"detail"`
+	}{http.StatusText(status), status, detail})
+	w.Header().Del("Cache-Control")
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(status)
+	w.Write(body)
+}

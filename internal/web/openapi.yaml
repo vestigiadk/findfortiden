@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info:
+  title: Danmarks fortidsminder
+  version: "1"
+  description: |
+    Beskyttede fortidsminder fra registeret Fund og Fortidsminder (Slots- og
+    Kulturstyrelsen). API'et er en prototype og kan ændre sig uden varsel.
+    Styrelsen angiver, at dokumentationen er udgivet under CC BY-NC-ND 4.0.
+servers:
+  - url: /api/v1
+paths:
+  /monuments:
+    get:
+      operationId: searchMonuments
+      summary: Søg i fortidsminder, sorteret efter navn
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/type"
+        - $ref: "#/components/parameters/period"
+        - $ref: "#/components/parameters/bbox"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Én side af resultaterne
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonumentPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /monuments/{id}:
+    get:
+      operationId: getMonument
+      summary: Hent ét fortidsminde
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Fortidsmindet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonumentDetails" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /monuments.geojson:
+    get:
+      operationId: getMonumentPoints
+      summary: Alle punkter, der matcher filteret, til kortet
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/type"
+        - $ref: "#/components/parameters/period"
+        - $ref: "#/components/parameters/bbox"
+      responses:
+        "200":
+          description: Punkterne i WGS 84
+          content:
+            application/geo+json:
+              schema: { $ref: "#/components/schemas/PointCollection" }
+        "304":
+          description: Punkterne er ikke ændret siden det ETag, der blev sendt i If-None-Match
+        "400": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /meta:
+    get:
+      operationId: getMeta
+      summary: Filtre med antal og tidspunkt for seneste import
+      responses:
+        "200":
+          description: Oplysninger om datasættet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meta" }
+        "500": { $ref: "#/components/responses/Problem" }
+components:
+  parameters:
+    q:
+      name: q
+      in: query
+      description: Ord i navn, type, datering eller nummer. Alle ord skal findes.
+      schema: { type: string, maxLength: 100 }
+    type:
+      name: type
+      in: query
+      description: Præcis anlægstype fra /meta
+      schema: { type: string, maxLength: 100 }
+    period:
+      name: period
+      in: query
+      description: Præcis hovedperiode fra /meta
+      schema: { type: string, maxLength: 100 }
+    bbox:
+      name: bbox
+      in: query
+      description: Kortudsnit som vest,syd,øst,nord i grader
+      schema: { type: string, example: "9.0,55.0,10.0,56.0" }
+  responses:
+    Problem:
+      description: Fejl
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Monument:
+      type: object
+      required: [id, name, type, dating, period, lon, lat]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string }
+        dating: { type: string, description: "Registerets egen datering" }
+        period: { type: string, description: "Guidens gruppering af dateringen" }
+        lon: { type: number }
+        lat: { type: number }
+    MonumentDetails:
+      type: object
+      required: [id, name, type, dating, period, lon, lat, museum, siteNo, protectionId, protectionZone, sourceUrl]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string }
+        dating: { type: string }
+        period: { type: string }
+        lon: { type: number }
+        lat: { type: number }
+        museum: { type: string, description: "Ansvarligt museum" }
+        siteNo: { type: string, description: "Sted- og lokalitetsnummer" }
+        protectionId: { type: string, description: "Fredningsnummer. Kan være tomt." }
+        protectionZone: { type: boolean, description: "Om fortidsmindet har en beskyttelseslinje" }
+        sourceUrl: { type: string, description: "Den officielle registrering" }
+    MonumentPage:
+      type: object
+      required: [total, page, pageSize, items]
+      additionalProperties: false
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Monument" }
+    PointCollection:
+      type: object
+      required: [type, features]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [FeatureCollection] }
+        features:
+          type: array
+          items: { $ref: "#/components/schemas/PointFeature" }
+    PointFeature:
+      type: object
+      required: [type, id, properties, geometry]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [Feature] }
+        id: { type: integer }
+        properties:
+          type: object
+          required: [id, name, type, period]
+          additionalProperties: false
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            type: { type: string }
+            period: { type: string }
+        geometry:
+          type: object
+          required: [type, coordinates]
+          additionalProperties: false
+          properties:
+            type: { type: string, enum: [Point] }
+            coordinates:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items: { type: number }
+    Count:
+      type: object
+      required: [name, count]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        count: { type: integer }
+    Meta:
+      type: object
+      required: [total, updatedAt, types, periods]
+      additionalProperties: false
+      properties:
+        total: { type: integer }
+        updatedAt: { type: string, format: date-time, nullable: true }
+        types:
+          type: array
+          description: Hyppigste først
+          items: { $ref: "#/components/schemas/Count" }
+        periods:
+          type: array
+          description: Kronologisk
+          items: { $ref: "#/components/schemas/Count" }
+    Problem:
+      type: object
+      required: [title, status, detail]
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string, description: "Dansk tekst, der kan vises for brugeren" }

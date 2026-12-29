@@ -39,6 +39,18 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 | `PORT` | Port, standard 8080. |
 | `HOST` | Adresse at lytte på, standard alle. |
 
+## API
+
+Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/openapi.yaml`](internal/web/openapi.yaml), og testene holder svarene op mod den.
+
+| Sti | Indhold |
+|---|---|
+| `/api/v1/monuments` | Søgning med `q`, `type`, `period`, `bbox`, `page` og `pageSize` |
+| `/api/v1/monuments/{id}` | Ét fortidsminde |
+| `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
+| `/api/v1/meta` | Filtre med antal og tidspunkt for seneste import |
+| `/api/v1/openapi.yaml` | Kontrakten |
+
 `GET /healthz` svarer uden at kontakte databasen.
 
 Alle svar har `X-Robots-Tag: noindex`, så søgemaskiner ikke viser prototypen. Fjern headeren i `internal/web/web.go`, når guiden skal kunne findes.

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"testing"
@@ -68,6 +69,18 @@ func TestSearch(t *testing.T) {
 	}
 	if _, err := s.Get(ctx, 99); !errors.Is(err, ErrNotFound) {
 		t.Errorf("ventede ErrNotFound, fik %v", err)
+	}
+}
+
+func TestPeriods(t *testing.T) {
+	s := testStore(t)
+	if err := s.Replace(t.Context(), sample, 1); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Periods(t.Context())
+	want := map[string]int{"Stenalder": 1, "Oldtid, uspecificeret": 1, "Vikingetid": 1}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("fik %v, ventede %v (fejl %v)", got, want, err)
 	}
 }
 
