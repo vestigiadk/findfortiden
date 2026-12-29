@@ -43,5 +43,5 @@ deploy() {
 deploy import 00814480-e758-462c-bade-38100e1b7d1e
 deploy app 7cb8b449-5472-4129-9f22-b018218dfd1f
 curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 30 --output /dev/null \
-  https://fortidsminder.vestigia.dk/
+  https://findfortiden.dk/
 echo "forsiden svarer"
