@@ -1,0 +1,11 @@
+{{define "content"}}<main class="page">
+<h1>Om guiden</h1>
+<p>Guiden gør det muligt at søge blandt Danmarks beskyttede fortidsminder på navn, type, periode og kort. Den er en prototype og ikke en officiel tjeneste.</p>
+<h2>Data</h2>
+<p>Oplysningerne kommer fra registeret <a href="https://kulturarv.slks.dk/">Fund og Fortidsminder</a>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{{if .Updated}} Senest hentet {{.Updated}}.{{end}}</p>
+<p>Styrelsen angiver, at dokumentationen er udgivet under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</a>. Hovedperioderne er guidens egen gruppering af registerets dateringer.</p>
+<h2>Kort</h2>
+<p>Kortet er lavet med data fra <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a> og vises med <a href="https://maplibre.org/">MapLibre</a>.</p>
+<h2>Kildekode</h2>
+<p>Koden ligger på <a href="https://github.com/vestigiadk/fortidsminder">GitHub</a>.</p>
+</main>{{end}}

@@ -1,0 +1,5 @@
+{{define "results"}}<p class="count" role="status">{{if .Monuments}}Viser {{.First}}–{{.Last}} af {{.Total}} fortidsminder{{if .InView}} i kortudsnittet{{end}}{{else}}Ingen fortidsminder{{if .InView}} i kortudsnittet{{end}} passer til søgningen{{end}}</p>
+<ol class="hits">{{range .Monuments}}
+<li><a href="/fortidsminde/{{.ID}}" data-id="{{.ID}}"><strong>{{.Name}}</strong><span>{{.Type}} · {{.Dating}}</span></a></li>{{end}}
+</ol>
+{{if or .Prev .Next}}<nav class="pages" aria-label="Sider">{{if .Prev}}<a rel="prev" href="{{.Prev}}">Forrige</a>{{end}}{{if .Next}}<a rel="next" href="{{.Next}}">Næste</a>{{end}}</nav>{{end}}{{end}}
