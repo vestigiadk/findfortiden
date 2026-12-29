@@ -1,4 +1,4 @@
-// Package place finder byer og kommuner ud fra navnet.
+// Package place finder byer, øer og kommuner ud fra navnet.
 package place
 
 import (
@@ -22,15 +22,15 @@ var list string
 
 type Place struct {
 	Name, Kind   string
-	Municipality string // tom for kommuner
-	// Kommuner fylder et område. For andre steder er vest lig øst og syd lig nord.
+	Municipality string // tom for kommuner og øer
+	// Kommuner og øer fylder et område. For andre steder er vest lig øst og syd lig nord.
 	West, South, East, North float64
 
 	key string
 }
 
 // De største først, når flere steder passer lige godt.
-var kinds = []string{"city", "town", "municipality", "village", "suburb", "hamlet"}
+var kinds = []string{"city", "town", "island", "municipality", "village", "suburb", "hamlet"}
 
 var places = parse()
 

@@ -94,7 +94,7 @@ paths:
   /places:
     get:
       operationId: searchPlaces
-      summary: Find byer og kommuner, som kortet kan flyttes til
+      summary: Find byer, øer og kommuner, som kortet kan flyttes til
       description: "Data er © OpenStreetMaps bidragydere og under ODbL."
       parameters:
         - name: q
@@ -188,12 +188,12 @@ components:
         items: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/Place" } }
     Place:
       type: object
-      description: Kun kommuner fylder et område. For andre steder er vest lig øst og syd lig nord.
+      description: Kommuner og øer fylder et område. For andre steder er vest lig øst og syd lig nord.
       required: [name, kind, west, south, east, north]
       properties:
         name: { type: string }
-        kind: { type: string, enum: [city, town, municipality, village, suburb, hamlet] }
-        municipality: { type: string, description: "Mangler for kommuner" }
+        kind: { type: string, enum: [city, town, island, municipality, village, suburb, hamlet] }
+        municipality: { type: string, description: "Mangler for kommuner og øer" }
         west: { type: number }
         south: { type: number }
         east: { type: number }
