@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import createClient from "openapi-fetch";
 import { membersOf } from "../periods";
 import type { components, paths } from "./schema";
@@ -27,12 +28,35 @@ export const useMeta = () =>
 
 export const noFilters: Filters = { q: "", types: [], periods: [] };
 
-export const usePoints = (f: Filters, enabled = true) =>
-  useQuery({
-    queryKey: ["points", f],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/monuments.geojson", { params: { query: clean(f) }, signal })),
-    staleTime: Infinity, placeholderData: keepPreviousData, structuralSharing: false, enabled,
+/**
+ * Kortets punkter. Serveren søger kun på fritekst. Typer og perioder filtreres her,
+ * så kortet skifter med det samme.
+ */
+export function usePoints({ q, types, periods }: Filters) {
+  const { data: all, error, refetch, isPlaceholderData } = useQuery({
+    queryKey: ["points", q],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/monuments.geojson", { params: { query: { q: q || undefined } }, signal })),
+    staleTime: Infinity, placeholderData: keepPreviousData, structuralSharing: false,
   });
+  const { data: meta, error: metaError, refetch: refetchMeta } = useMeta();
+  const data = useMemo(() => {
+    if (!all || (!types.length && !periods.length)) return all;
+    if (types.length && !meta) return undefined; // Grupperne kendes først, når meta er hentet.
+    const wantedPeriods = new Set(periods.flatMap(membersOf));
+    const chosen = new Set(types);
+    const wantedTypes = new Set([...types, ...(meta?.types ?? []).filter((t) => chosen.has(t.group)).map((t) => t.name)]);
+    return {
+      ...all,
+      features: all.features.filter(({ properties: p }) =>
+        (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+    };
+  }, [all, meta, types, periods]);
+  const needsMeta = types.length > 0 && !meta;
+  return {
+    data, isPlaceholderData, error: error ?? (needsMeta ? metaError : null),
+    refetch: () => { if (error) refetch(); if (metaError) refetchMeta(); },
+  };
+}
 
 export const useMonuments = (f: Filters, bbox: string | undefined, enabled: boolean) =>
   useInfiniteQuery({
