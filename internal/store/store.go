@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"net"
 	"strconv"
 	"strings"
 	"time"
@@ -25,7 +26,14 @@ var ErrNotFound = errors.New("fortidsmindet findes ikke")
 type Store struct{ pool *pgxpool.Pool }
 
 func Open(ctx context.Context, dsn string) (*Store, error) {
-	pool, err := pgxpool.New(ctx, dsn)
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	dialer := &net.Dialer{Timeout: 3 * time.Second}
+	cfg.ConnConfig.DialFunc = retryDial(dialer.DialContext, 200*time.Millisecond)
+	cfg.ConnConfig.LookupFunc = retryLookup(net.DefaultResolver.LookupHost, 200*time.Millisecond)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}

@@ -19,6 +19,12 @@ import (
 	"github.com/vestigiadk/fortidsminder/internal/wfs"
 )
 
+const (
+	defaultMin = 30000
+	// Under 10 minutter, så svaret når frem, før en planlagt opgave giver op.
+	importTimeout = 9 * time.Minute
+)
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -45,22 +51,30 @@ func run(ctx context.Context, args []string) error {
 
 	switch cmd {
 	case "serve":
-		return serve(ctx, db)
+		handler, err := web.New(db)
+		if err != nil {
+			return err
+		}
+		return serve(ctx, handler, 30*time.Second)
+	case "serve-import":
+		return serve(ctx, web.NewImport(func(ctx context.Context) error {
+			return importAll(ctx, db, wfs.DefaultURL, defaultMin)
+		}), importTimeout+30*time.Second)
 	case "import":
 		fs := flag.NewFlagSet("import", flag.ContinueOnError)
 		source := fs.String("url", wfs.DefaultURL, "WFS-tjenestens adresse")
-		minCount := fs.Int("min", 30000, "afvis importen, hvis den har færre poster")
+		minCount := fs.Int("min", defaultMin, "afvis importen, hvis den har færre poster")
 		if err := fs.Parse(args); err != nil {
 			return err
 		}
 		return importAll(ctx, db, *source, *minCount)
 	default:
-		return fmt.Errorf("ukendt kommando %q (brug serve eller import)", cmd)
+		return fmt.Errorf("ukendt kommando %q (brug serve, import eller serve-import)", cmd)
 	}
 }
 
 func importAll(ctx context.Context, db *store.Store, source string, minCount int) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, importTimeout)
 	defer cancel()
 	if err := db.Migrate(ctx); err != nil {
 		return err
@@ -76,19 +90,15 @@ func importAll(ctx context.Context, db *store.Store, source string, minCount int
 	return nil
 }
 
-func serve(ctx context.Context, db *store.Store) error {
+func serve(ctx context.Context, handler http.Handler, writeTimeout time.Duration) error {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	handler, err := web.New(db)
-	if err != nil {
-		return err
-	}
 	srv := &http.Server{
 		Addr: net.JoinHostPort(os.Getenv("HOST"), port), Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute,
+		WriteTimeout: writeTimeout, IdleTimeout: 2 * time.Minute,
 	}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

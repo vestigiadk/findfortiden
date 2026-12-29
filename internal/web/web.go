@@ -58,7 +58,7 @@ func New(db Store) (http.Handler, error) {
 		return nil, err
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
+	mux.HandleFunc("GET /healthz", healthz)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cache("public, max-age=3600", http.FileServerFS(static))))
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("GET /resultater", s.results)
