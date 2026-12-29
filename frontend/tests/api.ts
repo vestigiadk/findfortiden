@@ -53,7 +53,7 @@ export async function mockApi(page: Page) {
     if (id) {
       const m = monuments.find((x) => x.id === id);
       if (!m) return route.fulfill({ status: 404, json: { title: "Not Found", status: 404, detail: "Findes ikke." } });
-      return route.fulfill({ json: { ...m, museum: "VejleMuseerne", siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id] } satisfies components["schemas"]["MonumentDetails"] });
+      return route.fulfill({ json: { ...m, museum: "Vejlemuseerne", museumUrl: id === 1 ? "https://www.vejlemuseerne.dk/" : undefined, siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id] } satisfies components["schemas"]["MonumentDetails"] });
     }
     return route.fulfill({ json: { total: hits.length, page: 1, pageSize: 50, items: hits } satisfies components["schemas"]["MonumentPage"] });
   });

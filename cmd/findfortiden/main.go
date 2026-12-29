@@ -16,6 +16,7 @@ import (
 
 	"github.com/vestigiadk/findfortiden/internal/access"
 	"github.com/vestigiadk/findfortiden/internal/lex"
+	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/store"
 	"github.com/vestigiadk/findfortiden/internal/web"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
@@ -112,6 +113,13 @@ func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
 	ms, err := wfs.Client{URL: source, HTTP: client}.Fetch(ctx)
 	if err != nil {
 		return nil, err
+	}
+	museums := make([]string, len(ms))
+	for i, m := range ms {
+		museums[i] = m.Museum
+	}
+	if unknown := museum.Unknown(museums); len(unknown) > 0 {
+		slog.Warn("museer mangler i internal/museum/museums.csv", "navne", unknown)
 	}
 	places, err := lex.Client{URL: lex.DefaultURL, HTTP: client, Pause: 300 * time.Millisecond}.Fetch(ctx)
 	if err != nil {

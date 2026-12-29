@@ -22,7 +22,7 @@ type fake struct {
 	filter store.Filter
 }
 
-var one = store.Monument{ID: 1, Name: "<b>Kraghøi</b>", Type: "Rundhøj", Dating: "Neolitikum", Period: "Stenalder", SourceURL: "https://kulturarv.slks.dk/lokaliteter/1", Lon: 8.55, Lat: 56.88}
+var one = store.Monument{ID: 1, Name: "<b>Kraghøi</b>", Type: "Rundhøj", Dating: "Neolitikum", Period: "Stenalder", Museum: "Moesgård Museum", SourceURL: "https://kulturarv.slks.dk/lokaliteter/1", Lon: 8.55, Lat: 56.88}
 
 func (f *fake) Search(_ context.Context, fl store.Filter, _, offset int) ([]store.Monument, int, error) {
 	f.filter = fl

@@ -270,3 +270,11 @@ test("guiden siger, når den ikke kender forholdene", async ({ page }) => {
   await expect(visit).toContainText("Vi kender intet offentligt toilet inden for 2 km.");
   await expect(visit).toContainText("Vi ved ikke, om stedet er tilgængeligt med kørestol.");
 });
+
+test("detaljevisningen linker til det ansvarlige museum", async ({ page }) => {
+  await start(page, "/fortidsminde/1");
+  await expect(page.getByRole("link", { name: "Vejlemuseerne" })).toHaveAttribute("href", "https://www.vejlemuseerne.dk/");
+  await page.goto("/fortidsminde/3");
+  await expect(page.getByText("Vejlemuseerne")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vejlemuseerne" })).toHaveCount(0);
+});

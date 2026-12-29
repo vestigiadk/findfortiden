@@ -132,6 +132,7 @@ components:
         lon: { type: number }
         lat: { type: number }
         museum: { type: string, description: "Ansvarligt museum" }
+        museumUrl: { type: string, description: "Museets websted. Mangler, hvis guiden ikke kender det." }
         siteNo: { type: string, description: "Sted- og lokalitetsnummer" }
         protectionId: { type: string, description: "Fredningsnummer. Kan være tomt." }
         protectionZone: { type: boolean, description: "Om fortidsmindet har en beskyttelseslinje" }

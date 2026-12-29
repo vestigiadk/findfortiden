@@ -1,6 +1,6 @@
 import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
 import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { at, distance } from "../geo";
 import { explain, KindIcon } from "../kinds";
@@ -54,9 +54,9 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
       if ((e as Error).name !== "AbortError") setMessage(`Kopiér linket selv: ${url}`);
     }
   };
-  const facts: [string, string][] = [
+  const facts: [string, ReactNode][] = [
     ["Datering i registeret", m.dating || "Ikke angivet"],
-    ["Ansvarligt museum", m.museum || "Ikke angivet"],
+    ["Ansvarligt museum", m.museumUrl ? <MuiLink key="museum" href={m.museumUrl} target="_blank" rel="noreferrer">{m.museum}</MuiLink> : m.museum || "Ikke angivet"],
     ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
   ];
   return (
