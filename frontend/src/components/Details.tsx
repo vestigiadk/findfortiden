@@ -2,6 +2,7 @@ import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@m
 import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
+import { describeDating } from "../datings";
 import { at, distance } from "../geo";
 import { articleAbout, KindIcon } from "../kinds";
 import { directionsLink, osmUrl, usesMapApp } from "../maps";
@@ -74,7 +75,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}><KindIcon type={m.type} size={30} /></Box>
           <Box>
             <Typography sx={{ fontWeight: 600 }}>{m.type}</Typography>
-            <Typography color="text.secondary">{p.label}{p.years && `, ${p.years}`}</Typography>
+            <Typography color="text.secondary">{describeDating(m.dating, m.period)}</Typography>
           </Box>
         </Box>
         <Marks attraction={m.attraction} sign={m.sign} />

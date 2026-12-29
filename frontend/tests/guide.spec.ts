@@ -377,3 +377,12 @@ test("uden oplysninger i databasen er der ingen knap", async ({ page }) => {
   await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveCount(0);
 });
+
+test("detaljerne viser den mest præcise datering i toppen", async ({ page }) => {
+  await start(page, "/fortidsminde/3");
+  await expect(page.getByText("Bondestenalder, 3950–1700 f.Kr.")).toBeVisible();
+  await expect(page.locator("dd", { hasText: /^Neolitikum$/ })).toBeVisible();
+  // En bred datering vises som guidens egen periode.
+  await page.goto("/fortidsminde/4");
+  await expect(page.getByText("Oldtid, før 1050, ikke nærmere dateret")).toBeVisible();
+});
