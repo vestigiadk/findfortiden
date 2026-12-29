@@ -33,7 +33,8 @@ resource "scaleway_container" "app" {
   memory_limit_bytes = 256000000
 
   # max_scale begrænser også, hvor meget et trafikudsving kan koste.
-  min_scale = 0
+  # Én instans kører altid, så besøgende ikke venter på, at containeren starter.
+  min_scale = 1
   max_scale = 1
   timeout   = 30
 

@@ -1,6 +1,6 @@
 # Infrastruktur
 
-OpenTofu-opsætning til Scaleway, region `fr-par`: privat container registry, PostgreSQL på et Private Network og to serverless containere, der skalerer til nul: webserveren og den natlige import.
+OpenTofu-opsætning til Scaleway, region `fr-par`: privat container registry, PostgreSQL på et Private Network og to serverless containere: webserveren, der altid har én instans kørende, og den natlige import, der skalerer til nul.
 
 ## Første gang
 
