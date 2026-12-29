@@ -5,3 +5,9 @@ output "registry_endpoint" {
 output "app_url" {
   value = one(scaleway_container.app[*].public_endpoint)
 }
+
+output "ci_registry_secret_key" {
+  description = "Lægges i GitHub som SCW_REGISTRY_SECRET_KEY, se README.md."
+  value       = scaleway_iam_api_key.ci.secret_key
+  sensitive   = true
+}
