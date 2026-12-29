@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 // Artiklerne i Trap Danmark bygger på samme register, men uden registerets id i

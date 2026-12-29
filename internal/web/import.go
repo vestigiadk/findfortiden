@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/vestigiadk/fortidsminder/internal/store"
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 const maxUpload = 8 << 20

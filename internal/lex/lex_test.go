@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 func TestUTM32(t *testing.T) {

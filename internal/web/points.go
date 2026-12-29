@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vestigiadk/fortidsminder/internal/kind"
-	"github.com/vestigiadk/fortidsminder/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/kind"
+	"github.com/vestigiadk/findfortiden/internal/store"
 )
 
 var errBadFilter = errors.New("ugyldigt filter")

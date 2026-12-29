@@ -36,7 +36,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
-          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/fortidsminder">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
+          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
         </Typography>
       </Box>
     </Box>

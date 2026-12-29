@@ -13,10 +13,10 @@ COPY cmd cmd
 COPY internal internal
 COPY --from=frontend /src/internal/web/dist internal/web/dist
 ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /fortidsminder ./cmd/fortidsminder
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /findfortiden ./cmd/findfortiden
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /fortidsminder /fortidsminder
+COPY --from=build /findfortiden /findfortiden
 EXPOSE 8080
-ENTRYPOINT ["/fortidsminder"]
+ENTRYPOINT ["/findfortiden"]
 CMD ["serve"]

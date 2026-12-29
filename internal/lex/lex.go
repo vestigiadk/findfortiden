@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 const (

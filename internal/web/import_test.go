@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vestigiadk/fortidsminder/internal/store"
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 func call(h http.Handler, method, path string) *httptest.ResponseRecorder {

@@ -4,6 +4,8 @@ OpenTofu-opsætning til Scaleway, region `fr-par`: privat container registry, Po
 
 ## Første gang
 
+Projektet hed først Fortidsminder. Navnet bruges stadig hos Scaleway, fordi containernes adresser og navnet på imagene følger med det.
+
 Kræver `tofu`, `scw` og en scw-profil ved navn `fortidsminder` med projektet Fortidsminder som standard.
 
 1. Opret bucketen til state:
@@ -70,8 +72,8 @@ CI har to nøgler, som udløber 29. december 2027. Den ene har kun adgang til co
 
 ```sh
 key="$(tofu output -raw ci_registry_secret_key)" &&
-  printf '%s' "$key" | gh secret set SCW_REGISTRY_SECRET_KEY --repo vestigiadk/fortidsminder
+  printf '%s' "$key" | gh secret set SCW_REGISTRY_SECRET_KEY --repo vestigiadk/findfortiden
 key="$(tofu output -raw deploy_secret_key)" &&
-  printf '%s' "$key" | gh secret set SCW_DEPLOY_SECRET_KEY --env production --repo vestigiadk/fortidsminder
+  printf '%s' "$key" | gh secret set SCW_DEPLOY_SECRET_KEY --env production --repo vestigiadk/findfortiden
 unset key
 ```

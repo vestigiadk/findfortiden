@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vestigiadk/fortidsminder/internal/store"
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 // Frontenden bygges til dist med "npm run build" i frontend/.

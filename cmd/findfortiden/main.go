@@ -1,4 +1,4 @@
-// Kommandoen fortidsminder importerer data og kører webserveren.
+// Kommandoen findfortiden importerer data og kører webserveren.
 package main
 
 import (
@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vestigiadk/fortidsminder/internal/lex"
-	"github.com/vestigiadk/fortidsminder/internal/store"
-	"github.com/vestigiadk/fortidsminder/internal/web"
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/lex"
+	"github.com/vestigiadk/findfortiden/internal/store"
+	"github.com/vestigiadk/findfortiden/internal/web"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 const (

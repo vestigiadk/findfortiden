@@ -15,8 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vestigiadk/fortidsminder/internal/period"
-	"github.com/vestigiadk/fortidsminder/internal/wfs"
+	"github.com/vestigiadk/findfortiden/internal/period"
+	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 //go:embed schema.sql

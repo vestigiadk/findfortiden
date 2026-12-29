@@ -2,7 +2,7 @@
 # rettighed til kun at pushe, så nøglen kan også slette images.
 resource "scaleway_iam_application" "ci" {
   name        = "fortidsminder-ci"
-  description = "GitHub Actions i vestigiadk/fortidsminder"
+  description = "GitHub Actions i vestigiadk/findfortiden"
 }
 
 resource "scaleway_iam_policy" "ci" {
