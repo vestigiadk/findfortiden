@@ -23,6 +23,7 @@ const (
 	defaultMin = 30000
 	// Under 10 minutter, så svaret når frem, før en planlagt opgave giver op.
 	importTimeout = 9 * time.Minute
+	uploadTimeout = 2 * time.Minute
 )
 
 func main() {
@@ -38,6 +39,13 @@ func run(ctx context.Context, args []string) error {
 	cmd := "serve"
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
+	}
+	switch cmd {
+	case "fetch":
+		return fetch(ctx, args)
+	case "serve", "serve-import", "import":
+	default:
+		return fmt.Errorf("ukendt kommando %q (brug serve, import, serve-import eller fetch)", cmd)
 	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -55,49 +63,76 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		return serve(ctx, handler, 30*time.Second)
+		return serve(ctx, handler, 10*time.Second, 30*time.Second)
 	case "serve-import":
-		return serve(ctx, web.NewImport(func(ctx context.Context) error {
-			return importAll(ctx, db, wfs.DefaultURL, defaultMin)
-		}), importTimeout+30*time.Second)
-	case "import":
+		return serve(ctx, web.NewImport(func(ctx context.Context, ms []wfs.Monument) (int, error) {
+			return importAll(ctx, db, ms, wfs.DefaultURL, defaultMin)
+		}), uploadTimeout, uploadTimeout+importTimeout+30*time.Second)
+	default: // import
 		fs := flag.NewFlagSet("import", flag.ContinueOnError)
 		source := fs.String("url", wfs.DefaultURL, "WFS-tjenestens adresse")
 		minCount := fs.Int("min", defaultMin, "afvis importen, hvis den har færre poster")
 		if err := fs.Parse(args); err != nil {
 			return err
 		}
-		return importAll(ctx, db, *source, *minCount)
-	default:
-		return fmt.Errorf("ukendt kommando %q (brug serve, import eller serve-import)", cmd)
+		_, err := importAll(ctx, db, nil, *source, *minCount)
+		return err
 	}
 }
 
-func importAll(ctx context.Context, db *store.Store, source string, minCount int) error {
-	ctx, cancel := context.WithTimeout(ctx, importTimeout)
-	defer cancel()
-	if err := db.Migrate(ctx); err != nil {
+// fetch skriver datasættet til stdout og bruger ikke databasen, så data kan
+// hentes ét sted og importeres et andet med PUT /import.
+func fetch(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("fetch", flag.ContinueOnError)
+	source := fs.String("url", wfs.DefaultURL, "WFS-tjenestens adresse")
+	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	ms, err := wfs.Client{URL: source, HTTP: &http.Client{Timeout: 2 * time.Minute}}.Fetch(ctx)
+	ctx, cancel := context.WithTimeout(ctx, importTimeout)
+	defer cancel()
+	ms, err := client(*source).Fetch(ctx)
 	if err != nil {
 		return err
 	}
-	if err := db.Replace(ctx, ms, minCount); err != nil {
+	if err := wfs.Write(os.Stdout, ms); err != nil {
 		return err
 	}
-	slog.Info("import færdig", "antal", len(ms))
+	slog.Info("hentning færdig", "antal", len(ms))
 	return nil
 }
 
-func serve(ctx context.Context, handler http.Handler, writeTimeout time.Duration) error {
+func client(source string) wfs.Client {
+	return wfs.Client{URL: source, HTTP: &http.Client{Timeout: 2 * time.Minute}}
+}
+
+// importAll importerer ms eller henter fra source, hvis ms er nil.
+func importAll(ctx context.Context, db *store.Store, ms []wfs.Monument, source string, minCount int) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, importTimeout)
+	defer cancel()
+	if err := db.Migrate(ctx); err != nil {
+		return 0, err
+	}
+	if ms == nil {
+		var err error
+		if ms, err = client(source).Fetch(ctx); err != nil {
+			return 0, err
+		}
+	}
+	if err := db.Replace(ctx, ms, minCount); err != nil {
+		return 0, err
+	}
+	slog.Info("import færdig", "antal", len(ms))
+	return len(ms), nil
+}
+
+func serve(ctx context.Context, handler http.Handler, readTimeout, writeTimeout time.Duration) error {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 	srv := &http.Server{
 		Addr: net.JoinHostPort(os.Getenv("HOST"), port), Handler: handler,
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: readTimeout,
 		WriteTimeout: writeTimeout, IdleTimeout: 2 * time.Minute,
 	}
 	failed := make(chan error, 1)

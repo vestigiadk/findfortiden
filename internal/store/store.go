@@ -21,7 +21,10 @@ import (
 //go:embed schema.sql
 var schema string
 
-var ErrNotFound = errors.New("fortidsmindet findes ikke")
+var (
+	ErrNotFound = errors.New("fortidsmindet findes ikke")
+	ErrTooFew   = errors.New("for få fortidsminder")
+)
 
 type Store struct{ pool *pgxpool.Pool }
 
@@ -85,7 +88,7 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		return err
 	}
 	if required := max(minCount, current*9/10); len(ms) < required {
-		return fmt.Errorf("fik kun %d fortidsminder, kræver mindst %d", len(ms), required)
+		return fmt.Errorf("%w: fik %d, kræver mindst %d", ErrTooFew, len(ms), required)
 	}
 	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE incoming (LIKE monument INCLUDING DEFAULTS) ON COMMIT DROP;
 		ALTER TABLE incoming DROP COLUMN geom, ADD COLUMN x float8, ADD COLUMN y float8`); err != nil {
