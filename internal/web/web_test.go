@@ -173,3 +173,30 @@ func TestStoredPoints(t *testing.T) {
 		}
 	}
 }
+
+func TestOtherHostsRedirect(t *testing.T) {
+	h, err := New(&fake{}, frontend)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ host, path, want string }{
+		{"fortidsminder.vestigia.dk", "/fortidsminde/1?type=Bro+og+vej", "https://findfortiden.dk/fortidsminde/1?type=Bro+og+vej"},
+		{"www.findfortiden.dk", "/", "https://findfortiden.dk/"},
+		{"www.findfortiden.dk", "//evil.example/", "https://findfortiden.dk//evil.example/"},
+		{"fortidsminder.vestigia.dk", "/api/v1/meta", ""},
+		{"findfortiden.dk", "/", ""},
+		{"127.0.0.1:8080", "/", ""},
+	} {
+		r := httptest.NewRequest(http.MethodGet, "http://"+c.host+"/", nil)
+		r.URL.Path, r.URL.RawQuery, _ = strings.Cut(c.path, "?")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		want := http.StatusOK
+		if c.want != "" {
+			want = http.StatusMovedPermanently
+		}
+		if got := w.Header().Get("Location"); w.Code != want || got != c.want {
+			t.Errorf("%s%s: fik %d til %q, ventede %d til %q", c.host, c.path, w.Code, got, want, c.want)
+		}
+	}
+}

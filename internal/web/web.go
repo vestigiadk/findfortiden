@@ -92,7 +92,24 @@ func New(db Store, frontend fs.FS) (http.Handler, error) {
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) {
 		s.page(w, http.StatusNotFound, "Siden findes ikke – "+siteTitle, siteDescription)
 	})
-	return secure(mux), nil
+	return secure(redirectHost(mux)), nil
+}
+
+const canonicalHost = "findfortiden.dk"
+
+// Andre adresser, der viser guiden. Den sidste var guidens første adresse.
+var otherHosts = map[string]bool{"www." + canonicalHost: true, "fortidsminder.vestigia.dk": true}
+
+// redirectHost samler siderne på én adresse, så gamle links stadig virker. API'et
+// svarer fortsat på alle adresser, så faner, der allerede er åbne, ikke går i stykker.
+func redirectHost(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if otherHosts[strings.ToLower(r.Host)] && !strings.HasPrefix(r.URL.Path, "/api/") {
+			http.Redirect(w, r, "https://"+canonicalHost+r.URL.RequestURI(), http.StatusMovedPermanently)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
 }
 
 func secure(h http.Handler) http.Handler {
