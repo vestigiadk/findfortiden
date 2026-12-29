@@ -38,6 +38,9 @@ func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
 	return []store.Point{{ID: 1, Name: one.Name, Lon: 8.123456789, Lat: 56}}, f.err
 }
+func (f *fake) Periods(context.Context) (map[string]int, error) {
+	return map[string]int{"Middelalder": 2, "Stenalder": 1}, f.err
+}
 func (f *fake) AllPoints(context.Context) ([]byte, int64, error) { return f.all, 7, f.allErr }
 func (f *fake) Types(context.Context) ([]store.TypeCount, error) {
 	return []store.TypeCount{{Name: "Rundhøj", Count: 1}}, f.err

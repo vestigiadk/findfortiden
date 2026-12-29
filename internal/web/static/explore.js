@@ -93,9 +93,9 @@ function popupContent(feature) {
   const box = document.createElement("div");
   const link = document.createElement("a");
   link.href = "/fortidsminde/" + p.id;
-  link.textContent = p.navn;
+  link.textContent = p.name ?? p.navn; // De gamle feltnavne findes, indtil næste import.
   const text = document.createElement("p");
-  text.textContent = `${p.type} · ${p.periode}`;
+  text.textContent = `${p.type} · ${p.period ?? p.periode}`;
   box.append(link, text);
   return box;
 }
