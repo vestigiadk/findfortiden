@@ -2,7 +2,7 @@ import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { formatDistance } from "../geo";
-import { keepHovered, setHovered } from "../hovered";
+import { keepHovered, setHovered, showsOnMap } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 
@@ -20,8 +20,7 @@ export function RowList({ rows }: { rows: Row[] }) {
         return (
           <li key={m.id}>
             <ButtonBase component={Link} to={{ pathname: `/fortidsminde/${m.id}`, search }}
-              onPointerEnter={(e: React.PointerEvent) => { if (e.pointerType === "mouse") setHovered(m); }} onPointerLeave={() => setHovered(undefined)}
-              onFocus={(e: React.FocusEvent) => { if (e.target.matches(":focus-visible")) setHovered(m); }} onBlur={() => setHovered(undefined)}
+              {...showsOnMap(m)}
               sx={{ width: "100%", textAlign: "left", justifyContent: "flex-start", gap: 1.5, px: 2.5, py: 1.25, minHeight: 60,
                 "&:hover": { bgcolor: "#e6ebe4" }, "&:focus-visible": { outlineOffset: -3 } }}>
               <Box sx={{ width: 38, height: 38, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}>

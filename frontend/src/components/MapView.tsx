@@ -1,12 +1,13 @@
 import { Box } from "@mui/material";
+import { CarIcon, ToiletIcon } from "@phosphor-icons/react";
 import type { FeatureCollection, Point } from "geojson";
 import { type MapLayerMouseEvent, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useMemo, useRef } from "react";
-import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
+import { useEffect, useMemo, useReducer, useRef } from "react";
+import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source, useMap } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
 import { denmark, type Position, readView, writeView } from "../geo";
-import { useHovered } from "../hovered";
+import { type Spot, useHovered } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodColors, periodOf } from "../periods";
 import { ink } from "../theme";
@@ -109,10 +110,41 @@ export default function MapView({ points, selected, position, onReady, onMove, o
 function HoveredMarker() {
   const m = useHovered();
   if (!m) return null;
+  if ("kind" in m) return <SpotMarker spot={m} />;
   return (
     <Marker longitude={m.lon} latitude={m.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
       <Box data-testid="hovered" sx={{ width: 42, height: 42, borderRadius: "50%", bgcolor: periodOf(m.period).color, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 3px ${ink}` }}>
         <KindIcon type={m.type} size={24} />
+      </Box>
+    </Marker>
+  );
+}
+
+/** Viser parkering eller toilet. Uden for udsnittet står markøren ved kanten og peger mod stedet, så kortet ikke flytter sig. */
+function SpotMarker({ spot }: { spot: Spot }) {
+  const map = useMap().current;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    map?.on("move", redraw);
+    return () => { map?.off("move", redraw); };
+  }, [map]);
+  if (!map) return null;
+  const { clientWidth, clientHeight } = map.getContainer();
+  const [cx, cy] = [clientWidth / 2, clientHeight / 2];
+  const at = map.project([spot.lon, spot.lat]);
+  const [dx, dy] = [at.x - cx, at.y - cy];
+  const margin = 44;
+  const scale = Math.min(1, (cx - margin) / Math.abs(dx), (cy - margin) / Math.abs(dy));
+  const outside = scale < 1;
+  const { lng, lat } = outside ? map.unproject([cx + dx * scale, cy + dy * scale]) : { lng: spot.lon, lat: spot.lat };
+  const Icon = spot.kind === "parking" ? CarIcon : ToiletIcon;
+  return (
+    <Marker longitude={lng} latitude={lat} style={{ pointerEvents: "none", zIndex: 5 }}>
+      <Box data-testid="spot" data-kind={spot.kind} data-outside={outside}
+        sx={{ position: "relative", width: 40, height: 40, borderRadius: 1.5, bgcolor: ink, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 2px ${ink}` }}>
+        <Icon size={24} aria-hidden />
+        {outside && <Box sx={{ position: "absolute", inset: 0, transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+          "&::after": { content: '""', position: "absolute", left: "calc(50% + 28px)", top: "calc(50% - 9px)", borderLeft: `12px solid ${ink}`, borderTop: "9px solid transparent", borderBottom: "9px solid transparent" } }} />}
       </Box>
     </Marker>
   );
