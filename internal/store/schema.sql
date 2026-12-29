@@ -20,6 +20,9 @@ CREATE INDEX IF NOT EXISTS monument_search_idx ON monument USING gin (search gin
 CREATE INDEX IF NOT EXISTS monument_type_idx ON monument (type);
 CREATE INDEX IF NOT EXISTS monument_period_idx ON monument (period);
 
+-- Links til artikler om fortidsmindet, i den rækkefølge de skal vises.
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS articles jsonb NOT NULL DEFAULT '[]';
+
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     finished_at timestamptz NOT NULL DEFAULT now(),

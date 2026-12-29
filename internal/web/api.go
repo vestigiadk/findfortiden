@@ -34,11 +34,17 @@ type apiMonument struct {
 
 type apiMonumentDetails struct {
 	apiMonument
-	Museum         string `json:"museum"`
-	SiteNo         string `json:"siteNo"`
-	ProtectionID   string `json:"protectionId"`
-	ProtectionZone bool   `json:"protectionZone"`
-	SourceURL      string `json:"sourceUrl"`
+	Museum         string       `json:"museum"`
+	SiteNo         string       `json:"siteNo"`
+	ProtectionID   string       `json:"protectionId"`
+	ProtectionZone bool         `json:"protectionZone"`
+	SourceURL      string       `json:"sourceUrl"`
+	Articles       []apiArticle `json:"articles"`
+}
+
+type apiArticle struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
 }
 
 type apiPage struct {
@@ -126,7 +132,16 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	apiWrite(w, apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL})
+	articles, err := s.db.Articles(r.Context(), m.ID)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	res := apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles))}
+	for i, a := range articles {
+		res.Articles[i] = apiArticle(a)
+	}
+	apiWrite(w, res)
 }
 
 func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {

@@ -32,7 +32,12 @@ type Monument struct {
 	Dating         string
 	URL            string
 	X, Y           float64
+	// Articles kommer ikke fra WFS'en, men sættes på bagefter.
+	Articles []Article `json:",omitempty"`
 }
+
+// Article er et link til en artikel om fortidsmindet.
+type Article struct{ Title, URL string }
 
 type Client struct {
 	URL      string

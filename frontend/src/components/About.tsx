@@ -29,6 +29,10 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Forklaringerne og grupperingen af typerne er guidens egne.
         </Typography>
+        <Typography variant="h2">Artikler</Typography>
+        <Typography>
+          Mange fortidsminder har et link til en artikel i <Link href="https://trap.lex.dk/">Trap Danmark</Link> eller <Link href="https://lex.dk/">Danmarks Nationalleksikon</Link>. Guiden finder artiklerne ud fra navn, type og placering og viser kun dem, der passer tydeligt. En del af koblingerne kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
+        </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
           Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Koden er åben og ligger på <Link href="https://github.com/vestigiadk/fortidsminder">GitHub</Link>. Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
