@@ -118,14 +118,16 @@ test("OpenStreetMap er krediteret synligt på kortet", async ({ page }) => {
   await credit.click({ trial: true });
 });
 
-test("listen kan skjules, så kortet får mere plads", async ({ page }) => {
+test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page }) => {
   test.skip(isMobile(), "På mobil styres listen med panelet.");
   await start(page);
   const canvas = page.locator("canvas.maplibregl-canvas");
   const before = (await canvas.boundingBox())!.width;
-  await page.getByRole("button", { name: "Skjul liste" }).click();
+  await page.getByRole("button", { name: "Fold sidebaren sammen" }).click();
   await expect(page.getByRole("search")).toBeHidden();
-  await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before + 300);
-  await page.getByRole("button", { name: "Vis søgning og liste" }).click();
-  await expect(page.getByRole("search")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fold sidebaren ud" })).toBeFocused();
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before + 250);
+  await accessible(page);
+  await page.getByRole("button", { name: "Søg", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toBeFocused();
 });

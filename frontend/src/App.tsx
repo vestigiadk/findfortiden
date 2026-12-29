@@ -1,5 +1,5 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { CaretLineLeftIcon, CaretLineRightIcon, XIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
@@ -19,6 +19,7 @@ const MapView = lazy(() => import("./components/MapView"));
 
 const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
 const panelWidth = 340;
+const railWidth = 56;
 const profileWidth = 124;
 
 export function App() {
@@ -40,6 +41,13 @@ export function App() {
   const [snap, setSnap] = useState<Snap>("peek");
   const [drawer, setDrawer] = useState(false);
   const [panel, setPanel] = useState(true);
+  // Knapperne skifter plads, når sidebaren foldes, så tastaturets fokus skal følge med.
+  const focusNext = useRef("");
+  useEffect(() => {
+    if (focusNext.current) document.querySelector<HTMLElement>(focusNext.current)?.focus();
+    focusNext.current = "";
+  }, [panel]);
+  const fold = (open: boolean, focus = "#fold") => { focusNext.current = focus; setPanel(open); };
 
   const q = params.get("q") ?? "", type = params.get("type") ?? "", period = params.get("periode") ?? "";
   const filters = useMemo<Filters>(() => ({ q, type, period }), [q, type, period]);
@@ -176,25 +184,29 @@ export function App() {
   if (desktop) {
     return (
       <Box sx={{ height: "100dvh", display: "flex" }}>
+        {!panel && (
+          <Box component="section" aria-label="Sidebar" sx={{ width: railWidth, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, pt: 1.25, bgcolor: "background.paper", color: "text.primary" }}>
+            <Typography component="h1" sx={visuallyHidden}>Danmarks fortidsminder</Typography>
+            <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => fold(true, "#panel input")}><MagnifyingGlassIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="Nær mig" title="Nær mig" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+          </Box>
+        )}
         <Box id="panel" sx={{ width: panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
-          <Box component="header" sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", px: 2.5, pt: 2, pb: 1.5 }}>
-            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 26 }}>
+          <Box component="header" sx={{ display: "flex", alignItems: "center", pl: 2.5, pr: 1, pt: 1.25, pb: 1 }}>
+            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
               <MuiLink component={Link} to={home} underline="none" color="inherit">Danmarks fortidsminder</MuiLink>
             </Typography>
-            <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ py: 1 }}>Om</MuiLink>
+            <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
+            {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
           <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}</Box>
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{content}</Box>
         </Box>
         <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>
-        <Box component="section" aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
+        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
           {map}
-          <ButtonBase aria-controls="panel" aria-expanded={panel} onClick={() => setPanel(!panel)}
-            sx={{ position: "absolute", top: 10, left: 10, zIndex: 20, height: 44, px: 1.5, gap: 1, borderRadius: 1.5, bgcolor: "#fff", border: "1px solid", borderColor: "text.primary", "&:hover": { bgcolor: "#e6ebe4" } }}>
-            {panel ? <CaretLineLeftIcon size={18} aria-hidden /> : <CaretLineRightIcon size={18} aria-hidden />}
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{panel ? "Skjul liste" : "Vis søgning og liste"}</Typography>
-          </ButtonBase>
         </Box>
         {alerts}
       </Box>
