@@ -11,7 +11,7 @@ variable "image" {
 }
 
 variable "container_privacy" {
-  description = "Skal være private, indtil licensen til styrelsens data er afklaret."
+  description = "Om webserveren er offentlig. Gælder ikke import-containeren."
   type        = string
   default     = "private"
 
