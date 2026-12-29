@@ -73,8 +73,11 @@ export function App() {
     for (const { geometry: { coordinates: [x = 0, y = 0] } } of points.data.features) {
       w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
     }
-    map.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 14, duration: 700 });
-  }, [q, points.data, points.isPlaceholderData]);
+    map.fitBounds([[w, s], [e, n]], {
+      padding: desktop ? 60 : { top: 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) },
+      maxZoom: 14, duration: 700,
+    });
+  }, [q, points.data, points.isPlaceholderData, desktop, snap]);
 
   // Et klik på et link fjerner kortudsnittet fra adressen. Sæt det ind igen.
   useEffect(() => writeView(mapRef.current), [pathname, search]);
