@@ -1,0 +1,27 @@
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE TABLE IF NOT EXISTS monument (
+    id              integer PRIMARY KEY,
+    site_no         text NOT NULL,
+    protection_id   text NOT NULL,
+    name            text NOT NULL,
+    museum          text NOT NULL,
+    protection_zone boolean NOT NULL,
+    type            text NOT NULL,
+    dating          text NOT NULL,
+    period          text NOT NULL,
+    source_url      text NOT NULL,
+    search          text NOT NULL,
+    geom            geometry(Point, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS monument_geom_idx ON monument USING gist (geom);
+CREATE INDEX IF NOT EXISTS monument_search_idx ON monument USING gin (search gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS monument_type_idx ON monument (type);
+CREATE INDEX IF NOT EXISTS monument_period_idx ON monument (period);
+
+CREATE TABLE IF NOT EXISTS import_run (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    finished_at timestamptz NOT NULL DEFAULT now(),
+    count       integer NOT NULL
+);

@@ -1,0 +1,214 @@
+// Package store gemmer og søger i fortidsminder i PostgreSQL med PostGIS.
+package store
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/vestigiadk/fortidsminder/internal/period"
+	"github.com/vestigiadk/fortidsminder/internal/wfs"
+)
+
+//go:embed schema.sql
+var schema string
+
+var ErrNotFound = errors.New("fortidsmindet findes ikke")
+
+type Store struct{ pool *pgxpool.Pool }
+
+func Open(ctx context.Context, dsn string) (*Store, error) {
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{pool}, nil
+}
+
+func (s *Store) Close() { s.pool.Close() }
+
+// Migrate opretter skemaet, hvis det mangler.
+func (s *Store) Migrate(ctx context.Context) error {
+	_, err := s.pool.Exec(ctx, schema)
+	return err
+}
+
+type Monument struct {
+	ID             int
+	SiteNo         string
+	ProtectionID   string
+	Name           string
+	Museum         string
+	ProtectionZone bool
+	Type           string
+	Dating         string
+	Period         string
+	SourceURL      string
+	Lon, Lat       float64
+}
+
+// Normalize gør søgning ufølsom over for store bogstaver og for å/aa.
+func Normalize(s string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(s), " ")), "å", "aa")
+}
+
+// Replace udskifter hele datasættet i én transaktion, så læsere enten ser det
+// gamle eller det nye. Et datasæt under minCount eller under 90 procent af det
+// nuværende afvises, så et ufuldstændigt svar ikke tømmer guiden.
+func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Forhindrer to samtidige importer.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727001)`); err != nil {
+		return err
+	}
+	var current int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM monument`).Scan(&current); err != nil {
+		return err
+	}
+	if required := max(minCount, current*9/10); len(ms) < required {
+		return fmt.Errorf("fik kun %d fortidsminder, kræver mindst %d", len(ms), required)
+	}
+	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE incoming (LIKE monument INCLUDING DEFAULTS) ON COMMIT DROP;
+		ALTER TABLE incoming DROP COLUMN geom, ADD COLUMN x float8, ADD COLUMN y float8`); err != nil {
+		return err
+	}
+	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "x", "y"}
+	_, err = tx.CopyFrom(ctx, pgx.Identifier{"incoming"}, cols, pgx.CopyFromSlice(len(ms), func(i int) ([]any, error) {
+		m := ms[i]
+		p := period.Of(m.Dating)
+		search := Normalize(strings.Join([]string{m.Name, m.Type, m.Dating, p, m.SiteNo, m.ProtectionID}, " "))
+		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, m.X, m.Y}, nil
+	}))
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM monument`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO monument
+		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search,
+		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO import_run (count) VALUES ($1)`, len(ms)); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `VACUUM ANALYZE monument`)
+	return err
+}
+
+type BBox struct{ West, South, East, North float64 }
+
+type Filter struct {
+	Query  string
+	Type   string
+	Period string
+	BBox   *BBox
+}
+
+func (f Filter) where() (string, []any) {
+	var conds []string
+	var args []any
+	arg := func(v any) string { args = append(args, v); return "$" + strconv.Itoa(len(args)) }
+	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	for _, word := range strings.Fields(Normalize(f.Query)) {
+		conds = append(conds, "search LIKE "+arg("%"+escape.Replace(word)+"%"))
+	}
+	if f.Type != "" {
+		conds = append(conds, "type = "+arg(f.Type))
+	}
+	if f.Period != "" {
+		conds = append(conds, "period = "+arg(f.Period))
+	}
+	if b := f.BBox; b != nil {
+		conds = append(conds, fmt.Sprintf("geom && ST_MakeEnvelope(%s, %s, %s, %s, 4326)", arg(b.West), arg(b.South), arg(b.East), arg(b.North)))
+	}
+	if len(conds) == 0 {
+		return "", nil
+	}
+	return " WHERE " + strings.Join(conds, " AND "), args
+}
+
+const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat`
+
+// Search returnerer én side af resultaterne og det samlede antal.
+func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monument, int, error) {
+	where, args := f.where()
+	var total int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM monument`+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	n := len(args)
+	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM monument%s ORDER BY name, id LIMIT $%d OFFSET $%d`, columns, where, n+1, n+2), append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	ms, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Monument])
+	return ms, total, err
+}
+
+func (s *Store) Get(ctx context.Context, id int) (Monument, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM monument WHERE id = $1`, id)
+	if err != nil {
+		return Monument{}, err
+	}
+	m, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Monument])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return m, ErrNotFound
+	}
+	return m, err
+}
+
+type Point struct {
+	ID         int
+	Name, Type string
+	Period     string
+	Lon, Lat   float64
+}
+
+// Points returnerer alle punkter, der matcher filteret, til kortet.
+func (s *Store) Points(ctx context.Context, f Filter) ([]Point, error) {
+	where, args := f.where()
+	rows, err := s.pool.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom) FROM monument`+where+` ORDER BY id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Point])
+}
+
+type TypeCount struct {
+	Name  string
+	Count int
+}
+
+// Types returnerer alle anlægstyper med antal, de hyppigste først.
+func (s *Store) Types(ctx context.Context) ([]TypeCount, error) {
+	rows, err := s.pool.Query(ctx, `SELECT type, count(*)::int FROM monument GROUP BY type ORDER BY 2 DESC, 1`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[TypeCount])
+}
+
+// LastImport er nul, hvis der ikke er importeret data endnu.
+func (s *Store) LastImport(ctx context.Context) (time.Time, error) {
+	var t *time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT max(finished_at) FROM import_run`).Scan(&t); err != nil || t == nil {
+		return time.Time{}, err
+	}
+	return *t, nil
+}

@@ -2,7 +2,41 @@
 
 En online guide til Danmarks fortidsminder for historieinteresserede, der vil ud og opleve de fysiske spor af Danmarks fortid. Kortet er guidens omdrejningspunkt.
 
-Projektet er i sin indledende fase, og der er endnu ingen kode.
+Prototypen gør alle beskyttede fortidsminder tilgængelige via opslag og kortsøgning. Den viser ikke billeder.
+
+## Kom i gang
+
+Kræver Go 1.27 og PostgreSQL med PostGIS. På macOS: `brew install go postgresql@18 postgis`.
+
+```sh
+scripts/dev-db.sh start
+export DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder
+go run ./cmd/fortidsminder import
+HOST=127.0.0.1 go run ./cmd/fortidsminder serve
+```
+
+Guiden kører derefter på <http://127.0.0.1:8080>. Testene køres med:
+
+```sh
+TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go test ./...
+```
+
+`TEST_DATABASE_URL` skal pege på en særskilt database, da testene tømmer tabellerne.
+
+## Sådan hænger det sammen
+
+- **`import`** opretter skemaet, henter alle poster fra WFS'en og udskifter datasættet i én transaktion. Et svar med under 30.000 poster eller under 90 procent af de nuværende afvises, så de gamle data bliver stående.
+- **`serve`** er webserveren. HTML laves på serveren, så søgning og sider også virker uden JavaScript.
+- **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
+- **Kort:** MapLibre GL JS 6.23.1 ligger i `internal/web/static/vendor` (BSD-3-Clause). Der er intet byggetrin til frontend.
+
+| Miljøvariabel | Betydning |
+|---|---|
+| `DATABASE_URL` | Forbindelse til PostgreSQL. Påkrævet. |
+| `PORT` | Port, standard 8080. |
+| `HOST` | Adresse at lytte på, standard alle. |
+
+`GET /healthz` svarer uden at kontakte databasen.
 
 ## Datakilder
 
@@ -22,4 +56,4 @@ Wikidata-egenskaben [P3596](https://www.wikidata.org/wiki/Property:P3596) kobler
 
 ### OpenStreetMap
 
-Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload.
+Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload. Prototypen bruger dem direkte. Før guiden får rigtig trafik, bør kortet hostes selv, for eksempel som PMTiles.

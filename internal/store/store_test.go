@@ -1,0 +1,83 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"math"
+	"os"
+	"testing"
+
+	"github.com/vestigiadk/fortidsminder/internal/wfs"
+)
+
+func testStore(t *testing.T) *Store {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL er ikke sat")
+	}
+	s, err := Open(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	if err := s.Migrate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(t.Context(), `TRUNCATE monument, import_run`); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+var sample = []wfs.Monument{
+	{ID: 1, Name: "Kraghøi", Type: "Rundhøj", Dating: "Neolitikum", X: 472674, Y: 6304236},
+	{ID: 2, Name: "Blåbjerg", Type: "Langhøj", Dating: "Oldtid", X: 867536, Y: 6125503},
+	{ID: 3, Name: "100% Høj", Type: "Runesten", Dating: "Vikingetid", X: 550000, Y: 6200000},
+}
+
+func TestSearch(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if err := s.Replace(ctx, sample, 1); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		f    Filter
+		want int
+	}{
+		"alt":                {Filter{}, 3},
+		"å som aa":           {Filter{Query: "BLAABJERG"}, 1},
+		"flere ord":          {Filter{Query: "rundhøj kraghøi"}, 1},
+		"procent er tegn":    {Filter{Query: "100%"}, 1},
+		"understreg er tegn": {Filter{Query: "_"}, 0},
+		"type":               {Filter{Type: "Langhøj"}, 1},
+		"periode":            {Filter{Period: "Stenalder"}, 1},
+		"Bornholm":           {Filter{BBox: &BBox{14, 54, 16, 56}}, 1},
+	} {
+		ms, total, err := s.Search(ctx, c.f, 10, 0)
+		if err != nil || total != c.want || len(ms) != c.want {
+			t.Errorf("%s: fik %d/%d, ventede %d (fejl %v)", name, len(ms), total, c.want, err)
+		}
+	}
+	m, err := s.Get(ctx, 1)
+	if err != nil || math.Abs(m.Lat-56.8811) > 0.001 || math.Abs(m.Lon-8.5516) > 0.001 {
+		t.Errorf("forkert position: %+v (fejl %v)", m, err)
+	}
+	if _, err := s.Get(ctx, 99); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ventede ErrNotFound, fik %v", err)
+	}
+}
+
+func TestReplaceKeepsDataWhenImportIsTooSmall(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if err := s.Replace(ctx, sample, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Replace(ctx, sample[:1], 1); err == nil {
+		t.Fatal("ventede, at en for lille import blev afvist")
+	}
+	if _, total, _ := s.Search(ctx, Filter{}, 10, 0); total != 3 {
+		t.Fatalf("data blev ændret: %d tilbage", total)
+	}
+}

@@ -1,0 +1,14 @@
+{{define "content"}}<main class="explore">
+<section class="panel" aria-label="Søgning">
+<form id="search" action="/" method="get" role="search">
+<label>Søg<input type="search" name="q" value="{{.Filter.Query}}" maxlength="100" placeholder="Stednavn, type eller nummer"></label>
+<label>Type<select name="type"><option value="">Alle typer</option>{{$t := .Filter.Type}}{{range .Types}}<option value="{{.Name}}"{{if eq .Name $t}} selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}</select></label>
+<label>Periode<select name="periode"><option value="">Alle perioder</option>{{$p := .Filter.Period}}{{range .Periods}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<noscript><button>Søg</button></noscript>
+<label class="check" id="inview-label" hidden><input type="checkbox" id="inview" checked>Vis kun kortudsnittet på listen</label>
+</form>
+<div id="results">{{template "results" .Results}}</div>
+</section>
+<div id="map" aria-label="Kort over fortidsminder"><noscript>Kortet kræver JavaScript. Listen virker uden.</noscript></div>
+</main>
+<script type="module" src="/static/explore.js"></script>{{end}}
