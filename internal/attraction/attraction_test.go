@@ -82,3 +82,11 @@ func TestLink(t *testing.T) {
 		t.Errorf("fik %d, %+v", n, ms)
 	}
 }
+
+func TestLinkWorldHeritage(t *testing.T) {
+	ms := []wfs.Monument{{ID: 15339}, {ID: 5636}}
+	n := Link(ms, map[int]Mark{15339: {"national", true}})
+	if n != 2 || ms[0].Attraction != "world" || !ms[0].Sign || ms[1].Attraction != "world" || ms[1].Sign {
+		t.Errorf("fik %d, %+v", n, ms)
+	}
+}

@@ -31,6 +31,20 @@ const (
 // Kategorierne i registeret: lokal, national og verdensarv.
 var kinds = map[int]string{2: "local", 3: "national", 4: "world"}
 
+// worldHeritage er de fortidsminder, der er på UNESCOs verdensarvsliste, men som
+// registeret ikke har mærket. Kilde: styrelsens egne sider om verdensarven,
+// https://slks.dk/omraader/kulturarv/verdensarv/. Fortidsminder, der blot ligger
+// i et verdensarvsområde, er ikke med.
+var worldHeritage = map[int]string{
+	15339:  "Aggersborg", // Vikingetidens ringborge, 2023
+	46729:  "Fyrkat",
+	111031: "Trelleborg",
+	5636:   "Nonnebakken",
+	95462:  "Borgring",
+	59951:  "Dronning Thyras Høi", // Jelling-monumenterne, 1994
+	59952:  "Kong Gorms Høj",
+}
+
 const filter = `and(equals(isBeskyttet,'true'),or(any(formidling.sevaerdighedKategoriId,'2','3','4'),equals(formidling.harSkiltFortidsminde,'true')))`
 
 type Mark struct {
@@ -119,11 +133,16 @@ func (c Client) page(ctx context.Context, n int) (page, error) {
 	return p, json.NewDecoder(io.LimitReader(res.Body, maxBody)).Decode(&p)
 }
 
-// Link sætter mærkerne på fortidsminderne og returnerer, hvor mange der fik et.
+// Link sætter mærkerne på fortidsminderne, retter registeret for verdensarven og
+// returnerer, hvor mange der fik et mærke.
 func Link(ms []wfs.Monument, marks map[int]Mark) int {
 	n := 0
 	for i := range ms {
-		if m, ok := marks[ms[i].ID]; ok {
+		m, ok := marks[ms[i].ID]
+		if _, world := worldHeritage[ms[i].ID]; world {
+			m.Attraction, ok = "world", true
+		}
+		if ok {
 			ms[i].Attraction, ms[i].Sign = m.Attraction, m.Sign
 			n++
 		}
