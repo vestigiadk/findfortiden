@@ -2,14 +2,14 @@
 # Henter data fra styrelsen på denne maskine og sender dem til den private
 # import-container. Nødvendigt, fordi Scaleway ikke kan nå kulturarv.slks.dk.
 set -euo pipefail
-cd "$(dirname "$0")"
-source ./env.sh
+cd "$(dirname "$0")/.."
 
-url=$(tofu output -raw import_url)
+url=${IMPORT_URL:-https://fortidsminder129e64cc-import.functions.fnc.fr-par.scw.cloud}
+key=$(security find-generic-password -s fortidsminder-upload -w)
 data=$(mktemp)
 trap 'rm -f "$data"' EXIT
 
-(cd .. && go run ./cmd/fortidsminder fetch) >"$data"
+go run ./cmd/fortidsminder fetch >"$data"
 # Nøglen gives via stdin, så den ikke kan ses i proceslisten.
-printf 'header = "X-Auth-Token: %s"\n' "$AWS_SECRET_ACCESS_KEY" |
+printf 'header = "X-Auth-Token: %s"\n' "$key" |
   curl --config - --silent --show-error --fail-with-body --max-time 600 --upload-file "$data" "$url/import"
