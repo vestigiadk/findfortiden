@@ -225,7 +225,7 @@ export interface components {
         type: string[];
         /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
         period: string[];
-        /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+        /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
         worthVisiting: boolean;
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
@@ -245,7 +245,7 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
-                /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
@@ -304,7 +304,7 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
-                /** @description Kun seværdigheder ifølge registeret og steder med skilt */
+                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];

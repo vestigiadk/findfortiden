@@ -11,6 +11,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vestigiadk/findfortiden/internal/wfs"
@@ -97,6 +98,28 @@ func TestSearchUsesDanishOrder(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("fik %v, ventede %v", got, want)
+	}
+}
+
+func TestWorthVisitingOrder(t *testing.T) {
+	s := testStore(t)
+	var ms []wfs.Monument
+	for i, m := range []wfs.Monument{{Name: "A", Sign: true}, {Name: "B", Attraction: "local"}, {Name: "C", Attraction: "national"}, {Name: "D", Attraction: "world"}, {Name: "Aa", Attraction: "national"}} {
+		m.ID, m.Type, m.X, m.Y = i+1, "Rundhøj", 550000, 6200000
+		ms = append(ms, m)
+	}
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	for worth, want := range map[bool]string{true: "D C Aa B A", false: "A B C D Aa"} {
+		found, _, err := s.Search(t.Context(), Filter{WorthVisiting: worth}, 10, 0)
+		var got []string
+		for _, m := range found {
+			got = append(got, m.Name)
+		}
+		if err != nil || strings.Join(got, " ") != want {
+			t.Errorf("%v: fik %v, ventede %s (fejl %v)", worth, got, want, err)
+		}
 	}
 }
 
