@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Søg i fortidsminder, hvor naboer med samme navn er samlet
+         * @description Fortidsminder med samme navn er i samme gruppe, når der er højst 500 m fra det ene til det næste.
+         */
+        get: operations["searchGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/monuments/{id}": {
         parameters: {
             query?: never;
@@ -96,6 +116,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        GroupPage: {
+            /** @description Antal fortidsminder */
+            total: number;
+            /** @description Antal grupper */
+            groups: number;
+            page: number;
+            pageSize: number;
+            items: components["schemas"]["Group"][];
+        };
+        /** @description Fortidsminder med samme navn, der ligger tæt sammen. Kun dem, der matcher filteret, tæller med. */
+        Group: {
+            id: number;
+            count: number;
+            types: string[];
+            periods: string[];
+            sign?: components["schemas"]["Sign"];
+            first: components["schemas"]["Monument"];
+        };
         PlaceList: {
             items: components["schemas"]["Place"][];
         };
@@ -207,6 +245,8 @@ export interface components {
                 period: string;
                 attraction?: components["schemas"]["Attraction"];
                 sign?: components["schemas"]["Sign"];
+                /** @description Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet. */
+                group?: number;
             };
             geometry: {
                 /** @enum {string} */
@@ -264,6 +304,8 @@ export interface components {
         worthVisiting: boolean;
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
+        page: number;
+        pageSize: number;
     };
     requestBodies: never;
     headers: never;
@@ -284,8 +326,10 @@ export interface operations {
                 worthVisiting?: components["parameters"]["worthVisiting"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
-                page?: number;
-                pageSize?: number;
+                /** @description Kun fortidsminderne i denne gruppe fra /groups */
+                group?: number;
+                page?: components["parameters"]["page"];
+                pageSize?: components["parameters"]["pageSize"];
             };
             header?: never;
             path?: never;
@@ -300,6 +344,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonumentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+        };
+    };
+    searchGroups: {
+        parameters: {
+            query?: {
+                /** @description Ord i navn, type, datering eller nummer. Alle ord skal findes. */
+                q?: components["parameters"]["q"];
+                /** @description Anlægstype eller gruppe af typer fra /meta. Kan gentages for at få flere. */
+                type?: components["parameters"]["type"];
+                /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
+                period?: components["parameters"]["period"];
+                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
+                worthVisiting?: components["parameters"]["worthVisiting"];
+                /** @description Kortudsnit som vest,syd,øst,nord i grader */
+                bbox?: components["parameters"]["bbox"];
+                page?: components["parameters"]["page"];
+                pageSize?: components["parameters"]["pageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Én side af grupperne */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupPage"];
                 };
             };
             400: components["responses"]["Problem"];

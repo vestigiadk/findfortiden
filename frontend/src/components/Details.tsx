@@ -8,7 +8,7 @@ import { articleAbout, KindIcon } from "../kinds";
 import { directionsLink, osmUrl, usesMapApp } from "../maps";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
-import { Notice, RowList } from "./ResultList";
+import { MonumentList, Notice } from "./ResultList";
 import { Visit } from "./Visit";
 import { Marks } from "./Worth";
 
@@ -113,7 +113,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
       </Box>
       {neighbours.length > 0 && <>
         <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre fortidsminder tæt på</Typography>
-        <RowList rows={neighbours} />
+        <MonumentList rows={neighbours} />
       </>}
       <Box sx={{ px: 2.5 }}>
         <Typography variant="h2" sx={{ mt: 3 }}>Fra registeret</Typography>

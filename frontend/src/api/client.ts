@@ -7,6 +7,7 @@ import type { components, paths } from "./schema";
 export type Monument = components["schemas"]["Monument"];
 export type MonumentDetails = components["schemas"]["MonumentDetails"];
 export type TypeCount = components["schemas"]["TypeCount"];
+export type Group = components["schemas"]["Group"];
 export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
 export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean };
@@ -59,14 +60,26 @@ export function usePoints({ q, types, periods, worth }: Filters) {
   };
 }
 
-export const useMonuments = (f: Filters, bbox: string | undefined, enabled: boolean) =>
+const nextPage = (last: { page: number; pageSize: number }, count: number) => (last.page * last.pageSize < count ? last.page + 1 : undefined);
+
+/** Listen, hvor naboer med samme navn er samlet. */
+export const useGroups = (f: Filters, bbox: string | undefined, enabled: boolean) =>
   useInfiniteQuery({
-    queryKey: ["monuments", f, bbox],
+    queryKey: ["groups", f, bbox],
     queryFn: async ({ pageParam, signal }) =>
-      unwrap(await api.GET("/monuments", { params: { query: { ...clean(f), bbox, page: pageParam } }, signal })),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+      unwrap(await api.GET("/groups", { params: { query: { ...clean(f), bbox, page: pageParam } }, signal })),
+    initialPageParam: 1, getNextPageParam: (last) => nextPage(last, last.groups),
     placeholderData: keepPreviousData, enabled,
+  });
+
+/** Fortidsminderne i én gruppe, med de samme filtre som listen. */
+export const useGroup = (group: number, f: Filters, bbox: string | undefined) =>
+  useInfiniteQuery({
+    queryKey: ["group", group, f, bbox],
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(await api.GET("/monuments", { params: { query: { ...clean(f), bbox, group, page: pageParam } }, signal })),
+    initialPageParam: 1, getNextPageParam: (last) => nextPage(last, last.total),
+    placeholderData: keepPreviousData,
   });
 
 /** Byer og kommuner, hvis navn begynder med teksten. Fejler opslaget, er der bare ingen forslag. */

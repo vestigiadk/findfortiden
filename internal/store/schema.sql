@@ -27,6 +27,8 @@ ALTER TABLE monument ADD COLUMN IF NOT EXISTS access jsonb;
 -- Registerets udpegning som seværdighed (world, national, local) og skilt på stedet.
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS attraction text NOT NULL DEFAULT '';
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS sign boolean NOT NULL DEFAULT false;
+-- Fortidsminder med samme navn, der ligger tæt sammen, har samme gruppe: det laveste id i den.
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS group_id integer;
 
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

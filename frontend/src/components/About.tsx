@@ -32,7 +32,7 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
         <Typography variant="h2">Data</Typography>
         <Typography>
-          Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen.
+          Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen. Det samme er samlingen i listen af fortidsminder med samme navn, som ligger tæt på hinanden.
         </Typography>
         <Typography variant="h2">Artikler</Typography>
         <Typography>

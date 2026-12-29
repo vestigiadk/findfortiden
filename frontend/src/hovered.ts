@@ -22,10 +22,9 @@ export const showsOnMap = (target: Target) => ({
   onBlur: () => setHovered(undefined),
 });
 
-/** Fjerner markøren, hvis emnet ikke længere er i listen. */
-export function keepHovered(rows: Row[]) {
-  const row = current;
-  if (row && "id" in row && !rows.some((r) => r.id === row.id)) setHovered(undefined);
+/** Fjerner markøren, når emnet forsvinder fra listen, uden at musen forlader det. */
+export function dropHovered(id: number) {
+  if (current && "id" in current && current.id === id) setHovered(undefined);
 }
 
 export const useHovered = () =>

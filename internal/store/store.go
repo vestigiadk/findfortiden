@@ -67,6 +67,12 @@ type Monument struct {
 	Sign           bool
 }
 
+// groupDistance er den største afstand i meter fra et fortidsminde til det næste i
+// samme gruppe. Med 500 m samles 93 procent af dem, der har et med samme navn inden
+// for en kilometer, og kun 3 procent af grupperne er mere end en kilometer lange.
+// En større afstand slår flere grupper sammen, end den danner.
+const groupDistance = 500
+
 // Normalize gør søgning ufølsom over for store bogstaver og for å/aa.
 func Normalize(s string) string {
 	return strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(s), " ")), "å", "aa")
@@ -114,6 +120,12 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `UPDATE monument SET group_id = g.group_id FROM (
+			SELECT id, min(id) OVER (PARTITION BY name, cluster) AS group_id FROM (
+				SELECT id, name, ST_ClusterDBSCAN(ST_MakePoint(x, y), $1, 1) OVER (PARTITION BY name) AS cluster FROM incoming) AS c) AS g
+		WHERE g.id = monument.id`, float64(groupDistance)); err != nil {
+		return err
+	}
 	points, err := queryPoints(ctx, tx, Filter{})
 	if err != nil {
 		return err
@@ -149,10 +161,12 @@ type Filter struct {
 	BBox     *BBox
 	// WorthVisiting vælger seværdigheder og steder med skilt.
 	WorthVisiting bool
+	// Group vælger fortidsminderne i én gruppe.
+	Group int
 }
 
 func (f Filter) IsZero() bool {
-	return f.Query == "" && len(f.Types) == 0 && len(f.NotOther) == 0 && len(f.Periods) == 0 && f.BBox == nil && !f.WorthVisiting
+	return f.Query == "" && len(f.Types) == 0 && len(f.NotOther) == 0 && len(f.Periods) == 0 && f.BBox == nil && !f.WorthVisiting && f.Group == 0
 }
 
 func (f Filter) where() (string, []any) {
@@ -178,6 +192,9 @@ func (f Filter) where() (string, []any) {
 	if f.WorthVisiting {
 		conds = append(conds, worthVisiting)
 	}
+	if f.Group != 0 {
+		conds = append(conds, groupOf+" = "+arg(f.Group))
+	}
 	if len(conds) == 0 {
 		return "", nil
 	}
@@ -186,13 +203,19 @@ func (f Filter) where() (string, []any) {
 
 const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat, m.attraction, m.sign`
 
+// groupOf er fortidsmindet selv, indtil grupperne er importeret.
+const groupOf = `COALESCE(m.group_id, m.id)`
+
+// rank sætter de vigtigste seværdigheder først.
+const rank = `array_position(ARRAY['world', 'national', 'local', ''], m.attraction::text)`
+
 const worthVisiting = `(m.attraction <> '' OR m.sign)`
 
 // monuments bruges i stedet for tabellen, når en forespørgsel nævner kolonner, som
 // først kommer ved næste import. Mangler en af dem i tabellen, finder PostgreSQL
 // navnet i missing, så en ny version af guiden virker imens.
-const monuments = `(SELECT '' AS attraction, false AS sign) AS missing,
-	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign FROM monument) AS m`
+const monuments = `(SELECT '' AS attraction, false AS sign, NULL::integer AS group_id) AS missing,
+	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign, group_id FROM monument) AS m`
 
 // Search returnerer én side af resultaterne og det samlede antal. Navnene står i
 // dansk rækkefølge: æ, ø og å efter z, og aa som å. Blandt steder, der er værd at
@@ -205,7 +228,7 @@ func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monu
 	}
 	first := ""
 	if f.WorthVisiting {
-		first = `array_position(ARRAY['world', 'national', 'local', ''], m.attraction::text), `
+		first = rank + `, `
 	}
 	n := len(args)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM %s%s ORDER BY %sname COLLATE "da-x-icu", id LIMIT $%d OFFSET $%d`, columns, monuments, where, first, n+1, n+2), append(args, limit, offset)...)
@@ -214,6 +237,46 @@ func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monu
 	}
 	ms, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Monument])
 	return ms, total, err
+}
+
+// Group er fortidsminder med samme navn, der ligger tæt sammen. Et fortidsminde
+// uden andre omkring sig er en gruppe for sig selv.
+type Group struct {
+	Monument // den vigtigste i gruppen, ellers den med det laveste id
+	GroupID  int
+	Count    int
+	Types    []string
+	Periods  []string
+	AnySign  bool
+}
+
+// Groups returnerer én side af grupperne i samme rækkefølge som Search, antallet
+// af grupper og antallet af fortidsminder. Kun fortidsminder, der matcher
+// filteret, tæller med i en gruppe.
+func (s *Store) Groups(ctx context.Context, f Filter, limit, offset int) (gs []Group, groups, total int, err error) {
+	where, args := f.where()
+	if err := s.pool.QueryRow(ctx, `SELECT count(DISTINCT `+groupOf+`), count(*) FROM `+monuments+where, args...).Scan(&groups, &total); err != nil {
+		return nil, 0, 0, err
+	}
+	first := ""
+	if f.WorthVisiting {
+		first = "rank, "
+	}
+	n := len(args)
+	rows, err := s.pool.Query(ctx, `WITH page AS (
+			SELECT `+groupOf+` AS group_id, name, min(`+rank+`) AS rank, count(*)::int AS count,
+			       (array_agg(id ORDER BY `+rank+`, id))[1] AS first, array_agg(DISTINCT type) AS types,
+			       array_agg(DISTINCT period) AS periods, bool_or(m.sign) AS any_sign
+			FROM `+monuments+where+` GROUP BY 1, 2
+			ORDER BY `+first+`name COLLATE "da-x-icu", 1 LIMIT $`+strconv.Itoa(n+1)+` OFFSET $`+strconv.Itoa(n+2)+`)
+		SELECT f.*, page.group_id, page.count, page.types, page.periods, page.any_sign
+		FROM page JOIN LATERAL (SELECT `+columns+` FROM `+monuments+` WHERE id = page.first) AS f ON true
+		ORDER BY `+first+`page.name COLLATE "da-x-icu", page.group_id`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	gs, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Group])
+	return gs, groups, total, err
 }
 
 func (s *Store) Get(ctx context.Context, id int) (Monument, error) {
@@ -248,6 +311,7 @@ type Point struct {
 	Lon, Lat   float64
 	Attraction string
 	Sign       bool
+	Group      int // 0 for det fortidsminde, gruppen er opkaldt efter
 }
 
 // Points returnerer alle punkter, der matcher filteret, til kortet.
@@ -273,7 +337,7 @@ type querier interface {
 
 func queryPoints(ctx context.Context, q querier, f Filter) ([]Point, error) {
 	where, args := f.where()
-	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom), m.attraction, m.sign FROM `+monuments+where+` ORDER BY id`, args...)
+	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom), m.attraction, m.sign, COALESCE(NULLIF(m.group_id, m.id), 0) FROM `+monuments+where+` ORDER BY id`, args...)
 	if err != nil {
 		return nil, err
 	}

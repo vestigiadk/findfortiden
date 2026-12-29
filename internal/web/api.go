@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -91,6 +92,23 @@ type apiPage struct {
 	Items    []apiMonument `json:"items"`
 }
 
+type apiGroup struct {
+	ID      int         `json:"id"`
+	Count   int         `json:"count"`
+	Types   []string    `json:"types"`
+	Periods []string    `json:"periods"`
+	Sign    bool        `json:"sign,omitempty"`
+	First   apiMonument `json:"first"`
+}
+
+type apiGroupPage struct {
+	Total    int        `json:"total"`
+	Groups   int        `json:"groups"`
+	Page     int        `json:"page"`
+	PageSize int        `json:"pageSize"`
+	Items    []apiGroup `json:"items"`
+}
+
 type apiCount struct {
 	Name  string `json:"name"`
 	Count int    `json:"count"`
@@ -128,6 +146,7 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/monuments", s.apiSearch)
 	mux.HandleFunc("GET /api/v1/monuments/{id}", s.apiMonument)
 	mux.HandleFunc("GET /api/v1/monuments.geojson", s.apiPoints)
+	mux.HandleFunc("GET /api/v1/groups", s.apiGroups)
 	mux.HandleFunc("GET /api/v1/places", s.apiPlaces)
 	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
 	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
@@ -141,19 +160,24 @@ func summary(m store.Monument) apiMonument {
 	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign}
 }
 
+// parsePage læser filter, sidetal og sidestørrelse.
+func parsePage(q url.Values) (f store.Filter, page, size int, err error) {
+	if f, err = parseFilter(q); err != nil {
+		return
+	}
+	if page, err = parseInt(q.Get("page"), 1, maxPage); err != nil {
+		return
+	}
+	size, err = parseInt(q.Get("pageSize"), pageSize, maxPageSize)
+	return
+}
+
 func (s *server) apiSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f, err := parseFilter(q)
-	if err != nil {
-		apiFail(w, http.StatusBadRequest, err)
-		return
+	f, page, size, err := parsePage(q)
+	if err == nil {
+		f.Group, err = parseInt(q.Get("group"), 0, math.MaxInt32)
 	}
-	page, err := parseInt(q.Get("page"), 1, maxPage)
-	if err != nil {
-		apiFail(w, http.StatusBadRequest, err)
-		return
-	}
-	size, err := parseInt(q.Get("pageSize"), pageSize, maxPageSize)
 	if err != nil {
 		apiFail(w, http.StatusBadRequest, err)
 		return
@@ -166,6 +190,24 @@ func (s *server) apiSearch(w http.ResponseWriter, r *http.Request) {
 	res := apiPage{Total: total, Page: page, PageSize: size, Items: make([]apiMonument, len(ms))}
 	for i, m := range ms {
 		res.Items[i] = summary(m)
+	}
+	apiWrite(w, res)
+}
+
+func (s *server) apiGroups(w http.ResponseWriter, r *http.Request) {
+	f, page, size, err := parsePage(r.URL.Query())
+	if err != nil {
+		apiFail(w, http.StatusBadRequest, err)
+		return
+	}
+	gs, groups, total, err := s.db.Groups(r.Context(), f, size, (page-1)*size)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, err)
+		return
+	}
+	res := apiGroupPage{Total: total, Groups: groups, Page: page, PageSize: size, Items: make([]apiGroup, len(gs))}
+	for i, g := range gs {
+		res.Items[i] = apiGroup{g.GroupID, g.Count, g.Types, g.Periods, g.AnySign, summary(g.Monument)}
 	}
 	apiWrite(w, res)
 }

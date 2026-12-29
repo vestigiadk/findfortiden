@@ -33,6 +33,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **`serve-import`** kører samme import ved `POST /import`, så en planlagt opgave kan starte den. Endepunktet har ingen adgangskontrol og må kun køre i en privat container.
 - **`fetch`** henter datasættet uden at bruge databasen og skriver det til stdout som gzippet JSON med én post pr. linje. Filen kan sendes til `PUT /import`, når containeren ikke selv kan nå styrelsen. Den kontrolleres på samme måde som en almindelig import.
 - **Kortpunkter** gemmes som færdig, gzippet GeoJSON ved hver import, så kortet ikke skal beregnes ved hvert besøg.
+- **Grupper:** importen samler fortidsminder med samme navn, når der er højst 500 m fra det ene til det næste. Listen viser hver gruppe som én linje. Kortet viser stadig alle punkter. Grænsen er begrundet i `internal/store/store.go`.
 - **`serve`** er webserveren. Den leverer API'et og den byggede frontend, som er indlejret i programmet. Serveren indsætter titel og beskrivelse for hvert fortidsminde, så delte links kan vises med indhold.
 - **Frontenden** ligger i `frontend/` og er skrevet i React og TypeScript med MUI, Phosphor-ikoner og MapLibre GL JS. Typerne i `src/api/schema.ts` laves ud fra API-kontrakten med `npm run api-types`.
 - **»I nærheden«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
@@ -51,6 +52,7 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 | Sti | Indhold |
 |---|---|
 | `/api/v1/monuments` | Søgning med `q`, `type`, `period` (de to sidste kan gentages), `worthVisiting`, `bbox`, `page` og `pageSize` |
+| `/api/v1/groups` | Samme søgning, hvor naboer med samme navn er samlet. `group` i `/api/v1/monuments` henter dem i én gruppe |
 | `/api/v1/monuments/{id}` | Ét fortidsminde |
 | `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
 | `/api/v1/places` | Byer og kommuner, hvis navn begynder med `q` |
