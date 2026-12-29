@@ -77,6 +77,29 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+func TestSearchUsesDanishOrder(t *testing.T) {
+	s := testStore(t)
+	want := []string{"Abildgård", "Bro", "Zebrahøj", "Ærø", "Østerhøj", "Aabo", "Åby", "Aakirkeby"}
+	var ms []wfs.Monument
+	for i, name := range want {
+		ms = append(ms, wfs.Monument{ID: len(want) - i, Name: name, Type: "Rundhøj", X: 550000, Y: 6200000})
+	}
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	found, _, err := s.Search(t.Context(), Filter{}, 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range found {
+		got = append(got, m.Name)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("fik %v, ventede %v", got, want)
+	}
+}
+
 func TestExtras(t *testing.T) {
 	s := testStore(t)
 	articles := []wfs.Article{{Title: "B", URL: "https://lex.dk/B"}, {Title: "A", URL: "https://trap.lex.dk/A"}}
