@@ -2,7 +2,7 @@
 
 En online guide til Danmarks fortidsminder for historieinteresserede, der vil ud og opleve de fysiske spor af Danmarks fortid. Kortet er guidens omdrejningspunkt.
 
-Prototypen gør alle beskyttede fortidsminder tilgængelige via opslag og kortsøgning. Den viser ikke billeder.
+Prototypen gør alle beskyttede fortidsminder tilgængelige via opslag og kortsøgning. Guiden bruger indtil videre ingen billeder.
 
 ## Kom i gang
 
@@ -58,3 +58,9 @@ Wikidata-egenskaben [P3596](https://www.wikidata.org/wiki/Property:P3596) kobler
 ### OpenStreetMap
 
 Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload. Prototypen bruger dem direkte. Før guiden får rigtig trafik, bør kortet hostes selv, for eksempel som PMTiles.
+
+## Licens
+
+Licensed under the EUPL.
+
+Koden er udgivet under [European Union Public Licence 1.2](LICENSE) (`EUPL-1.2`). Licensen gælder ikke data fra kilderne ovenfor eller MapLibre GL JS, som har deres egne vilkår.
