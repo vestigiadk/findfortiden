@@ -11,5 +11,10 @@ export function setHovered(row: Row | undefined) {
   listeners.forEach((f) => f());
 }
 
+/** Fjerner markøren, hvis emnet ikke længere er i listen. */
+export function keepHovered(rows: Row[]) {
+  if (current && !rows.some((r) => r.id === current?.id)) setHovered(undefined);
+}
+
 export const useHovered = () =>
   useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => current);

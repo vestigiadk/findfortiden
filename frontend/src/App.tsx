@@ -70,10 +70,11 @@ export function App() {
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
   const back = () => navigate({ pathname: "/", search });
 
-  // En ny fritekstsøgning flytter kortet til resultaterne.
+  // En ny fritekstsøgning flytter kortet til resultaterne, så snart både kort og resultater er klar.
+  const [ready, setReady] = useState(false);
   const fitted = useRef(window.location.hash.length > 1 ? q : "");
   useEffect(() => {
-    if (!points.data || points.isPlaceholderData || fitted.current === q) return;
+    if (!ready || !points.data || points.isPlaceholderData || fitted.current === q) return;
     fitted.current = q;
     const map = mapRef.current;
     if (!map || !q || !points.data.features.length) return;
@@ -85,7 +86,7 @@ export function App() {
       padding: desktop ? 60 : { top: 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) },
       maxZoom: 14, duration: 700,
     });
-  }, [q, points.data, points.isPlaceholderData, desktop, snap]);
+  }, [ready, q, points.data, points.isPlaceholderData, desktop, snap]);
 
   // Et klik på et link fjerner kortudsnittet fra adressen. Sæt det ind igen.
   useEffect(() => writeView(mapRef.current), [pathname, search]);
@@ -97,7 +98,6 @@ export function App() {
   }, []);
   // På mobil dækker det halvt åbne panel den nederste del af kortet.
   const halfOffset = desktop ? 0 : -Math.round((window.innerHeight * 0.55 - peekHeight) / 2);
-  const [ready, setReady] = useState(false);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
     if (id === undefined && !isAbout) return;
