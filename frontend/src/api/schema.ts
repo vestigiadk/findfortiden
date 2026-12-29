@@ -97,6 +97,8 @@ export interface components {
             lat: number;
             /** @description Ansvarligt museum */
             museum: string;
+            /** @description Museets websted. Mangler, hvis guiden ikke kender det. */
+            museumUrl?: string;
             /** @description Sted- og lokalitetsnummer */
             siteNo: string;
             /** @description Fredningsnummer. Kan være tomt. */

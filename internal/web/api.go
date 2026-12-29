@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/kind"
+	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/period"
 	"github.com/vestigiadk/findfortiden/internal/store"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
@@ -36,6 +37,7 @@ type apiMonument struct {
 type apiMonumentDetails struct {
 	apiMonument
 	Museum         string       `json:"museum"`
+	MuseumURL      string       `json:"museumUrl,omitempty"`
 	SiteNo         string       `json:"siteNo"`
 	ProtectionID   string       `json:"protectionId"`
 	ProtectionZone bool         `json:"protectionZone"`
@@ -165,7 +167,8 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMonumentDetails{summary(m), m.Museum, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles)), accessOf(access)}
+	responsible := museum.Lookup(m.Museum)
+	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles)), accessOf(access)}
 	for i, a := range articles {
 		res.Articles[i] = apiArticle(a)
 	}

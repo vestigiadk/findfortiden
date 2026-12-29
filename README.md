@@ -92,6 +92,10 @@ Importen finder den nærmeste parkering inden for 1 km, det nærmeste toilet ind
 - **OpenStreetMap** hentes med ét kald til [Overpass](https://overpass-api.de/). Private pladser og pladser for kunder udelades. Data er under [ODbL](https://www.openstreetmap.org/copyright), som kræver kreditering og stiller krav til databaser, der bygger på dem.
 - **GeoFA** (Geografiske Fagdata i GeoDanmark) hentes fra `https://geofa.geodanmark.dk/api/v2/sql/fkg`, laget `t_5800_fac_pkt`. Data er under [CC BY 4.0](https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/) og krediteres med »@geodanmark« og et link til vilkårene.
 
+### Ansvarlige museer
+
+Registeret angiver kun museets navn, og nogle af navnene er forældede. `internal/museum/museums.csv` oversætter dem til det navn, museet selv bruger, og til dets websted. Listen vedligeholdes i hånden og kræver ingen ny import. Importen advarer i loggen, hvis registeret nævner et museum, der mangler i listen.
+
 ### OpenStreetMap
 
 Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload. Prototypen bruger dem direkte. Før guiden får rigtig trafik, bør kortet hostes selv, for eksempel som PMTiles.
