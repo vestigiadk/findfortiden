@@ -26,13 +26,13 @@ async function accessible(page: Page) {
 
 test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
   const { errors } = await start(page);
-  await page.getByRole("textbox", { name: "Søg efter fortidsminder" }).fill("poskær");
+  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("poskær");
   await expect(page).toHaveURL(/q=posk/);
   await expect(page.getByRole("status").filter({ hasText: "1 fortidsminde på kortet" })).toBeVisible();
   await expand(page);
   await expect(page.getByRole("link", { name: /Poskær Stenhus/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toHaveValue("poskær");
+  await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toHaveValue("poskær");
   expect(errors).toEqual([]);
 });
 
@@ -139,7 +139,7 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before + 250);
   await accessible(page);
   await page.getByRole("button", { name: "Søg", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toBeFocused();
 });
 
 test("Oldtid slår alle perioder før 1066 til, og de kan slås fra igen", async ({ page }) => {
@@ -207,7 +207,7 @@ test("et link med en søgning zoomer til resultaterne, også når kortet er læn
 test("markøren bliver på kortet, når listen hentes igen under musen", async ({ page }) => {
   test.skip(isMobile(), "Der er ingen mus på mobil.");
   await start(page);
-  await page.getByRole("textbox", { name: "Søg efter fortidsminder" }).fill("jellingsten");
+  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("jellingsten");
   await page.getByRole("link", { name: /Store Jellingsten/ }).hover();
   await expect(page.getByTestId("hovered")).toBeVisible();
   // Kortet zoomer stadig ind og henter listen igen for det nye udsnit.
@@ -284,7 +284,7 @@ test("detaljerne overtager periodernes plads, uden at kortet flytter sig", async
   await start(page, "/?periode=Vikingetid");
   const map = page.getByRole("region", { name: "Kort", exact: true });
   const periods = page.getByRole("button", { name: /^Vikingetid/ });
-  const search = page.getByRole("textbox", { name: "Søg efter fortidsminder" });
+  const search = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
   const before = await map.boundingBox();
   await expect(periods).toBeVisible();
   await page.getByRole("main").getByRole("link").first().click();
@@ -434,4 +434,45 @@ test("parkering og toiletter vises under fortidsmindet, mens detaljerne er åbne
   await page.goto("/fortidsminde/4#15.0/56.3000/10.6000");
   await expect(page.getByRole("heading", { name: "Baunehøj" })).toBeVisible();
   await expect(spots).toHaveCount(0);
+});
+
+const searchField = (page: Page) => page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+
+test("en by kan vælges i søgefeltet og flytter kortet", async ({ page }) => {
+  await start(page, "/?type=Rundh%C3%B8j");
+  await searchField(page).pressSequentially("kneb");
+  const option = page.getByRole("option", { name: "Knebel Landsby i Syddjurs Kommune" });
+  await expect(option).toBeVisible();
+  await accessible(page);
+  await option.click();
+  await expect(page).toHaveURL(/\?type=Rundh%C3%B8j#13\.0\/56\.2/);
+  await expect(searchField(page)).toHaveValue("");
+  await expect(option).toHaveCount(0);
+});
+
+test("en kommune kan vælges med tastaturet", async ({ page }) => {
+  await start(page);
+  await searchField(page).pressSequentially("Syddjurs");
+  await expect(page.getByRole("option", { name: "Syddjurs Kommune Hele kommunen" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/#(8|9|10)\.\d\/56\.[23]\d+\/10\.5/);
+  await expect(searchField(page)).toHaveValue("");
+});
+
+test("Enter uden et valgt forslag søger på fortidsminder", async ({ page }) => {
+  await start(page);
+  await searchField(page).pressSequentially("kalø");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(searchField(page)).toHaveValue("kalø");
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+});
+
+test("en søgning uden fortidsminder tilbyder stedet i listen", async ({ page }) => {
+  await start(page, "/?q=knebel");
+  await expand(page);
+  await page.getByRole("button", { name: "Knebel (Landsby i Syddjurs Kommune)" }).click();
+  await expect(page).toHaveURL(/\/#13\.0\/56\.2/);
 });

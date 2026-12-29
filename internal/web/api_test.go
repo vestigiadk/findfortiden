@@ -67,6 +67,10 @@ func TestAPIFollowsContract(t *testing.T) {
 		{"/api/v1/monuments.geojson", &fake{}, 200},
 		{"/api/v1/monuments.geojson?bbox=x", &fake{}, 400},
 		{"/api/v1/monuments.geojson", broken, 500},
+		{"/api/v1/places?q=knebel", &fake{}, 200},
+		{"/api/v1/places?q=syddjurs", &fake{}, 200},
+		{"/api/v1/places?q=k", &fake{}, 200},
+		{"/api/v1/places?q=%00", &fake{}, 400},
 		{"/api/v1/meta", &fake{}, 200},
 		{"/api/v1/meta", broken, 500},
 	} {

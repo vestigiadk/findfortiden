@@ -7,12 +7,14 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/kind"
 	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/period"
+	"github.com/vestigiadk/findfortiden/internal/place"
 	"github.com/vestigiadk/findfortiden/internal/store"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
@@ -22,7 +24,10 @@ import (
 //go:embed openapi.yaml
 var openAPI []byte
 
-const maxPageSize = 100
+const (
+	maxPageSize = 100
+	maxPlaces   = 5
+)
 
 type apiMonument struct {
 	ID         int     `json:"id"`
@@ -105,10 +110,25 @@ type apiMeta struct {
 	WorthVisiting int        `json:"worthVisiting"`
 }
 
+type apiPlace struct {
+	Name         string  `json:"name"`
+	Kind         string  `json:"kind"`
+	Municipality string  `json:"municipality,omitempty"`
+	West         float64 `json:"west"`
+	South        float64 `json:"south"`
+	East         float64 `json:"east"`
+	North        float64 `json:"north"`
+}
+
+type apiPlaces struct {
+	Items []apiPlace `json:"items"`
+}
+
 func (s *server) registerAPI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/monuments", s.apiSearch)
 	mux.HandleFunc("GET /api/v1/monuments/{id}", s.apiMonument)
 	mux.HandleFunc("GET /api/v1/monuments.geojson", s.apiPoints)
+	mux.HandleFunc("GET /api/v1/places", s.apiPlaces)
 	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
 	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
@@ -174,6 +194,20 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles)), accessOf(access)}
 	for i, a := range articles {
 		res.Articles[i] = apiArticle(a)
+	}
+	apiWrite(w, res)
+}
+
+func (s *server) apiPlaces(w http.ResponseWriter, r *http.Request) {
+	f, err := parseFilter(url.Values{"q": r.URL.Query()["q"]})
+	if err != nil {
+		apiFail(w, http.StatusBadRequest, err)
+		return
+	}
+	found := place.Search(f.Query, maxPlaces)
+	res := apiPlaces{Items: make([]apiPlace, len(found))}
+	for i, p := range found {
+		res.Items[i] = apiPlace{p.Name, p.Kind, p.Municipality, p.West, p.South, p.East, p.North}
 	}
 	apiWrite(w, res)
 }

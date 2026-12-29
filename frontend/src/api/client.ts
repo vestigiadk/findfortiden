@@ -7,6 +7,7 @@ import type { components, paths } from "./schema";
 export type Monument = components["schemas"]["Monument"];
 export type MonumentDetails = components["schemas"]["MonumentDetails"];
 export type TypeCount = components["schemas"]["TypeCount"];
+export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
 export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean };
 
@@ -67,6 +68,15 @@ export const useMonuments = (f: Filters, bbox: string | undefined, enabled: bool
     getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
     placeholderData: keepPreviousData, enabled,
   });
+
+/** Byer og kommuner, hvis navn begynder med teksten. Fejler opslaget, er der bare ingen forslag. */
+export const usePlaces = (q: string) =>
+  useQuery({
+    queryKey: ["places", q],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/places", { params: { query: { q } }, signal })).items,
+    staleTime: Infinity, enabled: q.length > 1,
+  }).data ?? noPlaces;
+const noPlaces: Place[] = [];
 
 export const useMonument = (id: number, enabled = true) =>
   useQuery({

@@ -1,7 +1,7 @@
-import { Box, Button, IconButton, InputAdornment, InputBase, Typography } from "@mui/material";
-import { GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { Autocomplete, Box, Button, IconButton, InputAdornment, InputBase, Typography } from "@mui/material";
+import { GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import type { Filters, TypeCount } from "../api/client";
+import { type Filters, type Place, type TypeCount, usePlaces } from "../api/client";
 import { labelOf, periodOf } from "../periods";
 import { ink } from "../theme";
 import { TypePicker } from "./TypePicker";
@@ -16,7 +16,12 @@ type Props = {
   onNear: () => void;
 };
 
-export function SearchField({ value, onChange, onFocus }: { value: string; onChange: (q: string) => void; onFocus?: () => void }) {
+const placeKinds = { city: "By", town: "By", village: "Landsby", suburb: "Bydel", hamlet: "Bebyggelse", municipality: "Hele kommunen" };
+export const describePlace = ({ kind, municipality }: Place) => (municipality ? `${placeKinds[kind]} i ${municipality}` : placeKinds[kind]);
+export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
+
+/** Søger på fortidsminder, mens man skriver, og foreslår byer og kommuner, som kortet kan flyttes til. */
+export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   useEffect(() => {
@@ -24,14 +29,32 @@ export function SearchField({ value, onChange, onFocus }: { value: string; onCha
     const timer = setTimeout(() => onChange(text.trim()), 300);
     return () => clearTimeout(timer);
   }, [text, value, onChange]);
+  const places = usePlaces(value);
   return (
     <Box component="form" role="search" onSubmit={(e) => { e.preventDefault(); onChange(text.trim()); (document.activeElement as HTMLElement | null)?.blur(); }}
       sx={{ bgcolor: "#fff", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, "&:focus-within": { boxShadow: "0 0 0 3px #e0a400" } }}>
-      <InputBase fullWidth value={text} onChange={(e) => setText(e.target.value)} onFocus={onFocus} placeholder="Søg efter sted, type eller nummer"
-        inputProps={{ "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
-        sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
-        startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} color="#1d2b2a" aria-hidden /></InputAdornment>}
-        endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); onChange(""); }}><XIcon size={18} /></IconButton>} />
+      <Autocomplete<Place, false, true, true> freeSolo disablePortal disableClearable blurOnSelect="touch" options={text.trim() ? places : []} filterOptions={(all) => all}
+        value={"" as unknown as Place} inputValue={text}
+        onInputChange={(_, next, reason) => { if (reason === "input") setText(next); }}
+        onChange={(_, chosen) => { if (typeof chosen !== "string") { setText(""); onPlace(chosen); } }}
+        getOptionLabel={(p) => (typeof p === "string" ? p : p.name)} getOptionKey={(p) => (typeof p === "string" ? p : placeKey(p))}
+        slotProps={{ listbox: { "aria-label": "Byer og kommuner" }, popper: { placement: "bottom-start" }, paper: { elevation: 6, sx: { mt: 0.75, border: "2px solid", borderColor: "text.primary" } } }}
+        renderOption={({ key, ...props }, p) => (
+          <Box component="li" key={key} {...props} sx={{ gap: 1.25, minHeight: 52 }}>
+            <MapPinAreaIcon size={22} aria-hidden style={{ flexShrink: 0 }} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{p.name}</Typography>
+              <Typography variant="body2" color="text.secondary">{describePlace(p)}</Typography>
+            </Box>
+          </Box>
+        )}
+        renderInput={({ slotProps }) => (
+          <InputBase fullWidth ref={slotProps.input.ref} placeholder="Søg efter sted, type eller nummer"
+            inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
+            sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
+            startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} color="#1d2b2a" aria-hidden /></InputAdornment>}
+            endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); onChange(""); }}><XIcon size={18} /></IconButton>} />
+        )} />
     </Box>
   );
 }
