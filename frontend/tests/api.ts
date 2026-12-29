@@ -32,6 +32,12 @@ const articles = [
   { title: "Borg/Voldsted, Jelling", url: "https://trap.lex.dk/Borg/Voldsted,_Jelling" },
 ];
 
+const places: components["schemas"]["Place"][] = [
+  { name: "Knebel", kind: "village", municipality: "Syddjurs Kommune", west: 10.4864, south: 56.2139, east: 10.4864, north: 56.2139 },
+  { name: "Syddjurs Kommune", kind: "municipality", west: 10.1605, south: 56.0947, east: 10.8473, north: 56.4483 },
+  { name: "Kalø Vig", kind: "suburb", municipality: "Syddjurs Kommune", west: 10.45, south: 56.27, east: 10.45, north: 56.27 },
+];
+
 /** Svarer som API'et med få fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
 export async function mockApi(page: Page) {
   const seen: string[] = [];
@@ -49,6 +55,8 @@ export async function mockApi(page: Page) {
       return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
       return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
+    if (url.pathname.endsWith("/places"))
+      return route.fulfill({ json: { items: places.filter((x) => x.name.toLowerCase().startsWith((p.get("q") ?? "").toLowerCase())) } satisfies components["schemas"]["PlaceList"] });
     const id = Number(url.pathname.split("/monuments/")[1]);
     if (id) {
       const m = monuments.find((x) => x.id === id);

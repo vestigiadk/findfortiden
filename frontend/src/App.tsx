@@ -1,15 +1,15 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router";
-import { type Filters, noFilters, useMeta, useMonument, useMonuments, usePoints } from "./api/client";
+import { type Filters, noFilters, type Place, useMeta, useMonument, useMonuments, usePlaces, usePoints } from "./api/client";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { Profile } from "./components/Profile";
 import { LoadingRows, Notice, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
-import { FilterBar, FilterTags, SearchField } from "./components/Search";
+import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
 import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
@@ -79,6 +79,7 @@ export function App() {
 
   // En ny fritekstsøgning flytter kortet til resultaterne, så snart både kort og resultater er klar.
   const [ready, setReady] = useState(false);
+  const padding = useMemo(() => (desktop ? 60 : { top: 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) }), [desktop, snap]);
   const fitted = useRef(window.location.hash.length > 1 ? q : "");
   useEffect(() => {
     if (!ready || !points.data || points.isPlaceholderData || fitted.current === q) return;
@@ -89,11 +90,15 @@ export function App() {
     for (const { geometry: { coordinates: [x = 0, y = 0] } } of points.data.features) {
       w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
     }
-    map.fitBounds([[w, s], [e, n]], {
-      padding: desktop ? 60 : { top: 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) },
-      maxZoom: 14, duration: 700,
-    });
-  }, [ready, q, points.data, points.isPlaceholderData, desktop, snap]);
+    map.fitBounds([[w, s], [e, n]], { padding, maxZoom: 14, duration: 700 });
+  }, [ready, q, points.data, points.isPlaceholderData, padding]);
+
+  const goTo = useCallback(({ kind, west, south, east, north }: Place) => {
+    setPosition(undefined);
+    change({ q: "" });
+    mapRef.current?.fitBounds([[west, south], [east, north]], { padding, maxZoom: kind === "city" ? 11 : kind === "town" ? 12 : 13, duration: 700 });
+  }, [change, padding]);
+  const places = usePlaces(q);
 
   // Et klik på et link fjerner kortudsnittet fra adressen. Sæt det ind igen.
   useEffect(() => writeView(mapRef.current), [pathname, search]);
@@ -164,7 +169,15 @@ export function App() {
       : total === 0 ? (
         points.data?.features.length
           ? <Notice action="Vis hele Danmark" onAction={showAll}>Ingen i dette udsnit af kortet, men {formatCount(points.data.features.length)} andre steder i landet.</Notice>
-          : <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
+          : <>
+            <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
+            {places.length > 0 && <Box component="section" aria-labelledby="places" sx={{ px: 2.5, pb: 2 }}>
+              <Typography id="places" variant="h2" sx={{ mb: 1 }}>Vis på kortet</Typography>
+              {places.map((p) => (
+                <Button key={placeKey(p)} fullWidth onClick={() => goTo(p)} startIcon={<MapPinAreaIcon size={22} aria-hidden />} sx={{ justifyContent: "flex-start", textAlign: "left" }}>{p.name} ({describePlace(p)})</Button>
+              ))}
+            </Box>}
+          </>
       ) : !filtered && total === meta.data?.total ? <Explore types={meta.data?.types ?? []} onType={(name) => change({ types: [name] })} />
       : <>
         <RowList rows={list.data.pages.flatMap((p) => p.items)} />
@@ -217,7 +230,7 @@ export function App() {
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
-          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} />{filterBar}{worthButton}</Box>}
+          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}</Box>}
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
         </Box>
@@ -236,7 +249,7 @@ export function App() {
         sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
           // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
           "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}</Box>
-      <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 20 }}><SearchField value={q} onChange={setQuery} /></Box>
+      <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
       <Box sx={{ position: "absolute", left: 10, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", gap: 1 }}>
         <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
           sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
