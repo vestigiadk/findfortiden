@@ -1,0 +1,95 @@
+import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
+import { ArrowLeftIcon, ArrowSquareOutIcon, MapPinIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
+import { distance } from "../geo";
+import { explain, KindIcon } from "../kinds";
+import { periodOf } from "../periods";
+import { Notice, RowList } from "./ResultList";
+
+export function Details({ id, onBack, onShow }: { id: number; onBack: () => void; onShow: (lon: number, lat: number) => void }) {
+  const { data: m, error, refetch } = useMonument(id);
+  const { data: points } = usePoints(noFilters);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    document.title = m ? `${m.name}, ${m.type.toLowerCase()} – Danmarks fortidsminder` : "Danmarks fortidsminder";
+    return () => { document.title = "Danmarks fortidsminder"; };
+  }, [m]);
+
+  // Flyt fokus til overskriften, så skærmlæsere opdager, at indholdet er skiftet.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (m) heading.current?.focus({ preventScroll: true }); }, [m]);
+
+  const neighbours = useMemo(() => {
+    if (!m || !points) return [];
+    return points.features
+      .filter((f) => f.id !== m.id)
+      .map((f) => ({ ...f.properties, distance: distance(m, { lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! }) }))
+      .sort((a, b) => a.distance - b.distance).slice(0, 5);
+  }, [m, points]);
+
+  const back = <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>Tilbage til listen</Button>;
+  if (error) {
+    const missing = error instanceof ApiError && error.status === 404;
+    return <>{back}<Notice action={missing ? undefined : "Prøv igen"} onAction={() => refetch()}>
+      {missing ? "Fortidsmindet findes ikke. Det kan være fjernet fra registeret." : "Fortidsmindet kunne ikke hentes. Tjek din forbindelse."}
+    </Notice></>;
+  }
+  if (!m) return <>{back}<Box sx={{ px: 2.5 }} role="status" aria-label="Henter fortidsmindet"><Skeleton height={56} width="70%" /><Skeleton /><Skeleton width="60%" /></Box></>;
+
+  const p = periodOf(m.period);
+  const about = explain(m.type);
+  const share = async () => {
+    const url = `${location.origin}/fortidsminde/${m.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: m.name, url });
+      else { await navigator.clipboard.writeText(url); setMessage("Linket er kopieret"); }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setMessage(`Kopiér linket selv: ${url}`);
+    }
+  };
+  const facts: [string, string][] = [
+    ["Datering i registeret", m.dating || "Ikke angivet"],
+    ["Ansvarligt museum", m.museum || "Ikke angivet"],
+    ["Sted- og lokalitetsnummer", m.siteNo],
+    ["Fredningsnummer", m.protectionId],
+    ["Beskyttelseslinje", m.protectionZone ? "Ja" : "Nej"],
+    ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
+  ];
+  return (
+    <Box component="article" sx={{ pb: 4 }}>
+      {back}
+      <Box sx={{ px: 2.5 }}>
+        <Typography variant="h1" ref={heading} tabIndex={-1} sx={{ "&:focus": { outline: "none" }, hyphens: "auto", overflowWrap: "anywhere" }}>{m.name}</Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 2 }}>
+          <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}><KindIcon type={m.type} size={30} /></Box>
+          <Box>
+            <Typography sx={{ fontWeight: 600 }}>{m.type}</Typography>
+            <Typography color="text.secondary">{p.label}{p.years && `, ${p.years}`}</Typography>
+          </Box>
+        </Box>
+        {about && <Typography sx={{ mt: 2 }}>{about}</Typography>}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2.5 }}>
+          <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} href={`https://www.openstreetmap.org/directions?route=%3B${m.lat.toFixed(5)}%2C${m.lon.toFixed(5)}`} target="_blank" rel="noreferrer">Find vej</Button>
+          <Button variant="outlined" startIcon={<MapPinIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Vis på kortet</Button>
+          <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
+        </Box>
+        <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
+          Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.
+        </Typography>
+        <Box component="dl" sx={{ mt: 3, mb: 0, display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 6fr)", rowGap: 1, columnGap: 2, "& dd": { m: 0 }, "& dt": { color: "text.secondary" }, fontSize: 15 }}>
+          {facts.filter(([, v]) => v).map(([k, v]) => <Box key={k} sx={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></Box>)}
+        </Box>
+        <MuiLink href={m.sourceUrl} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, mt: 2, minHeight: 44 }}>
+          Se den officielle registrering <ArrowSquareOutIcon size={18} aria-hidden />
+        </MuiLink>
+      </Box>
+      {neighbours.length > 0 && <>
+        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>I nærheden</Typography>
+        <RowList rows={neighbours} />
+      </>}
+      <Snackbar open={!!message} message={message} autoHideDuration={5000} onClose={() => setMessage("")} />
+    </Box>
+  );
+}

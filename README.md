@@ -6,18 +6,22 @@ Prototypen gør alle beskyttede fortidsminder tilgængelige via opslag og korts�
 
 ## Kom i gang
 
-Kræver Go 1.27 og PostgreSQL med PostGIS. På macOS: `brew install go postgresql@18 postgis`.
+Kræver Go 1.27, Node 26 og PostgreSQL med PostGIS. På macOS: `brew install go node postgresql@18 postgis`.
 
 ```sh
 scripts/dev-db.sh start
 export DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder
 go run ./cmd/fortidsminder import
+(cd frontend && npm ci && npm run build)
 HOST=127.0.0.1 go run ./cmd/fortidsminder serve
 ```
 
-Guiden kører derefter på <http://127.0.0.1:8080>. Testene køres med:
+Guiden kører derefter på <http://127.0.0.1:8080>. Når du arbejder på frontenden, kan du i stedet køre `npm run dev` i `frontend/` og bruge <http://127.0.0.1:5173>, som henter data fra serveren på port 8080.
+
+Testene køres med:
 
 ```sh
+(cd frontend && npm test) # kræver Google Chrome og en bygget frontend
 TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go test ./...
 ```
 
@@ -29,9 +33,10 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **`serve-import`** kører samme import ved `POST /import`, så en planlagt opgave kan starte den. Endepunktet har ingen adgangskontrol og må kun køre i en privat container.
 - **`fetch`** henter datasættet uden at bruge databasen og skriver det til stdout som gzippet JSON med én post pr. linje. Filen kan sendes til `PUT /import`, når containeren ikke selv kan nå styrelsen. Den kontrolleres på samme måde som en almindelig import.
 - **Kortpunkter** gemmes som færdig, gzippet GeoJSON ved hver import, så kortet ikke skal beregnes ved hvert besøg.
-- **`serve`** er webserveren. HTML laves på serveren, så søgning og sider også virker uden JavaScript.
+- **`serve`** er webserveren. Den leverer API'et og den byggede frontend, som er indlejret i programmet. Serveren indsætter titel og beskrivelse for hvert fortidsminde, så delte links kan vises med indhold.
+- **Frontenden** ligger i `frontend/` og er skrevet i React og TypeScript med MUI, Phosphor-ikoner og MapLibre GL JS. Typerne i `src/api/schema.ts` laves ud fra API-kontrakten med `npm run api-types`.
+- **»Nær mig«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
 - **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
-- **Kort:** MapLibre GL JS 6.23.1 ligger i `internal/web/static/vendor` (BSD-3-Clause). Der er intet byggetrin til frontend.
 
 | Miljøvariabel | Betydning |
 |---|---|
@@ -79,4 +84,4 @@ Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. O
 
 Licensed under the EUPL.
 
-Koden er udgivet under [European Union Public Licence 1.2](LICENSE) (`EUPL-1.2`). Licensen gælder ikke data fra kilderne ovenfor eller MapLibre GL JS, som har deres egne vilkår.
+Koden er udgivet under [European Union Public Licence 1.2](LICENSE) (`EUPL-1.2`). Licensen gælder ikke data fra kilderne ovenfor eller de biblioteker og skrifttyper, frontenden bruger. De har deres egne vilkår, som ligger på `/licenses.txt`.

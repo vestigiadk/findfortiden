@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/vestigiadk/fortidsminder/internal/store"
@@ -47,9 +48,18 @@ func (f *fake) Types(context.Context) ([]store.TypeCount, error) {
 }
 func (f *fake) LastImport(context.Context) (time.Time, error) { return time.Time{}, f.err }
 
+var frontend = fstest.MapFS{
+	"index.html":         {Data: []byte("<head><!--meta-->standardtitel<!--/meta--></head><body>app</body>")},
+	"favicon.svg":        {Data: []byte("<svg/>")},
+	"licenses.txt":       {Data: []byte("MIT")},
+	"assets/app-1.js":    {Data: []byte("js")},
+	"assets/app-1.js.br": {Data: []byte("jsbr")},
+	"assets/app-1.js.gz": {Data: []byte("jsgzip")},
+}
+
 func get(t *testing.T, db Store, path string) *httptest.ResponseRecorder {
 	t.Helper()
-	h, err := New(db)
+	h, err := New(db, frontend)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,49 +70,63 @@ func get(t *testing.T, db Store, path string) *httptest.ResponseRecorder {
 
 func TestStatus(t *testing.T) {
 	for path, want := range map[string]int{
-		"/": 200, "/om": 200, "/healthz": 200, "/fortidsminde/1": 200, "/static/explore.js": 200,
-		"/resultater?bbox=8,54,13,58": 200, "/?side=2": 200,
+		"/": 200, "/?q=x": 200, "/om": 200, "/healthz": 200, "/fortidsminde/1": 200, "/assets/app-1.js": 200, "/favicon.svg": 200, "/licenses.txt": 200,
 		"/fortidsminde/2": 404, "/fortidsminde/x": 404, "/fortidsminde/99999999999": 404, "/findes-ikke": 404,
-		"/resultater?bbox=1,2,3": 400, "/resultater?bbox=NaN,1,2,3": 400, "/resultater?bbox=9,54,8,58": 400,
-		"/?side=0": 400, "/?side=x": 400, "/?q=%00": 400, "/?q=%ff": 400, "/?q=" + strings.Repeat("a", 101): 400,
+		"/assets/findes-ikke.js": 404, "/assets/../index.html": 307, "/assets/": 404, "/index.html": 404,
 	} {
-		if w := get(t, &fake{}, path); w.Code != want {
+		w := get(t, &fake{}, path)
+		if w.Code != want {
 			t.Errorf("%s: fik %d, ventede %d", path, w.Code, want)
-		} else if got := w.Header().Get("X-Robots-Tag"); got != "noindex" {
+		}
+		if got := w.Header().Get("X-Robots-Tag"); got != "noindex" {
 			t.Errorf("%s: X-Robots-Tag er %q", path, got)
 		}
 	}
 }
 
-func TestDatabaseErrorIsHidden(t *testing.T) {
-	db := &fake{err: errors.New("hemmelig detalje")}
-	for _, path := range []string{"/", "/resultater", "/punkter.geojson", "/fortidsminde/1", "/om"} {
-		w := get(t, db, path)
-		if w.Code != 500 || strings.Contains(w.Body.String(), "hemmelig") {
-			t.Errorf("%s: status %d: %s", path, w.Code, w.Body)
-		}
+func TestMonumentPageHasEscapedMetadata(t *testing.T) {
+	body := get(t, &fake{}, "/fortidsminde/1").Body.String()
+	if strings.Contains(body, "<b>Kraghøi") || !strings.Contains(body, "<title>&lt;b&gt;Kraghøi&lt;/b&gt;, rundhøj") {
+		t.Errorf("forkert titel: %s", body)
 	}
-	if w := get(t, db, "/healthz"); w.Code != 200 {
-		t.Errorf("/healthz må ikke afhænge af databasen, fik %d", w.Code)
+	if strings.Contains(body, "standardtitel") || !strings.HasSuffix(body, "<body>app</body>") {
+		t.Errorf("siden er ikke sat rigtigt sammen: %s", body)
 	}
 }
 
-func TestEscapesAndPaginates(t *testing.T) {
-	db := &fake{}
-	body := get(t, db, "/?q=h%C3%B8j&periode=Stenalder").Body.String()
-	if strings.Contains(body, "<b>Kraghøi") {
-		t.Error("navnet blev ikke escapet")
+func TestDatabaseErrorIsHidden(t *testing.T) {
+	db := &fake{err: errors.New("hemmelig detalje")}
+	for path, want := range map[string]int{"/": 200, "/healthz": 200, "/fortidsminde/1": 200} {
+		if w := get(t, db, path); w.Code != want || strings.Contains(w.Body.String(), "hemmelig") {
+			t.Errorf("%s: fik %d: %s", path, w.Code, w.Body)
+		}
 	}
-	if !strings.Contains(body, "side=2") || !strings.Contains(body, "q=h%C3%B8j") {
-		t.Error("næste side mangler eller har tabt søgningen")
+}
+
+func TestAssetEncoding(t *testing.T) {
+	h, err := New(&fake{}, frontend)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if db.filter.Query != "høj" || db.filter.Period != "Stenalder" {
-		t.Errorf("forkert filter: %+v", db.filter)
+	for accept, want := range map[string]string{"gzip, br": "br", "gzip": "gzip", "": ""} {
+		r := httptest.NewRequest(http.MethodGet, "/assets/app-1.js", nil)
+		r.Header.Set("Accept-Encoding", accept)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Header().Get("Content-Encoding") != want || w.Body.String() != "js"+want || !strings.Contains(w.Header().Get("Content-Type"), "javascript") {
+			t.Errorf("%q gav %v: %s", accept, w.Header(), w.Body)
+		}
+	}
+}
+
+func TestMissingFrontend(t *testing.T) {
+	if _, err := New(&fake{}, fstest.MapFS{}); err == nil {
+		t.Error("ventede en fejl uden bygget frontend")
 	}
 }
 
 func TestPoints(t *testing.T) {
-	w := get(t, &fake{}, "/punkter.geojson")
+	w := get(t, &fake{}, "/api/v1/monuments.geojson")
 	var fc struct {
 		Features []struct {
 			Geometry struct{ Coordinates []float64 }
@@ -115,7 +139,7 @@ func TestPoints(t *testing.T) {
 
 func TestStoredPoints(t *testing.T) {
 	request := func(db *fake, path, encoding, etag string) *httptest.ResponseRecorder {
-		h, err := New(db)
+		h, err := New(db, frontend)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,18 +151,18 @@ func TestStoredPoints(t *testing.T) {
 		return w
 	}
 	db := &fake{all: []byte("gemt")}
-	w := request(db, "/punkter.geojson", "gzip", "")
+	w := request(db, "/api/v1/monuments.geojson", "gzip", "")
 	if w.Code != 200 || w.Body.String() != "gemt" || w.Header().Get("Content-Encoding") != "gzip" {
 		t.Errorf("gemte punkter blev ikke brugt: %d %v", w.Code, w.Header())
 	}
-	if w := request(db, "/punkter.geojson", "gzip", w.Header().Get("ETag")); w.Code != 304 || w.Body.Len() != 0 {
+	if w := request(db, "/api/v1/monuments.geojson", "gzip", w.Header().Get("ETag")); w.Code != 304 || w.Body.Len() != 0 {
 		t.Errorf("kendt ETag gav %d", w.Code)
 	}
 	for name, w := range map[string]*httptest.ResponseRecorder{
-		"filter":    request(db, "/punkter.geojson?q=x", "gzip", ""),
-		"uden gzip": request(db, "/punkter.geojson", "", ""),
-		"ikke gemt": request(&fake{}, "/punkter.geojson", "gzip", ""),
-		"læsefejl":  request(&fake{all: []byte("gemt"), allErr: errors.New("mangler")}, "/punkter.geojson", "gzip", ""),
+		"filter":    request(db, "/api/v1/monuments.geojson?q=x", "gzip", ""),
+		"uden gzip": request(db, "/api/v1/monuments.geojson", "", ""),
+		"ikke gemt": request(&fake{}, "/api/v1/monuments.geojson", "gzip", ""),
+		"læsefejl":  request(&fake{all: []byte("gemt"), allErr: errors.New("mangler")}, "/api/v1/monuments.geojson", "gzip", ""),
 	} {
 		if w.Code != 200 || w.Body.String() == "gemt" || w.Header().Get("ETag") != "" {
 			t.Errorf("%s: skulle beregne punkterne, fik %d", name, w.Code)

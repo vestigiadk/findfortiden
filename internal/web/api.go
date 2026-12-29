@@ -62,9 +62,7 @@ type apiMeta struct {
 func (s *server) registerAPI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/monuments", s.apiSearch)
 	mux.HandleFunc("GET /api/v1/monuments/{id}", s.apiMonument)
-	mux.HandleFunc("GET /api/v1/monuments.geojson", func(w http.ResponseWriter, r *http.Request) {
-		s.writePoints(w, r, "period", apiFail)
-	})
+	mux.HandleFunc("GET /api/v1/monuments.geojson", s.apiPoints)
 	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
 	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
@@ -79,7 +77,7 @@ func summary(m store.Monument) apiMonument {
 
 func (s *server) apiSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f, err := parseFilter(q, "period")
+	f, err := parseFilter(q)
 	if err != nil {
 		apiFail(w, http.StatusBadRequest, err)
 		return

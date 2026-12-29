@@ -1,0 +1,119 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { mockApi } from "./api";
+
+const isMobile = () => test.info().project.name === "mobil";
+
+async function start(page: Page, path = "/") {
+  const seen = await mockApi(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(path);
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  return { seen, errors };
+}
+
+/** Folder panelet ud på mobil. */
+async function expand(page: Page) {
+  if (!isMobile()) return;
+  await page.getByRole("button", { name: "Gør listen større" }).click();
+}
+
+async function accessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
+
+test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
+  const { errors } = await start(page);
+  await page.getByRole("textbox", { name: "Søg efter fortidsminder" }).fill("poskær");
+  await expect(page).toHaveURL(/q=posk/);
+  await expect(page.getByRole("status").filter({ hasText: "1 fortidsminde på kortet" })).toBeVisible();
+  await expand(page);
+  await expect(page.getByRole("link", { name: /Poskær Stenhus/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Søg efter fortidsminder" })).toHaveValue("poskær");
+  expect(errors).toEqual([]);
+});
+
+test("periode vælges i jordprofilen og kan fjernes igen", async ({ page }) => {
+  await start(page);
+  if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();
+  await page.getByRole("button", { name: /^Stenalder/ }).click();
+  await expect(page).toHaveURL(/periode=Stenalder/);
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await page.getByRole("button", { name: "Fjern Stenalder" }).click();
+  await expect(page).not.toHaveURL(/periode/);
+});
+
+test("et fortidsminde åbnes fra listen og tilbage bevarer filteret", async ({ page }) => {
+  await start(page, "/?type=Runesten");
+  await expand(page);
+  await page.getByRole("link", { name: /Store Jellingsten/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Store Jellingsten" })).toBeFocused();
+  await expect(page).toHaveTitle(/Store Jellingsten, runesten/);
+  await expect(page.getByRole("link", { name: "Find vej" })).toHaveAttribute("href", /55\.75600%2C9\.42000/);
+  await expect(page.getByRole("link", { name: /Thyras Høj.*m$/ })).toBeAttached();
+  await accessible(page);
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await expect(page).toHaveURL(/\/\?type=Runesten/);
+});
+
+test("nær mig sorterer efter afstand uden at sende placeringen", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 56.234567, longitude: 10.512345 });
+  const { seen } = await start(page);
+  await page.getByRole("button", { name: "Nær mig" }).click();
+  await expect(page.getByText("Nærmest dig")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link").first()).toContainText("Poskær Stenhus");
+  expect(seen.filter((u) => u.includes("56.2345") || u.includes("10.5123"))).toEqual([]);
+});
+
+test("afvist placering forklares", async ({ page, context }) => {
+  await context.clearPermissions();
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_ok, fail) => fail?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Nær mig" }).click();
+  await expect(page.getByRole("alert")).toContainText("ikke givet adgang");
+});
+
+test("tomme resultater og manglende fortidsminder giver en vej videre", async ({ page }) => {
+  await start(page, "/?q=findesikke");
+  await expand(page);
+  await page.getByRole("button", { name: "Ryd filtre" }).click();
+  await expect(page).not.toHaveURL(/q=/);
+  await page.goto("/fortidsminde/999");
+  await expect(page.getByText("Fortidsmindet findes ikke")).toBeVisible();
+});
+
+test("fejl kan prøves igen", async ({ page }) => {
+  await mockApi(page);
+  let broken = true;
+  await page.route("**/api/v1/monuments?**", (r) => (broken ? r.abort() : r.fallback()));
+  await page.goto("/?type=Runesten");
+  await expect(page.getByText("Listen kunne ikke hentes")).toBeAttached({ timeout: 15_000 });
+  broken = false;
+  await expand(page);
+  await page.getByRole("button", { name: "Prøv igen" }).click();
+  await expect(page.getByRole("link", { name: /Store Jellingsten/ })).toBeVisible();
+});
+
+test("forside og om-side er tilgængelige", async ({ page }) => {
+  await start(page);
+  await expand(page);
+  await expect(page.getByRole("button", { name: /Runesten/ })).toBeVisible();
+  await accessible(page);
+  await page.getByRole("link", { name: /^Om/ }).click();
+  await expect(page.getByRole("heading", { name: "Om guiden" })).toBeVisible();
+  await accessible(page);
+});
+
+test("OpenStreetMap er krediteret synligt på kortet", async ({ page }) => {
+  await start(page);
+  const credit = page.locator(".maplibregl-ctrl-attrib").getByRole("link", { name: /OpenStreetMap/ });
+  await credit.click({ trial: true });
+  await expand(page);
+  await credit.click({ trial: true });
+});

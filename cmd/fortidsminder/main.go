@@ -59,7 +59,7 @@ func run(ctx context.Context, args []string) error {
 
 	switch cmd {
 	case "serve":
-		handler, err := web.New(db)
+		handler, err := web.New(db, web.Frontend())
 		if err != nil {
 			return err
 		}

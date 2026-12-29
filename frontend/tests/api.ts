@@ -1,0 +1,41 @@
+import type { Page } from "@playwright/test";
+import type { components } from "../src/api/schema";
+
+type Monument = components["schemas"]["Monument"];
+
+export const monuments: Monument[] = [
+  { id: 1, name: "Store Jellingsten", type: "Runesten", dating: "Vikingetid", period: "Vikingetid", lon: 9.42, lat: 55.756 },
+  { id: 2, name: "Thyras Høj", type: "Rundhøj", dating: "Vikingetid", period: "Vikingetid", lon: 9.421, lat: 55.757 },
+  { id: 3, name: "Poskær Stenhus", type: "Rundhøj", dating: "Neolitikum", period: "Stenalder", lon: 10.5, lat: 56.23 },
+];
+
+const count = (key: "type" | "period") =>
+  Object.entries(Object.groupBy(monuments, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
+
+/** Svarer som API'et med tre fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
+export async function mockApi(page: Page) {
+  const seen: string[] = [];
+  await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await page.route("**/api/v1/**", (route) => {
+    const url = new URL(route.request().url());
+    seen.push(url.pathname + url.search);
+    const p = url.searchParams;
+    const words = (p.get("q") ?? "").toLowerCase().split(/\s+/);
+    const [w, s, e, n] = (p.get("bbox") ?? "-180,-90,180,90").split(",").map(Number) as [number, number, number, number];
+    const hits = monuments.filter((m) =>
+      words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.get("type") || m.type === p.get("type")) &&
+      (!p.get("period") || m.period === p.get("period")) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n);
+    if (url.pathname.endsWith("/meta"))
+      return route.fulfill({ json: { total: monuments.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type"), periods: count("period") } satisfies components["schemas"]["Meta"] });
+    if (url.pathname.endsWith(".geojson"))
+      return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat }) => ({ type: "Feature", id, properties: { id, name, type, period }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
+    const id = Number(url.pathname.split("/monuments/")[1]);
+    if (id) {
+      const m = monuments.find((x) => x.id === id);
+      if (!m) return route.fulfill({ status: 404, json: { title: "Not Found", status: 404, detail: "Findes ikke." } });
+      return route.fulfill({ json: { ...m, museum: "VejleMuseerne", siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1" } satisfies components["schemas"]["MonumentDetails"] });
+    }
+    return route.fulfill({ json: { total: hits.length, page: 1, pageSize: 50, items: hits } satisfies components["schemas"]["MonumentPage"] });
+  });
+  return seen;
+}
