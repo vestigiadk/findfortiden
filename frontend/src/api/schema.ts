@@ -83,7 +83,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find byer og kommuner, som kortet kan flyttes til
+         * Find byer, øer og kommuner, som kortet kan flyttes til
          * @description Data er © OpenStreetMaps bidragydere og under ODbL.
          */
         get: operations["searchPlaces"];
@@ -137,12 +137,12 @@ export interface components {
         PlaceList: {
             items: components["schemas"]["Place"][];
         };
-        /** @description Kun kommuner fylder et område. For andre steder er vest lig øst og syd lig nord. */
+        /** @description Kommuner og øer fylder et område. For andre steder er vest lig øst og syd lig nord. */
         Place: {
             name: string;
             /** @enum {string} */
-            kind: "city" | "town" | "municipality" | "village" | "suburb" | "hamlet";
-            /** @description Mangler for kommuner */
+            kind: "city" | "town" | "island" | "municipality" | "village" | "suburb" | "hamlet";
+            /** @description Mangler for kommuner og øer */
             municipality?: string;
             west: number;
             south: number;

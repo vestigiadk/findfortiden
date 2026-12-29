@@ -82,7 +82,7 @@ export const useGroup = (group: number, f: Filters, bbox: string | undefined) =>
     placeholderData: keepPreviousData,
   });
 
-/** Byer og kommuner, hvis navn begynder med teksten. Fejler opslaget, er der bare ingen forslag. */
+/** Byer, øer og kommuner, hvis navn begynder med teksten. Fejler opslaget, er der bare ingen forslag. */
 export const usePlaces = (q: string) =>
   useQuery({
     queryKey: ["places", q],

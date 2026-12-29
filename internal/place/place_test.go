@@ -22,7 +22,10 @@ func TestSearch(t *testing.T) {
 		{"Syddj", []string{"Syddjurs Kommune"}},
 		{"  AARHUS ", []string{"Aarhus", "Aarhus Kommune"}},
 		{"århus", []string{"Aarhus", "Aarhus Kommune"}},
-		{"ærø", []string{"Ærø Kommune", "Ærøskøbing"}},
+		{"møn", []string{"Møn"}},
+		{"anholt", []string{"Anholt"}},
+		{"christiansø", []string{"Christiansø"}},
+		{"ærø", []string{"Ærø", "Ærø Kommune", "Ærøskøbing"}},
 		{"skjern", []string{"Skjern", "Ringkøbing-Skjern Kommune"}},
 		{"ringkøbing-skjern k", []string{"Ringkøbing-Skjern Kommune"}},
 	} {
@@ -64,7 +67,7 @@ func TestList(t *testing.T) {
 		t.Errorf("%d kommuner", len(municipalities))
 	}
 	for _, p := range places {
-		if p.West < 7 || p.East > 16 || p.South < 54 || p.North > 58 || p.Kind != "municipality" && !municipalities[p.Municipality] {
+		if p.West < 7 || p.East > 16 || p.South < 54 || p.North > 58 || p.Kind != "municipality" && p.Kind != "island" && !municipalities[p.Municipality] {
 			t.Errorf("uventet: %+v", p)
 		}
 	}

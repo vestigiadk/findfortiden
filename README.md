@@ -55,7 +55,7 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 | `/api/v1/groups` | Samme søgning, hvor naboer med samme navn er samlet. `group` i `/api/v1/monuments` henter dem i én gruppe |
 | `/api/v1/monuments/{id}` | Ét fortidsminde |
 | `/api/v1/monuments.geojson` | Alle punkter, der matcher filteret |
-| `/api/v1/places` | Byer og kommuner, hvis navn begynder med `q` |
+| `/api/v1/places` | Byer, øer og kommuner, hvis navn begynder med `q` |
 | `/api/v1/meta` | Filtre med antal og tidspunkt for seneste import |
 | `/api/v1/openapi.yaml` | Kontrakten |
 
@@ -97,9 +97,9 @@ Importen finder den nærmeste parkering inden for 1 km, det nærmeste toilet ind
 - **OpenStreetMap** hentes med ét kald til [Overpass](https://overpass-api.de/). Private pladser og pladser for kunder udelades. Data er under [ODbL](https://www.openstreetmap.org/copyright), som kræver kreditering og stiller krav til databaser, der bygger på dem.
 - **GeoFA** (Geografiske Fagdata i GeoDanmark) hentes fra `https://geofa.geodanmark.dk/api/v2/sql/fkg`, laget `t_5800_fac_pkt`. Data er under [CC BY 4.0](https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/) og krediteres med »@geodanmark« og et link til vilkårene.
 
-### Byer og kommuner
+### Byer, øer og kommuner
 
-Søgefeltet foreslår også byer og kommuner. De ligger i `internal/place/places.csv`, så søgningerne ikke sendes til andre. Filen er et udtræk fra OpenStreetMap og hentes igen med `scripts/places.py`. Det kræver ingen import.
+Søgefeltet foreslår også byer, øer og kommuner. De ligger i `internal/place/places.csv`, så søgningerne ikke sendes til andre. Filen er et udtræk fra OpenStreetMap og hentes igen med `scripts/places.py`. Det kræver ingen import.
 
 Filen er © OpenStreetMaps bidragydere og udgivet under [ODbL](https://www.openstreetmap.org/copyright), ikke under kodens licens. Danske Stednavne og DAWA er fravalgt: Dataforsyningens API kræver en nøgle.
 
@@ -117,7 +117,7 @@ Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. O
 | --- | --- |
 | Slots- og Kulturstyrelsen | Om registerets data må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0. Om importen må bruge det udokumenterede JSON:API |
 | Lex | Om importen må bruge tjenesten bag kortet på trap.lex.dk. At linke til artiklerne er tilladt |
-| Os selv | Hvordan guiden opfylder ODbL for de oplysninger, den udleder af OpenStreetMap og gemmer. Listen over byer og kommuner ligger allerede åbent i repoet under ODbL. Det kræver ingen tilladelse, men databasen kan være omfattet af krav om deling på samme vilkår |
+| Os selv | Hvordan guiden opfylder ODbL for de oplysninger, den udleder af OpenStreetMap og gemmer. Listen over byer, øer og kommuner ligger allerede åbent i repoet under ODbL. Det kræver ingen tilladelse, men databasen kan være omfattet af krav om deling på samme vilkår |
 
 GeoFA er afklaret: vilkårene tillader brug og bearbejdelse mod kreditering.
 

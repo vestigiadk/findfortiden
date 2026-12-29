@@ -16,11 +16,11 @@ type Props = {
   onNear: () => void;
 };
 
-const placeKinds = { city: "By", town: "By", village: "Landsby", suburb: "Bydel", hamlet: "Bebyggelse", municipality: "Hele kommunen" };
+const placeKinds = { city: "By", town: "By", village: "Landsby", suburb: "Bydel", hamlet: "Bebyggelse", island: "Ø", municipality: "Hele kommunen" };
 export const describePlace = ({ kind, municipality }: Place) => (municipality ? `${placeKinds[kind]} i ${municipality}` : placeKinds[kind]);
 export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
 
-/** Søger på fortidsminder, mens man skriver, og foreslår byer og kommuner, som kortet kan flyttes til. */
+/** Søger på fortidsminder, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
 export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
@@ -38,7 +38,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
         onInputChange={(_, next, reason) => { if (reason === "input") setText(next); }}
         onChange={(_, chosen) => { if (typeof chosen !== "string") { setText(""); onPlace(chosen); } }}
         getOptionLabel={(p) => (typeof p === "string" ? p : p.name)} getOptionKey={(p) => (typeof p === "string" ? p : placeKey(p))}
-        slotProps={{ listbox: { "aria-label": "Byer og kommuner" }, popper: { placement: "bottom-start" }, paper: { elevation: 6, sx: { mt: 0.75, border: "2px solid", borderColor: "text.primary" } } }}
+        slotProps={{ listbox: { "aria-label": "Byer, øer og kommuner" }, popper: { placement: "bottom-start" }, paper: { elevation: 6, sx: { mt: 0.75, border: "2px solid", borderColor: "text.primary" } } }}
         renderOption={({ key, ...props }, p) => (
           <Box component="li" key={key} {...props} sx={{ gap: 1.25, minHeight: 52 }}>
             <MapPinAreaIcon size={22} aria-hidden style={{ flexShrink: 0 }} />

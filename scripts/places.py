@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Henter byer og kommuner fra OpenStreetMap og skriver internal/place/places.csv.
+"""Henter byer, øer og kommuner fra OpenStreetMap og skriver internal/place/places.csv.
 
 Listen ændrer sig sjældent og hentes derfor kun, når den skal opdateres.
 """
@@ -9,9 +9,16 @@ import pathlib
 import urllib.parse
 import urllib.request
 
-# Alle steder står efter den kommune, de ligger i.
+# Øerne kommer først og uden kommune, for Overpass kan ikke pålideligt slå op, hvilken
+# de ligger i. Holme er udeladt, fordi mange er sandbanker, bortset fra Christiansø.
+# Alle andre steder står efter den kommune, de ligger i.
 QUERY = """[out:json][timeout:170];
 area["ISO3166-1"="DK"][admin_level=2]->.dk;
+(
+  nwr(area.dk)[place=island][name];
+  nwr(area.dk)[place=islet][name="Christiansø"];
+);
+out tags bb;
 rel(area.dk)[boundary=administrative][admin_level=7]->.all;
 foreach.all->.m(
   .m out tags bb;
@@ -25,11 +32,15 @@ request = urllib.request.Request(url, headers={"User-Agent": "findfortiden-impor
 with urllib.request.urlopen(request, timeout=180) as response:
     elements = json.load(response)["elements"]
 
-rows, municipalities, municipality = [], 0, ""
+rows, islands, municipalities, municipality = [], 0, 0, ""
 for e in elements:
     tags = e["tags"]
     name = " ".join(tags["name"].split())
-    if e["type"] == "relation":
+    if tags.get("place") in ("island", "islet"):
+        b = e.get("bounds") or {"minlon": e["lon"], "minlat": e["lat"], "maxlon": e["lon"], "maxlat": e["lat"]}
+        islands += 1
+        rows.append((name, "island", "", b["minlon"], b["minlat"], b["maxlon"], b["maxlat"]))
+    elif e["type"] == "relation":
         b = e["bounds"]
         municipality = name
         municipalities += 1
@@ -38,8 +49,8 @@ for e in elements:
         rows.append((name, tags["place"], municipality, e["lon"], e["lat"], e["lon"], e["lat"]))
 
 # Overpass svarer 200, også når en søgning er afbrudt.
-if municipalities != 98 or len(rows) < 8000:
-    raise SystemExit(f"Ufuldstændigt svar: {municipalities} kommuner og {len(rows)} steder i alt")
+if municipalities != 98 or islands < 80 or len(rows) < 8000:
+    raise SystemExit(f"Ufuldstændigt svar: {municipalities} kommuner, {islands} øer og {len(rows)} steder i alt")
 
 target = pathlib.Path(__file__).parent.parent / "internal/place/places.csv"
 with target.open("w", newline="", encoding="utf-8") as f:

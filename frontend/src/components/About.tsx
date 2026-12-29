@@ -42,9 +42,9 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Oplysningerne kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og fra GeoFA, hvor kommuner og Naturstyrelsen registrerer friluftsfaciliteter. Data fra GeoFA: <Link href="https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/">@geodanmark</Link> (CC BY 4.0). Er kilderne uenige om et toilet, viser guiden den dårligste vurdering. Kørestolsadgang er kun vurderet for ganske få fortidsminder.
         </Typography>
-        <Typography variant="h2">Byer og kommuner</Typography>
+        <Typography variant="h2">Byer, øer og kommuner</Typography>
         <Typography>
-          Når du søger, foreslår guiden også byer og kommuner. Listen kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og ligger på guidens egen server, så dine søgninger ikke sendes videre til andre.
+          Når du søger, foreslår guiden også byer, øer og kommuner. Listen kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og ligger på guidens egen server, så dine søgninger ikke sendes videre til andre.
         </Typography>
         <Typography variant="h2">Kort og kildekode</Typography>
         <Typography>
