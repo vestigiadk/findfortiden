@@ -2,7 +2,7 @@ import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@m
 import { ArrowLeftIcon, ArrowSquareOutIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
-import { distance } from "../geo";
+import { at, distance } from "../geo";
 import { explain, KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 import { Notice, RowList } from "./ResultList";
@@ -25,7 +25,8 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
     if (!m || !points) return [];
     return points.features
       .filter((f) => f.id !== m.id)
-      .map((f) => ({ ...f.properties, distance: distance(m, { lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! }) }))
+      .map((f) => ({ ...f.properties, ...at(f) }))
+      .map((other) => ({ ...other, distance: distance(m, other) }))
       .sort((a, b) => a.distance - b.distance).slice(0, 5);
   }, [m, points]);
 

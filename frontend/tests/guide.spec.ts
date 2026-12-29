@@ -143,3 +143,20 @@ test("Oldtid omfatter også de enkelte perioder før 1050", async ({ page }) => 
   await expect(page).toHaveURL(/periode=Historisk\+tid/);
   await expect(page.getByText("1 på kortet")).toBeVisible();
 });
+
+test("emnet under musen i listen vises på kortet", async ({ page }) => {
+  test.skip(isMobile(), "Der er ingen mus på mobil.");
+  await start(page, "/?type=Runesten");
+  const row = page.getByRole("link", { name: /Store Jellingsten/ });
+  const marker = page.getByTestId("hovered");
+  await row.hover();
+  await expect(marker).toBeVisible();
+  await page.mouse.move(900, 400);
+  await expect(marker).toBeHidden();
+  await page.getByRole("combobox", { name: "Type" }).focus();
+  while (!(await row.evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
+  await expect(marker).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Store Jellingsten" })).toBeVisible();
+  await expect(marker).toBeHidden();
+});

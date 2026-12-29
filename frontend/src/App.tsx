@@ -11,7 +11,7 @@ import { LoadingRows, Notice, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
 import { FilterBar, PeriodTag, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
-import { denmark, distance, formatCount, type Position, writeView } from "./geo";
+import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
@@ -131,7 +131,8 @@ export function App() {
   const nearest = useMemo(() => {
     if (!position || !points.data) return undefined;
     return points.data.features
-      .map((f) => ({ ...f.properties, distance: distance(position, { lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! }) }))
+      .map((f) => ({ ...f.properties, ...at(f) }))
+      .map((m) => ({ ...m, distance: distance(position, m) }))
       .sort((a, b) => a.distance - b.distance).slice(0, 50);
   }, [position, points.data]);
 
