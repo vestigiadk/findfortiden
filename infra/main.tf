@@ -7,6 +7,11 @@ resource "scaleway_registry_namespace" "main" {
 resource "scaleway_container_namespace" "main" {
   name        = "fortidsminder"
   description = "Fortidsminder"
+
+  # Containernes adresser afhænger af namespacet, se kommentaren ved app.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # CI udruller nye versioner, så OpenTofu ignorerer ændringer af image. latest
@@ -59,6 +64,8 @@ resource "scaleway_container" "app" {
 
   lifecycle {
     ignore_changes = [image]
+    # Genskabes containeren, får den ny adresse, og CNAME i vestigiadk/infra skal rettes.
+    prevent_destroy = true
   }
 }
 
