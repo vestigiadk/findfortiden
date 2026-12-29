@@ -39,6 +39,8 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 
 `GET /healthz` svarer uden at kontakte databasen.
 
+Alle svar har `X-Robots-Tag: noindex`, så søgemaskiner ikke viser prototypen. Fjern headeren i `internal/web/web.go`, når guiden skal kunne findes.
+
 ## Datakilder
 
 Opgjort 29. december 2026.

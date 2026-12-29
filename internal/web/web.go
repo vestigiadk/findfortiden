@@ -85,6 +85,8 @@ func secure(h http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		// OpenStreetMaps tile-servere kræver, at Referer sendes med.
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		// Prototypen skal ikke i søgemaskiner. Bloker ikke også i robots.txt: så ser de ikke denne header.
+		w.Header().Set("X-Robots-Tag", "noindex")
 		h.ServeHTTP(w, r)
 	})
 }

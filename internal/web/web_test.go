@@ -62,6 +62,8 @@ func TestStatus(t *testing.T) {
 	} {
 		if w := get(t, &fake{}, path); w.Code != want {
 			t.Errorf("%s: fik %d, ventede %d", path, w.Code, want)
+		} else if got := w.Header().Get("X-Robots-Tag"); got != "noindex" {
+			t.Errorf("%s: X-Robots-Tag er %q", path, got)
 		}
 	}
 }
