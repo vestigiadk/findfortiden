@@ -45,12 +45,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      IMAGE: rg.fr-par.scw.cloud/vestigia-fortidsminder/app:${{ github.sha }}
+      REPOSITORY: rg.fr-par.scw.cloud/vestigia-fortidsminder/app
     steps:
       - uses: actions/checkout@v7
-      - run: docker build --platform linux/amd64 -t "$IMAGE" .
+      - run: docker build --platform linux/amd64 -t "$REPOSITORY:$GITHUB_SHA" -t "$REPOSITORY:latest" .
       - name: Log ind på registryet
         env:
           SECRET_KEY: ${{ secrets.SCW_REGISTRY_SECRET_KEY }}
         run: printf '%s' "$SECRET_KEY" | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
-      - run: docker push "$IMAGE"
+      - run: docker push "$REPOSITORY:$GITHUB_SHA" && docker push "$REPOSITORY:latest"
+  deploy:
+    needs: push
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    # Én udrulning ad gangen, og den må ikke afbrydes halvvejs.
+    concurrency:
+      group: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/deploy.sh "$GITHUB_SHA"
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_DEPLOY_SECRET_KEY }}
