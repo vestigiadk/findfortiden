@@ -11,13 +11,13 @@ import { Sender } from "./Vestigia";
 const columns = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "220px minmax(0, 640px)" }, columnGap: 5 } as const;
 
 /** En side for sig selv, der fylder hele vinduet. Guiden bliver liggende bagved. */
-export function Page({ title, back = "Tilbage til kortet", onBack, children }: { title: string; back?: string; onBack: () => void; children: ReactNode }) {
+export function Page({ title, tab = title, back = "Tilbage til kortet", onBack, children }: { title: string; tab?: string; back?: string; onBack: () => void; children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const before = document.title;
-    document.title = `${title} – ${siteName}`;
+    document.title = `${tab} – ${siteName}`;
     return () => { document.title = before; };
-  }, [title]);
+  }, [tab]);
   // Så skærmlæsere begynder på siden, og piletasterne ruller den.
   useEffect(() => main.current?.focus(), []);
   return (

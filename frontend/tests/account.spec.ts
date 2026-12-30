@@ -197,7 +197,7 @@ test("en side dækker guiden, og man vender tilbage til det samme sted", async (
   await expect(page).toHaveURL(/#13\.0\/56\.2000/);
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Om guiden" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Find Fortiden" })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page.getByRole("region", { name: "Kort" })).toHaveCount(0);
   await accessible(page);
@@ -224,7 +224,7 @@ test("en side, der åbnes direkte, henter ikke kortet, før man går til det", a
   let fetched = 0;
   page.on("request", (r) => { if (/MapView/.test(r.url())) fetched++; });
   await start(page, "/om#13.0/56.2000/10.5000");
-  await expect(page.getByRole("heading", { level: 1, name: "Om guiden" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Find Fortiden" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(fetched).toBe(0);
   await page.getByRole("button", { name: "Tilbage til kortet" }).click();

@@ -118,7 +118,7 @@ test("forside og om-side er tilgængelige", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Runesten/ })).toBeVisible();
   await accessible(page);
   await page.getByRole("link", { name: /^Om/ }).click();
-  await expect(page.getByRole("heading", { name: "Om guiden" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find Fortiden" })).toBeVisible();
   await accessible(page);
 });
 
