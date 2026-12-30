@@ -2,6 +2,7 @@ import { Button, Menu, MenuItem, Typography } from "@mui/material";
 import { CheckIcon, StackIcon } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { type LayerId, layers } from "../layers";
+import { mapButton } from "./MapLinks";
 
 /** Vælger, hvilket kort fortidsminderne vises på. */
 export function LayerPicker({ chosen, compact, onChange }: { chosen: LayerId | undefined; compact: boolean; onChange: (id: LayerId | undefined) => void }) {
@@ -12,7 +13,7 @@ export function LayerPicker({ chosen, compact, onChange }: { chosen: LayerId | u
     <>
       <Button ref={button} aria-haspopup="menu" aria-expanded={open} aria-label={`Vælg kort. Nu vises ${name}`} onClick={() => setOpen(true)}
         startIcon={compact ? undefined : <StackIcon size={20} aria-hidden />}
-        sx={{ height: 44, minWidth: 44, px: compact ? 0 : 1.5, whiteSpace: "nowrap", color: "text.primary", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary", "&:hover": { bgcolor: "#e6ebe4" } }}>
+        sx={{ ...mapButton, px: compact ? 0 : 1.5 }}>
         {compact ? <StackIcon size={24} weight={chosen ? "fill" : "regular"} aria-hidden /> : name}
       </Button>
       <Menu open={open} anchorEl={button.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
