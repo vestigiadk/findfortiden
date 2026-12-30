@@ -145,6 +145,30 @@ test("brugeren kan bede os glemme sig", async ({ page }) => {
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toMatch(/gorm|2026/);
 });
 
+test("siden siger ikke, at man er logget ud, før den ved det", async ({ page }) => {
+  await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  await expect(page.getByText("Du har gemt 1 og besøgt 0")).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/meta", async (r) => { await held; await r.fallback(); });
+  await page.reload();
+  await expect(page.getByRole("status", { name: "Henter fortidsminder" })).toBeVisible();
+  await expect(page.getByText("Du er blevet logget ud")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Mailadresse" })).toHaveCount(0);
+  release();
+  await expect(page.getByText("Du er logget ind som gorm@example.com")).toBeVisible();
+});
+
+test("uden forbindelse kan man prøve igen på siden med sine data", async ({ page }) => {
+  const server = await start(page, "/om", { saved: {}, visited: {} }, true);
+  server.offline = true;
+  await page.goto("/konto/data");
+  await expect(page.getByText("Dine data kunne ikke hentes")).toBeVisible({ timeout: 20_000 });
+  server.offline = false;
+  await page.getByRole("button", { name: "Prøv igen" }).click();
+  await expect(page.getByRole("link", { name: "Hent som PDF" })).toBeVisible();
+});
+
 test("er brugeren glemt fra en anden enhed, ryddes listen også her", async ({ page }) => {
   const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
   await expect(page.getByText("Du har gemt 1 og besøgt 0")).toBeVisible();

@@ -79,10 +79,12 @@ const sync = () => inTurn(async () => {
 
 export const accountQuery = queryOptions({ queryKey: ["account"], queryFn: sync, staleTime: 60_000 });
 
-/** Kontoen, null uden login og undefined, indtil det er afklaret, eller hvis konti er slået fra. */
+/** Kontoen, null uden login og undefined, indtil det er afklaret, eller hvis konti er slået fra. enabled er undefined, indtil vi ved det. */
 export function useAccount() {
-  const enabled = !!useMeta().data?.accounts;
-  return { enabled, ...useQuery({ ...accountQuery, enabled }) };
+  const meta = useMeta();
+  const enabled = meta.data?.accounts;
+  const account = useQuery({ ...accountQuery, enabled: !!enabled });
+  return { enabled, data: account.data, error: meta.error ?? account.error, refetch: () => { if (meta.data) account.refetch(); else meta.refetch(); } };
 }
 
 export const requestCode = async (email: string) => { check(await api.POST("/account/login", { body: { email } })); };

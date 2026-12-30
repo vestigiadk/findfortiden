@@ -44,7 +44,7 @@ export function Account({ onBack }: { onBack: () => void }) {
   const { enabled, data, error, refetch } = useAccount();
   const [forgotten, setForgotten] = useState(false);
   if (error && !data) return <Page title="Din konto" onBack={onBack}><Box sx={{ mx: -2.5 }}><Notice action="Prøv igen" onAction={() => refetch()}>Kontoen kunne ikke hentes. Tjek din forbindelse.</Notice></Box></Page>;
-  if (enabled && data === undefined) return <LoadingRows />;
+  if (enabled !== false && data === undefined) return <LoadingRows />;
   return <Page title="Din konto" onBack={onBack}>{data ? <SignedIn account={data} onForgotten={() => setForgotten(true)} />
     : forgotten ? <Alert severity="success">Vi har glemt dig. Din konto og alle dine steder er slettet.</Alert>
       : <SignIn />}</Page>;
