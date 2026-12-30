@@ -13,7 +13,7 @@ export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
 export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[] };
 
-const api = createClient<paths>({ baseUrl: "/api/v1" });
+export const api = createClient<paths>({ baseUrl: "/api/v1" });
 
 export class ApiError extends Error {
   constructor(readonly status: number, detail?: string) { super(detail ?? "Der opstod en fejl. Prøv igen om lidt."); }

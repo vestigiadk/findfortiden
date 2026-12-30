@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/access"
+	"github.com/vestigiadk/findfortiden/internal/account"
 	"github.com/vestigiadk/findfortiden/internal/attraction"
 	"github.com/vestigiadk/findfortiden/internal/lex"
 	"github.com/vestigiadk/findfortiden/internal/museum"
@@ -74,7 +75,12 @@ func run(ctx context.Context, args []string) error {
 		} else {
 			slog.Warn("DATAFORDELER_API_KEY mangler, så guiden viser kun OpenStreetMap")
 		}
-		handler, err := web.New(db, web.Frontend(), maps)
+		accounts, stop, err := openAccounts(ctx)
+		if err != nil {
+			return err
+		}
+		defer stop()
+		handler, err := web.New(db, web.Frontend(), maps, accounts)
 		if err != nil {
 			return err
 		}
@@ -93,6 +99,30 @@ func run(ctx context.Context, args []string) error {
 		_, err := importAll(ctx, db, nil, *source, *minCount)
 		return err
 	}
+}
+
+// openAccounts slår konti til, hvis ACCOUNTS_DATABASE_URL er sat. Brugerne ligger i deres
+// egen database, så importen ikke har adgang til dem.
+func openAccounts(ctx context.Context) (web.Accounts, func(), error) {
+	dsn := os.Getenv("ACCOUNTS_DATABASE_URL")
+	if dsn == "" {
+		return nil, func() {}, nil
+	}
+	var mailer account.Mailer
+	if os.Getenv("ACCOUNTS_MAIL") == "log" {
+		mailer = account.Log{}
+	} else {
+		m := account.Scaleway{URL: account.ScalewayURL, SecretKey: os.Getenv("MAIL_SECRET_KEY"), ProjectID: os.Getenv("MAIL_PROJECT_ID"), From: os.Getenv("MAIL_FROM")}
+		if m.SecretKey == "" || m.ProjectID == "" || m.From == "" {
+			return nil, nil, errors.New("konti kræver MAIL_SECRET_KEY, MAIL_PROJECT_ID og MAIL_FROM, eller ACCOUNTS_MAIL=log til udvikling")
+		}
+		mailer = m
+	}
+	pool, err := store.Connect(ctx, dsn)
+	if err != nil {
+		return nil, nil, fmt.Errorf("ugyldig ACCOUNTS_DATABASE_URL: %w", err)
+	}
+	return account.New(pool, mailer), pool.Close, nil
 }
 
 // fetch skriver datasættet til stdout og bruger ikke databasen, så data kan

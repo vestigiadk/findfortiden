@@ -1,0 +1,142 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { mockAccounts, mockApi } from "./api";
+
+const time = "2026-12-01T10:00:00Z";
+const button = (page: Page, name: string) => page.getByRole("article").getByRole("button", { name, exact: true });
+
+async function start(page: Page, path: string, ...account: Parameters<typeof mockAccounts> extends [Page, ...infer R] ? R : never) {
+  await mockApi(page);
+  const server = await mockAccounts(page, ...account);
+  await page.goto(path);
+  return server;
+}
+
+async function accessible(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== "running"));
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
+
+async function signIn(page: Page) {
+  await page.getByRole("textbox", { name: "Mailadresse" }).fill("gorm@example.com");
+  await page.getByRole("button", { name: "Send kode" }).click();
+  await page.getByRole("textbox", { name: "Kode" }).fill("123 456");
+  await page.getByRole("button", { name: "Log ind", exact: true }).click();
+  await expect(page.getByText("Du er logget ind som gorm@example.com")).toBeVisible();
+}
+
+test("steder fra browseren og kontoen bliver til én liste ved første login", async ({ page }) => {
+  const server = await start(page, "/fortidsminde/3", { saved: { 1: time }, visited: {} });
+  await button(page, "Gem").click();
+  await expect(page.getByText("Log ind for at få listen med")).toBeVisible();
+  await page.goto("/konto");
+  await accessible(page);
+  await signIn(page);
+  await expect(page.getByText("Du har gemt 2 og besøgt 0")).toBeVisible();
+  expect(Object.keys(server.marks.saved)).toEqual(["1", "3"]);
+  await accessible(page);
+});
+
+test("en forkert kode og en forkert adresse forklares", async ({ page }) => {
+  await start(page, "/konto");
+  await page.getByRole("textbox", { name: "Mailadresse" }).fill("gorm");
+  await page.getByRole("button", { name: "Send kode" }).click();
+  await expect(page.getByRole("alert")).toContainText("hel mailadresse");
+  await page.getByRole("textbox", { name: "Mailadresse" }).fill("gorm@example.com");
+  await page.getByRole("button", { name: "Send kode" }).click();
+  await expect(page.getByRole("textbox", { name: "Kode" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Kode" }).fill("000000");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("forkert eller udløbet");
+  await accessible(page);
+  // På en telefon kan siden blive hentet igen, mens man læser sin mail.
+  await page.reload();
+  await expect(page.getByText("sendt en kode på seks cifre til gorm@example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Få en ny kode" }).click();
+  await expect(page.getByRole("textbox", { name: "Mailadresse" })).toBeVisible();
+});
+
+test("ændringer uden net sendes, når der er forbindelse igen", async ({ page, context }) => {
+  const server = await start(page, "/fortidsminde/3", { saved: { 3: time, 5: time }, visited: {} }, true);
+  await expect(button(page, "Gemt")).toBeVisible();
+  server.offline = true;
+  await button(page, "Gemt").click();
+  await button(page, "Besøgt").click();
+  await expect(button(page, "Gem")).toBeVisible();
+  expect(server.marks).toEqual({ saved: { 3: time, 5: time }, visited: {} });
+  server.offline = false;
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect.poll(() => [Object.keys(server.marks.saved), Object.keys(server.marks.visited)]).toEqual([["5"], ["3"]]);
+  await page.reload();
+  await expect(button(page, "Besøgt")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Gem")).toBeVisible();
+});
+
+test("ændringer uden net overlever, at siden lukkes", async ({ page }) => {
+  const server = await start(page, "/fortidsminde/3", { saved: { 3: time }, visited: {} }, true);
+  await expect(button(page, "Gemt")).toBeVisible();
+  server.offline = true;
+  await button(page, "Gemt").click();
+  await expect(button(page, "Gem")).toBeVisible();
+  await page.goto("about:blank");
+  server.offline = false;
+  await page.goto("/fortidsminde/3");
+  await expect.poll(() => server.marks.saved).toEqual({});
+  await expect(button(page, "Gem")).toBeVisible();
+});
+
+test("listen fjernes fra browseren, når man logger ud", async ({ page }) => {
+  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  await expect(page.getByText("Du har gemt 1 og besøgt 0")).toBeVisible();
+  await page.getByRole("button", { name: "Log ud" }).click();
+  await expect(page.getByRole("textbox", { name: "Mailadresse" })).toBeVisible();
+  expect(server.marks.saved).toEqual({ 3: time });
+  expect(await page.evaluate(() => localStorage.getItem("mine-fortidsminder"))).not.toMatch(/gorm|2026/);
+});
+
+test("udløber login, bliver ændringerne sendt efter næste login", async ({ page }) => {
+  const server = await start(page, "/fortidsminde/3", { saved: { 3: time }, visited: {} }, true);
+  await expect(button(page, "Gemt")).toBeVisible();
+  server.signedIn = false;
+  await button(page, "Gemt").click();
+  await page.goto("/konto");
+  await expect(page.getByText("Du er blevet logget ud")).toBeVisible();
+  await signIn(page);
+  await expect(page.getByText("Du har gemt 0 og besøgt 0")).toBeVisible();
+  expect(server.marks.saved).toEqual({});
+});
+
+test("en anden konto i samme browser får ikke den førstes steder", async ({ page }) => {
+  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  await expect(page.getByText("Du har gemt 1 og besøgt 0")).toBeVisible();
+  Object.assign(server, { email: "thyra@example.com", marks: { saved: {}, visited: { 1: time } } });
+  await page.reload();
+  await expect(page.getByText("Du har gemt 0 og besøgt 1")).toBeVisible();
+  expect(server.marks.saved).toEqual({});
+});
+
+test("kontoen kan hentes og slettes", async ({ page }) => {
+  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Hent dine data" }).click();
+  expect((await file).suggestedFilename()).toBe("find-fortiden.json");
+  await page.getByRole("button", { name: "Slet konto" }).click();
+  await page.getByRole("button", { name: "Behold kontoen" }).click();
+  await page.getByRole("button", { name: "Slet konto" }).click();
+  await page.getByRole("button", { name: "Slet kontoen og listen" }).click();
+  await expect(page.getByRole("textbox", { name: "Mailadresse" })).toBeVisible();
+  expect(server.marks.saved).toEqual({});
+});
+
+test("privatlivssiden er tilgængelig, og uden konti er der ingen link til login", async ({ page }) => {
+  await start(page, "/privatliv");
+  await expect(page.getByRole("heading", { level: 1, name: "Privatliv" })).toBeVisible();
+  await accessible(page);
+  await page.unrouteAll();
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Om/ })).toBeAttached();
+  await expect(page.getByRole("link", { name: /Log ind|konto/i })).toHaveCount(0);
+});

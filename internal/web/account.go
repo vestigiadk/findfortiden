@@ -1,0 +1,219 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/vestigiadk/findfortiden/internal/account"
+)
+
+// Accounts er brugernes konti. Den er nil, når konti ikke er slået til.
+type Accounts interface {
+	StartLogin(ctx context.Context, email string) (token string, err error)
+	FinishLogin(ctx context.Context, token, code string) (session string, err error)
+	Get(ctx context.Context, session string) (account.Account, error)
+	Add(ctx context.Context, session string, marks account.Marks) error
+	Remove(ctx context.Context, session, kind string, monument int) error
+	Logout(ctx context.Context, session string) error
+	Delete(ctx context.Context, session string) error
+}
+
+// __Host- gør, at browseren kun tager imod cookien over HTTPS (eller lokalt) og kun sender den til netop denne adresse.
+const (
+	loginCookie   = "__Host-login"
+	sessionCookie = "__Host-session"
+
+	maxLoginBody = 1 << 10
+	maxMarksBody = 6 << 20
+)
+
+type apiMarks struct {
+	Saved   map[int]time.Time `json:"saved"`
+	Visited map[int]time.Time `json:"visited"`
+}
+
+type apiAccount struct {
+	Email     string    `json:"email"`
+	CreatedAt time.Time `json:"createdAt"`
+	Marks     apiMarks  `json:"marks"`
+}
+
+type apiSession struct {
+	Account *apiAccount `json:"account"`
+}
+
+func (s *server) registerAccounts(mux *http.ServeMux) {
+	// Afviser ændringer, som en anden hjemmeside beder browseren om.
+	protect := http.NewCrossOriginProtection()
+	protect.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		problem(w, http.StatusForbidden, "Kaldet kom fra en anden side.")
+	}))
+	handle := func(pattern string, h http.HandlerFunc) {
+		mux.Handle(pattern, protect.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			h(w, r)
+		})))
+	}
+	handle("GET /api/v1/account", s.accountGet)
+	handle("DELETE /api/v1/account", s.accountDelete)
+	handle("POST /api/v1/account/login", s.accountLogin)
+	handle("POST /api/v1/account/session", s.accountSession)
+	handle("DELETE /api/v1/account/session", s.accountLogout)
+	handle("POST /api/v1/account/marks", s.accountAdd)
+	handle("DELETE /api/v1/account/marks/{kind}/{id}", s.accountRemove)
+	for path, title := range map[string]string{"/konto": "Din konto", "/privatliv": "Privatliv"} {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
+			s.page(w, http.StatusOK, title+" – "+siteTitle, siteDescription)
+		})
+	}
+}
+
+func setCookie(w http.ResponseWriter, name, value string, life time.Duration) {
+	c := &http.Cookie{Name: name, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(life.Seconds())}
+	if value == "" {
+		c.MaxAge = -1
+	}
+	http.SetCookie(w, c)
+}
+
+func cookie(r *http.Request, name string) string {
+	if c, err := r.Cookie(name); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
+func readBody(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(v); err != nil {
+		problem(w, http.StatusBadRequest, "Oplysningerne kunne ikke læses.")
+		return false
+	}
+	return true
+}
+
+func accountFail(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, account.ErrEmail):
+		problem(w, http.StatusBadRequest, "Skriv en hel mailadresse, for eksempel navn@eksempel.dk.")
+	case errors.Is(err, account.ErrCode):
+		problem(w, http.StatusBadRequest, "Koden er forkert eller udløbet. Tjek den nyeste mail, eller få en ny kode.")
+	case errors.Is(err, account.ErrTooMany):
+		problem(w, http.StatusTooManyRequests, "Der er sendt for mange koder. Vent et kvarter, og prøv igen.")
+	case errors.Is(err, account.ErrSession):
+		problem(w, http.StatusUnauthorized, "Du er ikke logget ind længere.")
+	case errors.Is(err, account.ErrFull):
+		problem(w, http.StatusConflict, "Der er ikke plads til flere steder på kontoen.")
+	default:
+		apiFail(w, http.StatusInternalServerError, err)
+	}
+}
+
+func (s *server) accountLogin(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Email string `json:"email"`
+	}
+	if !readBody(w, r, maxLoginBody, &in) {
+		return
+	}
+	token, err := s.accounts.StartLogin(r.Context(), in.Email)
+	if err != nil {
+		accountFail(w, err)
+		return
+	}
+	setCookie(w, loginCookie, token, account.CodeLifetime)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) accountSession(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code string `json:"code"`
+	}
+	if !readBody(w, r, maxLoginBody, &in) {
+		return
+	}
+	session, err := s.accounts.FinishLogin(r.Context(), cookie(r, loginCookie), in.Code)
+	if err != nil {
+		accountFail(w, err)
+		return
+	}
+	setCookie(w, loginCookie, "", 0)
+	setCookie(w, sessionCookie, session, account.SessionLifetime)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// accountGet svarer også uden login, så siden kan spørge uden at få en fejl.
+func (s *server) accountGet(w http.ResponseWriter, r *http.Request) {
+	session := cookie(r, sessionCookie)
+	res := apiSession{}
+	if session != "" {
+		a, err := s.accounts.Get(r.Context(), session)
+		switch {
+		case errors.Is(err, account.ErrSession):
+			setCookie(w, sessionCookie, "", 0)
+		case err != nil:
+			accountFail(w, err)
+			return
+		default:
+			setCookie(w, sessionCookie, session, account.SessionLifetime)
+			res.Account = &apiAccount{a.Email, a.CreatedAt.UTC(), apiMarks{a.Marks["saved"], a.Marks["visited"]}}
+		}
+	}
+	apiWrite(w, res)
+}
+
+func (s *server) accountDelete(w http.ResponseWriter, r *http.Request) {
+	if err := s.accounts.Delete(r.Context(), cookie(r, sessionCookie)); err != nil {
+		accountFail(w, err)
+		return
+	}
+	setCookie(w, sessionCookie, "", 0)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) accountLogout(w http.ResponseWriter, r *http.Request) {
+	if err := s.accounts.Logout(r.Context(), cookie(r, sessionCookie)); err != nil {
+		accountFail(w, err)
+		return
+	}
+	setCookie(w, sessionCookie, "", 0)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) accountAdd(w http.ResponseWriter, r *http.Request) {
+	var in apiMarks
+	if !readBody(w, r, maxMarksBody, &in) {
+		return
+	}
+	for _, marks := range []map[int]time.Time{in.Saved, in.Visited} {
+		for id := range marks {
+			if id < 1 || id > math.MaxInt32 {
+				problem(w, http.StatusBadRequest, "Oplysningerne kunne ikke læses.")
+				return
+			}
+		}
+	}
+	if err := s.accounts.Add(r.Context(), cookie(r, sessionCookie), account.Marks{"saved": in.Saved, "visited": in.Visited}); err != nil {
+		accountFail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) accountRemove(w http.ResponseWriter, r *http.Request) {
+	kind := r.PathValue("kind")
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id < 1 || (kind != "saved" && kind != "visited") {
+		problem(w, http.StatusNotFound, "Det, du leder efter, findes ikke.")
+		return
+	}
+	if err := s.accounts.Remove(r.Context(), cookie(r, sessionCookie), kind, int(id)); err != nil {
+		accountFail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

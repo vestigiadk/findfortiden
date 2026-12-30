@@ -1,0 +1,312 @@
+// Package account gemmer brugere og de fortidsminder, de har gemt eller besøgt.
+// Man logger ind med en engangskode, der sendes på mail.
+package account
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"math/big"
+	"net/mail"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+//go:embed schema.sql
+var schema string
+
+const (
+	CodeLifetime    = 10 * time.Minute
+	SessionLifetime = 180 * 24 * time.Hour
+
+	maxAttempts = 5
+	// Grænserne beskytter både modtageren mod uønskede mails og os mod regningen.
+	maxPerQuarter = 3   // koder til samme adresse på et kvarter
+	maxPerDay     = 10  // koder til samme adresse på et døgn
+	maxTotal      = 200 // koder i alt på et døgn
+	maxMarks      = 80000
+)
+
+var (
+	ErrEmail   = errors.New("ugyldig mailadresse")
+	ErrTooMany = errors.New("for mange koder")
+	ErrCode    = errors.New("forkert eller udløbet kode")
+	ErrSession = errors.New("ikke logget ind")
+	ErrFull    = errors.New("for mange mærker")
+)
+
+// Marks er tidspunktet for hvert mærke, først efter slags (saved, visited) og så efter fortidsmindets id.
+type Marks map[string]map[int]time.Time
+
+type Account struct {
+	Email     string
+	CreatedAt time.Time
+	Marks     Marks
+}
+
+// Mailer sender en kode til en adresse.
+type Mailer interface {
+	SendCode(ctx context.Context, to, code string) error
+}
+
+type Service struct {
+	pool     *pgxpool.Pool
+	mailer   Mailer
+	mu       sync.Mutex
+	migrated bool
+}
+
+func New(pool *pgxpool.Pool, mailer Mailer) *Service { return &Service{pool: pool, mailer: mailer} }
+
+// ready opretter tabellerne ved første brug. Så kan guiden starte, selv om databasen er væk.
+func (s *Service) ready(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.migrated {
+		return nil
+	}
+	if _, err := s.pool.Exec(ctx, schema); err != nil {
+		return err
+	}
+	s.migrated = true
+	return nil
+}
+
+func normalizeEmail(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	a, err := mail.ParseAddress(raw)
+	// Adressen skal stå alene. Et navn eller to adresser er en fejl.
+	if err != nil || a.Address != raw || len(raw) > 254 || strings.ContainsAny(raw, " \t\r\n\"") {
+		return "", ErrEmail
+	}
+	if _, domain, _ := strings.Cut(raw, "@"); !strings.Contains(strings.Trim(domain, "."), ".") {
+		return "", ErrEmail
+	}
+	return strings.ToLower(raw), nil
+}
+
+func newToken() string {
+	b := make([]byte, 32)
+	rand.Read(b) // Fejler aldrig.
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func hashToken(token string) []byte {
+	h := sha256.Sum256([]byte(token))
+	return h[:]
+}
+
+// hashCode bruger det hemmelige token som nøgle. De seks cifre kan derfor ikke gættes ud fra databasen.
+func hashCode(token, code string) []byte {
+	h := hmac.New(sha256.New, []byte(token))
+	h.Write([]byte(code))
+	return h.Sum(nil)
+}
+
+// StartLogin sender en kode og returnerer det token, som browseren skal vise sammen med koden.
+// Svaret er det samme, uanset om adressen har en konto.
+func (s *Service) StartLogin(ctx context.Context, email string) (token string, err error) {
+	if email, err = normalizeEmail(email); err != nil {
+		return "", err
+	}
+	if err := s.ready(ctx); err != nil {
+		return "", err
+	}
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "", err
+	}
+	code := fmt.Sprintf("%06d", n)
+	token = newToken()
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Optællingen og den nye række skal hænge sammen, også ved samtidige kald.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727002)`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM login WHERE created_at < now() - interval '1 day'`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM session WHERE used_at < now() - $1::interval`, SessionLifetime); err != nil {
+			return err
+		}
+		var quarter, day, total int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE email = $1 AND created_at > now() - interval '15 minutes'),
+			count(*) FILTER (WHERE email = $1), count(*) FROM login`, email).Scan(&quarter, &day, &total); err != nil {
+			return err
+		}
+		if quarter >= maxPerQuarter || day >= maxPerDay || total >= maxTotal {
+			return ErrTooMany
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO login (token_hash, code_hash, email) VALUES ($1, $2, $3)`, hashToken(token), hashCode(token, code), email)
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	if err := s.mailer.SendCode(ctx, email, code); err != nil {
+		return "", fmt.Errorf("mail: %w", err)
+	}
+	return token, nil
+}
+
+// FinishLogin bytter tokenet og den rigtige kode til en session. Kontoen oprettes ved første login.
+func (s *Service) FinishLogin(ctx context.Context, token, code string) (session string, err error) {
+	if err := s.ready(ctx); err != nil {
+		return "", err
+	}
+	var email string
+	var want []byte
+	// Forsøget tælles, før koden sammenlignes, så samtidige gæt ikke kan snyde grænsen.
+	err = s.pool.QueryRow(ctx, `UPDATE login SET attempts = attempts + 1
+		WHERE token_hash = $1 AND attempts < $2 AND created_at > now() - $3::interval RETURNING email, code_hash`,
+		hashToken(token), maxAttempts, CodeLifetime).Scan(&email, &want)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrCode
+	}
+	if err != nil {
+		return "", err
+	}
+	if subtle.ConstantTimeCompare(want, hashCode(token, strings.Join(strings.Fields(code), ""))) != 1 {
+		return "", ErrCode
+	}
+	session = newToken()
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Koden virker kun én gang. Rækken bliver liggende, så den stadig tæller med i grænserne.
+		tag, err := tx.Exec(ctx, `UPDATE login SET attempts = $2, code_hash = '' WHERE token_hash = $1 AND code_hash = $3`, hashToken(token), maxAttempts, want)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrCode
+		}
+		_, err = tx.Exec(ctx, `WITH a AS (INSERT INTO account (email) VALUES ($1) ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id)
+			INSERT INTO session (token_hash, account_id) SELECT $2, id FROM a`, email, hashToken(session))
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	return session, nil
+}
+
+// accountID finder brugeren bag en session og forlænger den højst én gang i døgnet.
+func (s *Service) accountID(ctx context.Context, session string) (id int64, err error) {
+	if session == "" {
+		return 0, ErrSession
+	}
+	if err := s.ready(ctx); err != nil {
+		return 0, err
+	}
+	var stale bool
+	err = s.pool.QueryRow(ctx, `SELECT account_id, used_at < now() - interval '1 day' FROM session WHERE token_hash = $1 AND used_at > now() - $2::interval`,
+		hashToken(session), SessionLifetime).Scan(&id, &stale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrSession
+	}
+	if err == nil && stale {
+		_, err = s.pool.Exec(ctx, `UPDATE session SET used_at = now() WHERE token_hash = $1`, hashToken(session))
+	}
+	return id, err
+}
+
+func (s *Service) Get(ctx context.Context, session string) (a Account, err error) {
+	id, err := s.accountID(ctx, session)
+	if err != nil {
+		return a, err
+	}
+	if err := s.pool.QueryRow(ctx, `SELECT email, created_at FROM account WHERE id = $1`, id).Scan(&a.Email, &a.CreatedAt); err != nil {
+		return a, err
+	}
+	a.Marks = Marks{"saved": {}, "visited": {}}
+	rows, err := s.pool.Query(ctx, `SELECT kind, monument_id, marked_at FROM mark WHERE account_id = $1`, id)
+	if err != nil {
+		return a, err
+	}
+	var kind string
+	var monument int
+	var at time.Time
+	_, err = pgx.ForEachRow(rows, []any{&kind, &monument, &at}, func() error {
+		a.Marks[kind][monument] = at.UTC()
+		return nil
+	})
+	return a, err
+}
+
+// Add tilføjer mærker. De, der findes i forvejen, beholder deres tidspunkt.
+func (s *Service) Add(ctx context.Context, session string, marks Marks) error {
+	id, err := s.accountID(ctx, session)
+	if err != nil {
+		return err
+	}
+	var kinds []string
+	var monuments []int32
+	var times []time.Time
+	for kind, all := range marks {
+		for monument, at := range all {
+			kinds, monuments, times = append(kinds, kind), append(monuments, int32(monument)), append(times, at)
+		}
+	}
+	if len(kinds) == 0 {
+		return nil
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Låser kontoen, så samtidige kald ikke tilsammen kommer over grænsen.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM account WHERE id = $1 FOR UPDATE`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mark (account_id, kind, monument_id, marked_at)
+			SELECT $1, * FROM unnest($2::text[], $3::int[], $4::timestamptz[]) ON CONFLICT DO NOTHING`, id, kinds, monuments, times); err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM mark WHERE account_id = $1`, id).Scan(&count); err != nil {
+			return err
+		}
+		if count > maxMarks {
+			return ErrFull
+		}
+		return nil
+	})
+}
+
+func (s *Service) Remove(ctx context.Context, session, kind string, monument int) error {
+	id, err := s.accountID(ctx, session)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `DELETE FROM mark WHERE account_id = $1 AND kind = $2 AND monument_id = $3`, id, kind, monument)
+	return err
+}
+
+func (s *Service) Logout(ctx context.Context, session string) error {
+	if err := s.ready(ctx); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `DELETE FROM session WHERE token_hash = $1`, hashToken(session))
+	return err
+}
+
+// Delete sletter kontoen og alt, der hører til den, på alle enheder.
+func (s *Service) Delete(ctx context.Context, session string) error {
+	id, err := s.accountID(ctx, session)
+	if err != nil {
+		return err
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM login WHERE email = (SELECT email FROM account WHERE id = $1)`, id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM account WHERE id = $1`, id)
+		return err
+	})
+}

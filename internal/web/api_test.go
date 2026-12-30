@@ -19,6 +19,11 @@ import (
 // checkContract fejler, hvis svaret ikke passer til openapi.yaml.
 func checkContract(t *testing.T, path string, w *httptest.ResponseRecorder) {
 	t.Helper()
+	checkContractFor(t, http.MethodGet, path, w)
+}
+
+func checkContractFor(t *testing.T, method, path string, w *httptest.ResponseRecorder) {
+	t.Helper()
 	doc, err := openapi3.NewLoader().LoadFromData(openAPI)
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +35,7 @@ func checkContract(t *testing.T, path string, w *httptest.ResponseRecorder) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := httptest.NewRequest(http.MethodGet, path, nil)
+	r := httptest.NewRequest(method, path, nil)
 	route, params, err := router.FindRoute(r)
 	if err != nil {
 		t.Fatalf("%s mangler i openapi.yaml: %v", path, err)
