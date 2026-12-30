@@ -29,6 +29,15 @@ var (
 type Store struct{ pool *pgxpool.Pool }
 
 func Open(ctx context.Context, dsn string) (*Store, error) {
+	pool, err := Connect(ctx, dsn)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{pool}, nil
+}
+
+// Connect åbner en database og prøver igen, hvis netværket er kortvarigt væk.
+func Connect(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, err
@@ -36,11 +45,7 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	dialer := &net.Dialer{Timeout: 3 * time.Second}
 	cfg.ConnConfig.DialFunc = retryDial(dialer.DialContext, 200*time.Millisecond)
 	cfg.ConnConfig.LookupFunc = retryLookup(net.DefaultResolver.LookupHost, 200*time.Millisecond)
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, err
-	}
-	return &Store{pool}, nil
+	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
 func (s *Store) Close() { s.pool.Close() }

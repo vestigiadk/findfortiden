@@ -73,7 +73,7 @@ Opgjort 29. december 2026.
 - **WFS:** `https://kulturarv.slks.dk/api/ows/ff/wfs`. Dokumenteret og uden nøgle. Laget `ff:lokalitet_beskyttet` har 35.230 beskyttede fortidsminder med stednavn, anlægstype, datering og punkt. Et svar rummer højst 10.000 poster, så der skal pagineres.
 - **JSON:API:** `https://kulturarv.slks.dk/api/ff`. Bruges af styrelsens eget Kulturarvskort, men er ikke nævnt i deres udviklervejledning og kan derfor ændre sig uden varsel. Importen henter seværdighedskategori og skilt herfra med seks kald, da de hverken findes i WFS'en eller i den daglige GeoPackage-eksport. Formidlingstekster og fotos hentes ikke.
 - **»Værd at besøge«** er de 2.632 fortidsminder, der enten er verdensarv (10), national (412) eller lokal seværdighed (619) eller har et skilt på stedet (2.105). Reglerne står i `internal/attraction`. Registeret mærker kun tre som verdensarv, så de fem vikingeborge og de to høje i Jelling er tilføjet i koden. Svigter kilden, stopper importen, og de eksisterende data bliver stående.
-- **»Gemt« og »Besøgt«** ligger kun i brugerens browser (`frontend/src/mine.ts`) og sendes ikke til serveren. Filteret og listen beregnes ud fra kortets punkter.
+- **»Gemt« og »Besøgt«** ligger i brugerens browser (`frontend/src/mine.ts`) og sendes kun til serveren, hvis man er logget ind. Filteret og listen beregnes ud fra kortets punkter.
 - **Nationale seværdigheder:** 415 fortidsminder, heraf 412 med formidlingstekst og 249 med mindst ét offentligt foto.
 
 Styrelsen [skriver](https://slks.dk/omraader/kulturarv/databaserne/rettigheder-til-data/), at al dokumentation, herunder fotos, er udgivet under CC BY-NC-ND 4.0: kreditering, ikke-kommerciel brug og ingen bearbejdelse. Data og fotos fra styrelsen lægges derfor ikke i dette repo.
@@ -120,6 +120,23 @@ Terræn (Danmarks Højdemodel), luftfoto (GeoDanmark) og kort fra 1800-tallet he
 Serveren henter kortene, så nøglen ikke kommer ud i browseren, og gemmer de senest brugte i hukommelsen. Nøglen gives i miljøvariablen `DATAFORDELER_API_KEY`. Uden den er kortvælgeren skjult.
 
 [Vilkårene](https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/) er CC BY 4.0 med kreditering af »Danmarks Meteorologiske Institut, Kort og Grunddata«.
+
+## Konti
+
+Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med en engangskode på mail, så der er ingen adgangskoder. Koden står i `internal/account` og `frontend/src/account.ts`.
+
+- **Egen database.** Brugerne ligger ikke sammen med fortidsminderne, så importen har ikke adgang til dem, og webserveren kan stadig kun læse fortidsminderne. Tabellerne oprettes ved første brug.
+- **Koden** virker i 10 minutter, kun én gang, kun i den browser, der bad om den, og højst til fem forsøg. Der sendes højst 3 koder på et kvarter og 10 på et døgn til samme adresse og højst 200 i alt på et døgn.
+- **Databasen** har kun hashværdier af koder og sessioner. En session udløber efter 180 dage uden brug.
+- **Uden net** lægges ændringer i kø i browseren og sendes, når der er forbindelse igen.
+
+| Miljøvariabel | |
+| --- | --- |
+| `ACCOUNTS_DATABASE_URL` | Databasen med brugere |
+| `MAIL_SECRET_KEY`, `MAIL_PROJECT_ID`, `MAIL_FROM` | Afsendelse med Scaleway Transactional Email |
+| `ACCOUNTS_MAIL=log` | Skriver koden i loggen i stedet for at sende den. Kun til udvikling |
+
+Før konti slås til, skal privatlivsteksten i `frontend/src/components/Privacy.tsx` godkendes og have kontaktoplysninger.
 
 ## Skal afklares før markedsføring
 

@@ -1,5 +1,6 @@
 import { Box, Button, Typography } from "@mui/material";
 import { BookmarkSimpleIcon, CheckIcon, type Icon } from "@phosphor-icons/react";
+import { useAccount } from "../account";
 import { formatCount } from "../geo";
 import { countOf, type MineKind, mineKinds, mineLabels, toggleMine, useMine } from "../mine";
 
@@ -14,10 +15,11 @@ function MineIcon({ kind, size, on }: { kind: MineKind; size: number; on: boolea
 /** Gemmer fortidsmindet eller mærker det som besøgt. */
 export function MineButtons({ id, onMessage }: { id: number; onMessage: (text: string) => void }) {
   const mine = useMine();
+  const { enabled, data } = useAccount();
   const toggle = (kind: MineKind) => {
     const first = mineKinds.every((k) => !countOf(mine, k));
     if (!toggleMine(kind, id)) onMessage("Din browser kan ikke huske det, når du lukker siden.");
-    else if (first) onMessage("Husket i denne browser. Du finder dine steder ved filtrene.");
+    else if (first && !mine.konto) onMessage(`Husket i denne browser. ${enabled && data === null ? "Log ind for at få listen med på dine andre enheder." : "Du finder dine steder ved filtrene."}`);
   };
   return mineKinds.map((kind) => {
     const on = !!mine[kind][id];

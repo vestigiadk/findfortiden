@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import type { components } from "../src/api/schema";
 
 type Monument = components["schemas"]["Monument"];
@@ -64,7 +64,7 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
       words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.has("type") || p.getAll("type").some((t) => t === m.type || t === groupOf[m.type])) &&
       (p.get("worthVisiting") !== "true" || m.attraction || m.sign) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n && (!p.has("group") || (memberOf[m.id] ?? m.id) === Number(p.get("group"))));
     if (url.pathname.endsWith("/meta"))
-      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length, mapLayers: true } satisfies components["schemas"]["Meta"] });
+      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length, mapLayers: true, accounts: false } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
       return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign, group: memberOf[id] }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
     if (url.pathname.endsWith("/groups")) {
@@ -84,4 +84,40 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
     return route.fulfill({ json: { total: hits.length, page: 1, pageSize: 50, items: hits } satisfies components["schemas"]["MonumentPage"] });
   });
   return seen;
+}
+
+type Marks = components["schemas"]["Marks"];
+
+/** En konto-server i hukommelsen. Kaldes efter mockApi. Koden er altid 123456. */
+export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visited: {} }, signedIn = false) {
+  const server = { marks, signedIn, offline: false, email: "gorm@example.com" };
+  await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: monuments.length, updatedAt: null, types: [], periods: [], worthVisiting: 0, mapLayers: false, accounts: true } satisfies components["schemas"]["Meta"] }));
+  await page.route("**/api/v1/account**", (r) => account(r));
+  await page.route("**/api/v1/account/**", (r) => account(r));
+  const account = (r: Route) => {
+    if (server.offline) return r.abort();
+    const call = `${r.request().method()} ${new URL(r.request().url()).pathname.replace("/api/v1/account", "")}`;
+    const body = r.request().postDataJSON() as { email?: string; code?: string } & Marks;
+    const problem = (status: number, detail: string) => r.fulfill({ status, json: { title: "", status, detail } });
+    const done = () => r.fulfill({ status: 204 });
+    if (call === "GET ") return r.fulfill({ json: { account: server.signedIn ? { email: server.email, createdAt: "2026-12-30T10:00:00Z", marks: server.marks } : null } satisfies components["schemas"]["Session"] });
+    if (call === "POST /login") return body.email?.includes("@") ? done() : problem(400, "Skriv en hel mailadresse.");
+    if (call === "POST /session") {
+      if (body.code?.replace(" ", "") !== "123456") return problem(400, "Koden er forkert eller udløbet.");
+      server.signedIn = true;
+      return done();
+    }
+    if (call === "DELETE /session") { server.signedIn = false; return done(); }
+    if (!server.signedIn) return problem(401, "Du er ikke logget ind længere.");
+    if (call === "DELETE ") { server.signedIn = false; server.marks = { saved: {}, visited: {} }; return done(); }
+    if (call === "POST /marks") {
+      server.marks = { saved: { ...body.saved, ...server.marks.saved }, visited: { ...body.visited, ...server.marks.visited } };
+      return done();
+    }
+    const [, kind, id] = /^DELETE \/marks\/(saved|visited)\/(\d+)$/.exec(call) ?? [];
+    if (!kind) return problem(404, call);
+    delete server.marks[kind as keyof Marks][id!];
+    return done();
+  };
+  return server;
 }

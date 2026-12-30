@@ -1,0 +1,25 @@
+import { Link, Typography } from "@mui/material";
+import { Page } from "./Account";
+
+/** Udkast. Skal godkendes, og kontaktoplysningerne udfyldes, før konti slås til. Se README.md. */
+export function Privacy({ onBack }: { onBack: () => void }) {
+  return (
+    <Page title="Privatliv" onBack={onBack}>
+      <Typography>Du kan bruge hele guiden uden konto. Her står, hvad vi gemmer, hvis du opretter en.</Typography>
+      <Typography variant="h2">Hvad vi gemmer</Typography>
+      <Typography>Din mailadresse, de fortidsminder, du har gemt eller mærket som besøgt, og hvornår du gjorde det. Listen er kun synlig for dig, når du er logget ind. Vi bruger den ikke til andet end at vise dig den, og vi giver den ikke videre til andre formål.</Typography>
+      <Typography variant="h2">Hvorfor vi må</Typography>
+      <Typography>Vi behandler oplysningerne for at levere den konto, du selv har bedt om. Det er databeskyttelsesforordningens artikel 6, stk. 1, litra b.</Typography>
+      <Typography variant="h2">Hvor længe</Typography>
+      <Typography>Oplysningerne bliver liggende, til du fjerner dem eller sletter kontoen. Sletningen sker med det samme. Vores sikkerhedskopier overskrives efter syv dage. Mailadresser, der har fået tilsendt en kode, gemmes i omkring et døgn for at begrænse misbrug, også hvis der ikke bliver oprettet en konto.</Typography>
+      <Typography variant="h2">Hvem der hjælper os</Typography>
+      <Typography>Guiden og databasen ligger hos Scaleway i Frankrig, som også sender mailen med koden. De handler på vores vegne som databehandler.</Typography>
+      <Typography variant="h2">Cookies</Typography>
+      <Typography>Når du logger ind, sætter vi en cookie, som husker dig i op til et halvt år, efter du sidst har brugt guiden. En anden bruges i ti minutter, mens du skriver koden. De er nødvendige for at logge ind og bruges ikke til at følge dig.</Typography>
+      <Typography variant="h2">Dine rettigheder</Typography>
+      <Typography>På siden »Din konto« kan du se, hente og slette alt, vi har om dig. Du har også ret til at få forkerte oplysninger rettet og til at gøre indsigelse. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>
+      <Typography variant="h2">Dataansvarlig</Typography>
+      <Typography>Vestigia. [Kontaktoplysninger mangler]</Typography>
+    </Page>
+  );
+}

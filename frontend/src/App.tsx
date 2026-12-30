@@ -4,6 +4,9 @@ import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
+import { useAccount } from "./account";
+import { Account } from "./components/Account";
+import { Privacy } from "./components/Privacy";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { LayerPicker } from "./components/LayerPicker";
@@ -37,9 +40,9 @@ export function App() {
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
-  const isAbout = pathname === "/om";
+  const isPage = pathname === "/om" || pathname === "/konto" || pathname === "/privatliv";
   const isDetails = pathname.startsWith("/fortidsminde/");
-  const isList = !isDetails && !isAbout;
+  const isList = !isDetails && !isPage;
 
   const mapRef = useRef<MapRef>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -68,6 +71,7 @@ export function App() {
   const filtered = !!(q || types.length || periods.length || worth || mine.length);
 
   const meta = useMeta();
+  const account = useAccount();
   const chosenLayer = new URLSearchParams(search).get("kort");
   const layer = meta.data?.mapLayers ? layerOf(chosenLayer) : undefined;
   const setLayer = (id: LayerId | undefined) => {
@@ -131,10 +135,10 @@ export function App() {
   const halfOffset = desktop ? 0 : -Math.round((window.innerHeight * 0.55 - peekHeight) / 2);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
-    if (id === undefined && !isAbout) return;
+    if (id === undefined && !isPage) return;
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
-  }, [id, isAbout]);
+  }, [id, isPage, pathname]);
   useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 14, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
   const spots = useMemo<Spot[]>(() => {
     if (!selected?.access) return [];
@@ -209,7 +213,10 @@ export function App() {
   ) : mine.length ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !own ? <LoadingRows />
-        : own.length ? <MonumentList rows={own} />
+        : own.length ? <>
+          <MonumentList rows={own} />
+          {account.data === null && <Typography sx={{ px: 2.5, py: 2 }}><MuiLink component={Link} to={{ pathname: "/konto", search }}>Log ind</MuiLink>, så følger listen med til dine andre enheder.</Typography>}
+        </>
           : mine.some((k) => countOf(marks, k))
             ? <Notice action="Fjern de andre filtre" onAction={() => change({ ...noFilters, mine })}>Ingen af dine steder passer til resten af din søgning.</Notice>
             : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
@@ -244,7 +251,7 @@ export function App() {
       <FilterTags filters={filters} onChange={change} />
     </Box>
   );
-  const content = isAbout ? <About onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
+  const content = pathname === "/om" ? <About onBack={back} /> : pathname === "/konto" ? <Account onBack={back} /> : pathname === "/privatliv" ? <Privacy onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
@@ -278,6 +285,7 @@ export function App() {
             <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
               <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
             </Typography>
+            {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }} variant="body2" sx={{ p: 1 }}>{account.data === null ? "Log ind" : "Konto"}</MuiLink>}
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
@@ -316,7 +324,10 @@ export function App() {
       <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
         <Box component="main" ref={scroller}>
           {content}
-          {isList && <Box sx={{ px: 2.5, py: 2 }}><MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink></Box>}
+          {isList && <Box sx={{ px: 2.5, py: 2, display: "flex", gap: 3 }}>
+            {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
+            <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
+         </Box>}
         </Box>
       </Sheet>
       <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>

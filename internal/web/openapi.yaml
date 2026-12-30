@@ -138,6 +138,99 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Meta" }
         "500": { $ref: "#/components/responses/Problem" }
+  /account:
+    get:
+      operationId: getAccount
+      summary: Den indloggede brugers konto
+      responses:
+        "200":
+          description: Kontoen, eller null uden login
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "500": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteAccount
+      summary: Slet kontoen og alt, der hører til den
+      responses:
+        "204": { description: Slettet }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /account/login:
+    post:
+      operationId: startLogin
+      summary: Send en engangskode på mail
+      description: Svaret er det samme, uanset om adressen har en konto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string } }
+      responses:
+        "204": { description: Koden er sendt }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /account/session:
+    post:
+      operationId: finishLogin
+      summary: Log ind med koden fra mailen
+      description: Virker kun i den browser, der bad om koden. Kontoen oprettes første gang.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties: { code: { type: string } }
+      responses:
+        "204": { description: Logget ind }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: logout
+      summary: Log ud på denne enhed
+      responses:
+        "204": { description: Logget ud }
+        "403": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /account/marks:
+    post:
+      operationId: addMarks
+      summary: Tilføj gemte og besøgte fortidsminder
+      description: De, der findes i forvejen, beholder deres tidspunkt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Marks" }
+      responses:
+        "204": { description: Tilføjet }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /account/marks/{kind}/{id}:
+    delete:
+      operationId: removeMark
+      summary: Fjern et mærke
+      parameters:
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [saved, visited] } }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204": { description: Fjernet }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
 components:
   parameters:
     q:
@@ -366,7 +459,7 @@ components:
         group: { type: string, description: "Guidens gruppering af typerne" }
     Meta:
       type: object
-      required: [total, updatedAt, types, periods, worthVisiting, mapLayers]
+      required: [total, updatedAt, types, periods, worthVisiting, mapLayers, accounts]
       additionalProperties: false
       properties:
         total: { type: integer }
@@ -381,6 +474,33 @@ components:
           items: { $ref: "#/components/schemas/Count" }
         worthVisiting: { type: integer, description: "Antal seværdigheder og steder med skilt" }
         mapLayers: { type: boolean, description: "Om /tiles er slået til" }
+        accounts: { type: boolean, description: "Om /account er slået til" }
+    Marks:
+      type: object
+      required: [saved, visited]
+      additionalProperties: false
+      properties:
+        saved: { $ref: "#/components/schemas/MarkTimes" }
+        visited: { $ref: "#/components/schemas/MarkTimes" }
+    MarkTimes:
+      type: object
+      description: Fortidsmindets id og tidspunktet, det blev mærket
+      additionalProperties: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [account]
+      additionalProperties: false
+      properties:
+        account:
+          type: object
+          nullable: true
+          description: Er null, når man ikke er logget ind
+          required: [email, createdAt, marks]
+          additionalProperties: false
+          properties:
+            email: { type: string }
+            createdAt: { type: string, format: date-time }
+            marks: { $ref: "#/components/schemas/Marks" }
     Problem:
       type: object
       required: [title, status, detail]

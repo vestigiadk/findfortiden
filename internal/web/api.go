@@ -127,6 +127,7 @@ type apiMeta struct {
 	Periods       []apiCount `json:"periods"`
 	WorthVisiting int        `json:"worthVisiting"`
 	MapLayers     bool       `json:"mapLayers"`
+	Accounts      bool       `json:"accounts"`
 }
 
 type apiPlace struct {
@@ -152,6 +153,9 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/meta", s.apiMeta)
 	if s.tiles != nil {
 		mux.Handle("GET /api/v1/tiles/{layer}/{z}/{x}/{y}", s.tiles)
+	}
+	if s.accounts != nil {
+		s.registerAccounts(mux)
 	}
 	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
@@ -279,7 +283,7 @@ func (s *server) apiMeta(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	res := apiMeta{WorthVisiting: worth, MapLayers: s.tiles != nil, Types: make([]apiType, len(types)), Periods: []apiCount{}}
+	res := apiMeta{WorthVisiting: worth, MapLayers: s.tiles != nil, Accounts: s.accounts != nil, Types: make([]apiType, len(types)), Periods: []apiCount{}}
 	for i, t := range types {
 		res.Types[i] = apiType{t.Name, t.Count, kind.Group(t.Name)}
 		res.Total += t.Count
@@ -315,11 +319,13 @@ func apiWrite(w http.ResponseWriter, v any) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+	}
 	w.Write(body)
 }
 
-// apiFail svarer med application/problem+json (RFC 9457).
+// apiFail svarer uden at afsløre fejlen, som i stedet kommer i loggen.
 func apiFail(w http.ResponseWriter, status int, err error) {
 	detail := map[int]string{
 		http.StatusNotFound:   "Det, du leder efter, findes ikke.",
@@ -331,6 +337,11 @@ func apiFail(w http.ResponseWriter, status int, err error) {
 			slog.Error("api", "fejl", err)
 		}
 	}
+	problem(w, status, detail)
+}
+
+// problem svarer med application/problem+json (RFC 9457).
+func problem(w http.ResponseWriter, status int, detail string) {
 	body, _ := json.Marshal(struct {
 		Title  string `json:"title"`
 		Status int    `json:"status"`

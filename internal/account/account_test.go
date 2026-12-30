@@ -1,0 +1,243 @@
+package account
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/vestigiadk/findfortiden/internal/store"
+)
+
+type outbox struct{ to, code string }
+
+func (o *outbox) SendCode(_ context.Context, to, code string) error {
+	o.to, o.code = to, code
+	return nil
+}
+
+func testService(t *testing.T) (*Service, *outbox) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL er ikke sat")
+	}
+	pool, err := store.Connect(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	o := &outbox{}
+	s := New(pool, o)
+	if err := s.ready(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), `TRUNCATE account, login, session, mark`); err != nil {
+		t.Fatal(err)
+	}
+	return s, o
+}
+
+func login(t *testing.T, s *Service, o *outbox, email string) string {
+	t.Helper()
+	token, err := s.StartLogin(t.Context(), email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := s.FinishLogin(t.Context(), token, o.code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return session
+}
+
+func exec(t *testing.T, s *Service, sql string) {
+	t.Helper()
+	if _, err := s.pool.Exec(t.Context(), sql); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLogin(t *testing.T) {
+	s, o := testService(t)
+	token, err := s.StartLogin(t.Context(), " Gorm@Example.com ")
+	if err != nil || o.to != "gorm@example.com" || len(o.code) != 6 {
+		t.Fatalf("fik %+v (fejl %v)", o, err)
+	}
+	if _, err := s.FinishLogin(t.Context(), "et andet token", o.code); !errors.Is(err, ErrCode) {
+		t.Errorf("koden virkede i en anden browser: %v", err)
+	}
+	session, err := s.FinishLogin(t.Context(), token, o.code[:3]+" "+o.code[3:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+		t.Errorf("koden virkede to gange: %v", err)
+	}
+	if a, err := s.Get(t.Context(), session); err != nil || a.Email != "gorm@example.com" {
+		t.Errorf("fik %+v (fejl %v)", a, err)
+	}
+	exec(t, s, `UPDATE session SET used_at = now() - interval '181 days'`)
+	if _, err := s.Get(t.Context(), session); !errors.Is(err, ErrSession) {
+		t.Errorf("en gammel session virker stadig: %v", err)
+	}
+}
+
+func TestCodeCannotBeGuessed(t *testing.T) {
+	s, o := testService(t)
+	token, err := s.StartLogin(t.Context(), "gorm@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range maxAttempts {
+		if _, err := s.FinishLogin(t.Context(), token, "forkert"); !errors.Is(err, ErrCode) {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+		t.Errorf("koden virker efter %d forkerte forsøg: %v", maxAttempts, err)
+	}
+
+	if token, err = s.StartLogin(t.Context(), "gorm@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, s, `UPDATE login SET created_at = now() - interval '11 minutes'`)
+	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+		t.Errorf("en udløbet kode virker: %v", err)
+	}
+}
+
+func TestOneCodeGivesOneSession(t *testing.T) {
+	s, o := testService(t)
+	token, err := s.StartLogin(t.Context(), "gorm@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	won := make(chan string, 4)
+	for range 4 {
+		wg.Go(func() {
+			if session, err := s.FinishLogin(context.Background(), token, o.code); err == nil {
+				won <- session
+			}
+		})
+	}
+	wg.Wait()
+	if len(won) != 1 {
+		t.Errorf("fik %d sessioner, ventede 1", len(won))
+	}
+}
+
+func TestLimits(t *testing.T) {
+	s, _ := testService(t)
+	for range maxPerQuarter {
+		if _, err := s.StartLogin(t.Context(), "gorm@example.com"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.StartLogin(t.Context(), "GORM@example.com"); !errors.Is(err, ErrTooMany) {
+		t.Errorf("ventede ErrTooMany, fik %v", err)
+	}
+	if _, err := s.StartLogin(t.Context(), "thyra@example.com"); err != nil {
+		t.Errorf("en anden adresse er også spærret: %v", err)
+	}
+	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, 200) n`)
+	if _, err := s.StartLogin(t.Context(), "harald@example.com"); !errors.Is(err, ErrTooMany) {
+		t.Errorf("ventede ErrTooMany for hele døgnet, fik %v", err)
+	}
+	exec(t, s, `UPDATE login SET created_at = now() - interval '25 hours'`)
+	if _, err := s.StartLogin(t.Context(), "gorm@example.com"); err != nil {
+		t.Errorf("grænsen gælder stadig dagen efter: %v", err)
+	}
+}
+
+func TestEmail(t *testing.T) {
+	for _, bad := range []string{"", "gorm", "gorm@jelling", "Gorm <gorm@example.com>", "a@example.com, b@example.com", "a@example.com\r\nBcc: b@example.com", strings.Repeat("a", 250) + "@example.com"} {
+		if got, err := normalizeEmail(bad); !errors.Is(err, ErrEmail) {
+			t.Errorf("%q blev godtaget som %q", bad, got)
+		}
+	}
+}
+
+func TestMarks(t *testing.T) {
+	s, o := testService(t)
+	gorm, thyra := login(t, s, o, "gorm@example.com"), login(t, s, o, "thyra@example.com")
+	first, later := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	for _, m := range []Marks{{"saved": {1: first, 2: first}, "visited": {1: first}}, {"saved": {1: later, 3: later}}} {
+		if err := s.Add(t.Context(), gorm, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Remove(t.Context(), gorm, "saved", 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Remove(t.Context(), thyra, "saved", 1); err != nil {
+		t.Fatal(err)
+	}
+	a, err := s.Get(t.Context(), gorm)
+	if err != nil || len(a.Marks["saved"]) != 2 || !a.Marks["saved"][1].Equal(first) || !a.Marks["saved"][3].Equal(later) || len(a.Marks["visited"]) != 1 {
+		t.Errorf("fik %+v (fejl %v)", a.Marks, err)
+	}
+	if a, err := s.Get(t.Context(), thyra); err != nil || len(a.Marks["saved"]) != 0 {
+		t.Errorf("Thyra ser Gorms mærker: %+v (fejl %v)", a.Marks, err)
+	}
+	for _, session := range []string{"", "opdigtet"} {
+		if err := s.Add(t.Context(), session, Marks{"saved": {1: first}}); !errors.Is(err, ErrSession) {
+			t.Errorf("session %q: %v", session, err)
+		}
+	}
+}
+
+func TestLogoutAndDelete(t *testing.T) {
+	s, o := testService(t)
+	phone, computer := login(t, s, o, "gorm@example.com"), login(t, s, o, "gorm@example.com")
+	if err := s.Add(t.Context(), phone, Marks{"saved": {1: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Logout(t.Context(), phone); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(t.Context(), phone); !errors.Is(err, ErrSession) {
+		t.Errorf("sessionen virker efter log ud: %v", err)
+	}
+	if a, err := s.Get(t.Context(), computer); err != nil || len(a.Marks["saved"]) != 1 {
+		t.Errorf("den anden enhed blev også logget ud: %+v (fejl %v)", a, err)
+	}
+	if err := s.Delete(t.Context(), computer); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := s.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM account) + (SELECT count(*) FROM login) + (SELECT count(*) FROM session) + (SELECT count(*) FROM mark)`).Scan(&left); err != nil || left != 0 {
+		t.Errorf("%d rækker er tilbage efter sletning (fejl %v)", left, err)
+	}
+}
+
+func TestScaleway(t *testing.T) {
+	status := http.StatusOK
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Auth-Token") != "nøgle" {
+			t.Error("nøglen mangler")
+		}
+		json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(status)
+		w.Write([]byte(`{"message":"gorm@example.com er spærret"}`))
+	}))
+	defer srv.Close()
+	m := Scaleway{URL: srv.URL, SecretKey: "nøgle", ProjectID: "projekt", From: "log-ind@findfortiden.dk"}
+	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got["text"].(string), "012345") || !strings.Contains(got["subject"].(string), "012345") || got["project_id"] != "projekt" {
+		t.Errorf("forkert mail: %v", got)
+	}
+	status = http.StatusForbidden
+	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err == nil || strings.Contains(err.Error(), "gorm") {
+		t.Errorf("ventede en fejl uden adressen, fik %v", err)
+	}
+}

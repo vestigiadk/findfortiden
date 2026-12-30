@@ -30,7 +30,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography variant="h2">Gemt og besøgt</Typography>
         <Typography>
-          Når du gemmer et fortidsminde eller mærker det som besøgt, bliver det kun husket i den browser, du bruger. Listen sendes ikke til vores server og følger ikke med til dine andre enheder. Den forsvinder, hvis du sletter browserens data. Safari kan også slette den, hvis der går mere end en uge, uden at du bruger guiden.
+          Når du gemmer et fortidsminde eller mærker det som besøgt, bliver det {data?.accounts ? "uden en konto " : ""}kun husket i den browser, du bruger. Listen sendes ikke til vores server og følger ikke med til dine andre enheder. Den forsvinder, hvis du sletter browserens data. Safari kan også slette den, hvis der går mere end en uge, uden at du bruger guiden.{data?.accounts && " Er du logget ind, ligger listen på din konto."}
         </Typography>
         <Typography variant="h2">Din placering</Typography>
         <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
