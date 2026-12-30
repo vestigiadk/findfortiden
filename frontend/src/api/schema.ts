@@ -437,6 +437,7 @@ export interface components {
                 name: string;
                 address: string;
                 cvr: string;
+                email: string;
             };
             /** @description Hvad oplysningerne bruges til, og hvilke rettigheder man har */
             about: {
