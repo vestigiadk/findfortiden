@@ -5,3 +5,5 @@ export AWS_ACCESS_KEY_ID="$(scw config get access-key)"
 export AWS_SECRET_ACCESS_KEY="$(scw config get secret-key)"
 export TF_VAR_state_passphrase="$(security find-generic-password -s fortidsminder-tofu-state -w)"
 export TF_VAR_datafordeler_api_key="$(security find-generic-password -s datafordeler-api-key -w)"
+# Mangler nøglen, er konti slået fra.
+export TF_VAR_lettermint_token="$(security find-generic-password -s lettermint-api-key -w 2>/dev/null || true)"

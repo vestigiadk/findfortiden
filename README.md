@@ -133,8 +133,10 @@ Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med e
 | Miljøvariabel | |
 | --- | --- |
 | `ACCOUNTS_DATABASE_URL` | Databasen med brugere |
-| `MAIL_SECRET_KEY`, `MAIL_PROJECT_ID`, `MAIL_FROM` | Afsendelse med Scaleway Transactional Email |
+| `MAIL_TOKEN`, `MAIL_FROM` | Afsendelse med [Lettermint](https://docs.lettermint.co/) |
 | `ACCOUNTS_MAIL=log` | Skriver koden i loggen i stedet for at sende den. Kun til udvikling |
+
+Lettermint er valgt, fordi de sletter mails og modtageradresser efter 28 dage. Scaleways mailtjeneste gemmer dem, så længe maildomænet er aktivt, og kan ikke slette dem på anmodning ([opgjort 30. december 2026](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)). Beder nogen om at få deres adresse fjernet fra Lettermints spærreliste, gøres det i deres kontrolpanel.
 
 Under »Din konto« kan man se alt, der er gemt om en, på en side, som PDF og som JSON, og bede om at blive glemt. Kommer der nye oplysninger i databasen, skal de med i `Service.Data` og `internal/web/accountdata.go`. Beskrivelsen af, hvad oplysningerne bruges til, står både dér og i `frontend/src/components/Privacy.tsx`.
 

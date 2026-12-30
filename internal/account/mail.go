@@ -11,28 +11,22 @@ import (
 	"time"
 )
 
-const ScalewayURL = "https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails"
+const LettermintURL = "https://api.lettermint.co/v1/send"
 
-// Scaleway sender mails med Scaleways Transactional Email.
-type Scaleway struct {
-	URL, SecretKey, ProjectID, From string
-}
-
-type address struct {
-	Email string `json:"email"`
-	Name  string `json:"name,omitempty"`
+// Lettermint sender mails med Lettermint, som sletter dem og modtagerens adresse efter 28 dage.
+type Lettermint struct {
+	URL, Token, From string
 }
 
 var mailClient = &http.Client{Timeout: 8 * time.Second}
 
-func (m Scaleway) SendCode(ctx context.Context, to, code string) error {
-	body, err := json.Marshal(struct {
-		From      address   `json:"from"`
-		To        []address `json:"to"`
-		Subject   string    `json:"subject"`
-		Text      string    `json:"text"`
-		ProjectID string    `json:"project_id"`
-	}{address{m.From, "Find fortiden"}, []address{{Email: to}}, code + " er din kode til Find fortiden", text(code), m.ProjectID})
+func (m Lettermint) SendCode(ctx context.Context, to, code string) error {
+	// Koden står ikke i emnet, som indgår i leverandørens logge og i notifikationer på låste skærme.
+	body, err := json.Marshal(map[string]any{
+		"from": "Find fortiden <" + m.From + ">", "to": []string{to},
+		"subject": "Din kode til Find fortiden", "text": text(code),
+		"settings": map[string]bool{"track_opens": false, "track_clicks": false},
+	})
 	if err != nil {
 		return err
 	}
@@ -41,16 +35,22 @@ func (m Scaleway) SendCode(ctx context.Context, to, code string) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Auth-Token", m.SecretKey)
+	req.Header.Set("x-lettermint-token", m.Token)
 	res, err := mailClient.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
+	answer, _ := io.ReadAll(io.LimitReader(res.Body, 1<<16))
 	if res.StatusCode/100 != 2 {
-		// Svaret kan gentage modtagerens adresse og skal derfor ikke i loggen.
-		return fmt.Errorf("Scaleway svarede %s", res.Status)
+		// Beskeden kan gentage modtagerens adresse, så kun fejlkoden må komme i loggen.
+		var problem struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		json.Unmarshal(answer, &problem)
+		return fmt.Errorf("Lettermint svarede %s %.40q", res.Status, problem.Error.Code)
 	}
 	return nil
 }

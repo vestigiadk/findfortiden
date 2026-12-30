@@ -129,7 +129,7 @@ function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten:
       <Typography>Se alt, vi har gemt om dig, og hent det som PDF eller JSON.</Typography>
       <Button variant="outlined" component={Link} to={{ pathname: "/konto/data", search }} startIcon={<ListMagnifyingGlassIcon size={20} aria-hidden />} sx={{ mt: 1.5 }}>Se dine data</Button>
       <Typography variant="h2">Glem mig</Typography>
-      <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage.</Typography>
+      <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage, og vores mailleverandør sletter din adresse efter 28 dage. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Læs mere</MuiLink></Typography>
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
         {confirming ? <>

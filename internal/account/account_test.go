@@ -221,28 +221,28 @@ func TestLogoutAndDelete(t *testing.T) {
 	}
 }
 
-func TestScaleway(t *testing.T) {
-	status := http.StatusOK
+func TestLettermint(t *testing.T) {
+	status, answer := http.StatusAccepted, `{"message_id":"1","status":"pending"}`
 	var got map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Auth-Token") != "nøgle" {
+		if r.Header.Get("x-lettermint-token") != "nøgle" {
 			t.Error("nøglen mangler")
 		}
 		json.NewDecoder(r.Body).Decode(&got)
 		w.WriteHeader(status)
-		w.Write([]byte(`{"message":"gorm@example.com er spærret"}`))
+		w.Write([]byte(answer))
 	}))
 	defer srv.Close()
-	m := Scaleway{URL: srv.URL, SecretKey: "nøgle", ProjectID: "projekt", From: "log-ind@findfortiden.dk"}
+	m := Lettermint{URL: srv.URL, Token: "nøgle", From: "log-ind@mail.findfortiden.dk"}
 	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got["text"].(string), "012345") || !strings.Contains(got["subject"].(string), "012345") || got["project_id"] != "projekt" {
+	if !strings.Contains(got["text"].(string), "012345") || strings.Contains(got["subject"].(string), "012345") || got["from"] != "Find fortiden <log-ind@mail.findfortiden.dk>" {
 		t.Errorf("forkert mail: %v", got)
 	}
-	status = http.StatusForbidden
-	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err == nil || strings.Contains(err.Error(), "gorm") {
-		t.Errorf("ventede en fejl uden adressen, fik %v", err)
+	status, answer = http.StatusUnprocessableEntity, `{"error":{"code":"VALIDATION_ERROR","message":"Recipient 'gorm@example.com' is not a verified team member."}}`
+	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err == nil || strings.Contains(err.Error(), "gorm") || !strings.Contains(err.Error(), "VALIDATION_ERROR") {
+		t.Errorf("ventede en fejl med koden og uden adressen, fik %v", err)
 	}
 }
 

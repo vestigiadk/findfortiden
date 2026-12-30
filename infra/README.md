@@ -26,6 +26,12 @@ Kræver `tofu`, `scw` og en scw-profil ved navn `fortidsminder` med projektet Fo
    security add-generic-password -U -a findfortiden -s datafordeler-api-key -w
    ```
 
+4. Opret en Project API token hos [Lettermint](https://app.lettermint.co/), og læg den i nøgleringen. Uden den er konti slået fra:
+
+   ```sh
+   security add-generic-password -U -a findfortiden -s lettermint-api-key -w
+   ```
+
 ## Brug
 
 ```sh

@@ -67,8 +67,8 @@ var (
 	about      = []apiAbout{
 		{"Hvad vi bruger oplysningerne til", "Vi bruger dem kun til at vise dig din egen liste på dine enheder og til at logge dig ind. Grundlaget er databeskyttelsesforordningens artikel 6, stk. 1, litra b: vi leverer den konto, du har bedt om."},
 		{"Hvor de kommer fra", "Du har selv givet os dem, da du loggede ind og mærkede fortidsminder."},
-		{"Hvem der ellers har dem", "Scaleway i Frankrig driver server og database og sender mails for os. Vi giver ikke oplysningerne til andre."},
-		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes efter omkring et døgn. Et login udløber efter 180 dage uden brug."},
+		{"Hvem der ellers har dem", "Scaleway i Frankrig driver server og database, og Lettermint i Holland sender mailen med koden. Vi giver ikke oplysningerne til andre."},
+		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Et login udløber efter 180 dage uden brug."},
 		{"Dine rettigheder", "Du kan få oplysningerne at se, rettet, slettet og udleveret, og du kan gøre indsigelse eller bede om, at brugen begrænses. Du kan klage til Datatilsynet på datatilsynet.dk."},
 	}
 )

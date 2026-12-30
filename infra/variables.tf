@@ -1,3 +1,10 @@
+variable "lettermint_token" {
+  description = "Nøgle til at sende mails med Lettermint. Uden den er konti slået fra."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "datafordeler_api_key" {
   description = "Nøgle til kortene fra Datafordeleren. Uden den viser guiden kun OpenStreetMap."
   type        = string

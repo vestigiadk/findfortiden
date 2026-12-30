@@ -12,8 +12,9 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <Typography>Vi behandler oplysningerne for at levere den konto, du selv har bedt om. Det er databeskyttelsesforordningens artikel 6, stk. 1, litra b.</Typography>
       <Typography variant="h2">Hvor længe</Typography>
       <Typography>Oplysningerne bliver liggende, til du fjerner dem eller sletter kontoen. Sletningen sker med det samme. Vores sikkerhedskopier overskrives efter syv dage. Mailadresser, der har fået tilsendt en kode, gemmes i omkring et døgn for at begrænse misbrug, også hvis der ikke bliver oprettet en konto.</Typography>
+      <Typography sx={{ mt: 1 }}>Lettermint sletter mailen og din adresse efter 28 dage, også selv om du sletter kontoen før. Deres sikkerhedskopier forsvinder op til 14 dage senere, og statistik over mails, hvor adressen er erstattet af en kode, efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Skriv til os, hvis du vil have den fjernet.</Typography>
       <Typography variant="h2">Hvem der hjælper os</Typography>
-      <Typography>Guiden og databasen ligger hos Scaleway i Frankrig, som også sender mailen med koden. De handler på vores vegne som databehandler.</Typography>
+      <Typography>Guiden og databasen ligger hos Scaleway i Frankrig. Mailen med koden bliver sendt af Lettermint i Holland. De handler på vores vegne som databehandlere, og oplysningerne bliver i EU.</Typography>
       <Typography variant="h2">Cookies</Typography>
       <Typography>Når du logger ind, sætter vi en cookie, som husker dig i op til et halvt år, efter du sidst har brugt guiden. En anden bruges i ti minutter, mens du skriver koden. De er nødvendige for at logge ind og bruges ikke til at følge dig.</Typography>
       <Typography variant="h2">Dine rettigheder</Typography>
