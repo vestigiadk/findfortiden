@@ -1,30 +1,14 @@
 import { Alert, Box, Button, Link as MuiLink, TextField, Typography } from "@mui/material";
-import { ArrowLeftIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type SubmitEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { type Account as AccountInfo, accountQuery, deleteAccount, enterCode, logout, requestCode, useAccount } from "../account";
 import { ApiError } from "../api/client";
 import { formatCount } from "../geo";
 import { countOf, useMine } from "../mine";
-import { frontTitle, siteName } from "../site";
+import { Page, Section } from "./Page";
 import { LoadingRows, Notice } from "./ResultList";
-
-export function Page({ title, back = "Tilbage til listen", onBack, children }: { title: string; back?: string; onBack: () => void; children: ReactNode }) {
-  useEffect(() => {
-    document.title = `${title} – ${siteName}`;
-    return () => { document.title = frontTitle; };
-  }, [title]);
-  return (
-    <Box component="article" sx={{ pb: 4 }}>
-      <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>{back}</Button>
-      <Box sx={{ px: 2.5, "& h2": { mt: 3, mb: 0.5 } }}>
-        <Typography variant="h1" sx={{ mb: 1.5 }}>{title}</Typography>
-        {children}
-      </Box>
-    </Box>
-  );
-}
 
 const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : "Der er ingen forbindelse. Prøv igen, når du har net.");
 
@@ -43,11 +27,11 @@ function useAction() {
 export function Account({ onBack }: { onBack: () => void }) {
   const { enabled, data, error, refetch } = useAccount();
   const [forgotten, setForgotten] = useState(false);
-  if (error && !data) return <Page title="Din konto" onBack={onBack}><Box sx={{ mx: -2.5 }}><Notice action="Prøv igen" onAction={() => refetch()}>Kontoen kunne ikke hentes. Tjek din forbindelse.</Notice></Box></Page>;
-  if (enabled !== false && data === undefined) return <LoadingRows />;
+  if (error && !data) return <Page title="Din konto" onBack={onBack}><Section><Box sx={{ mx: -2.5 }}><Notice action="Prøv igen" onAction={() => refetch()}>Kontoen kunne ikke hentes. Tjek din forbindelse.</Notice></Box></Section></Page>;
+  if (enabled !== false && data === undefined) return <Page title="Din konto" onBack={onBack}><Section><Box sx={{ mx: -2.5 }}><LoadingRows /></Box></Section></Page>;
   return <Page title="Din konto" onBack={onBack}>{data ? <SignedIn account={data} onForgotten={() => setForgotten(true)} />
-    : forgotten ? <Alert severity="success">Vi har glemt dig. Din konto og alle dine steder er slettet.</Alert>
-      : <SignIn />}</Page>;
+    : forgotten ? <Section><Alert severity="success">Vi har glemt dig. Din konto og alle dine steder er slettet.</Alert></Section>
+      : <Section><SignIn /></Section>}</Page>;
 }
 
 // På en telefon kan siden blive hentet igen, mens man finder koden i sin mail.
@@ -80,7 +64,7 @@ function SignIn() {
     run(async () => { await enterCode(code); remember(""); await client.fetchQuery({ ...accountQuery, staleTime: 0 }); });
   };
   const restart = () => { remember(""); clear(); setSentTo(""); };
-  const form = { display: "grid", gap: 1.5, mt: 2 };
+  const form = { display: "grid", gap: 1.5, maxWidth: 400 };
 
   if (sentTo) return (
     <>
@@ -104,7 +88,7 @@ function SignIn() {
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" loading={busy} disabled={!email.trim()}>Send kode</Button>
       </Box>
-      <Typography sx={{ mt: 2 }}>Du får en kode på mail og skal ikke finde på en adgangskode. Kontoen oprettes, første gang du logger ind. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Sådan bruger vi dine oplysninger</MuiLink></Typography>
+      <Typography>Du får en kode på mail og skal ikke finde på en adgangskode. Kontoen oprettes, første gang du logger ind. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Sådan bruger vi dine oplysninger</MuiLink></Typography>
     </>
   );
 }
@@ -119,25 +103,29 @@ function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten:
   const pending = Object.keys(mine.udestaar).length;
   return (
     <>
-      <Typography>Du er logget ind som <strong style={{ overflowWrap: "anywhere" }}>{account.email}</strong>.</Typography>
-      <Typography sx={{ mt: 1 }}>Du har gemt {formatCount(countOf(mine, "gemt"))} og besøgt {formatCount(countOf(mine, "besoegt"))}. {pending > 0
-        ? "De seneste ændringer bliver sendt til kontoen, når du har net."
-        : "Listen er den samme på alle enheder, hvor du er logget ind."}</Typography>
-      <Button variant="outlined" disabled={busy} onClick={() => run(async () => { await logout(); signedOut(); })} sx={{ mt: 2 }}>Log ud</Button>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Når du logger ud, fjernes listen fra denne browser, men den bliver på kontoen.</Typography>
-      <Typography variant="h2">Dine data</Typography>
-      <Typography>Se alt, vi har gemt om dig, og hent det som PDF eller JSON.</Typography>
-      <Button variant="outlined" component={Link} to={{ pathname: "/konto/data", search }} startIcon={<ListMagnifyingGlassIcon size={20} aria-hidden />} sx={{ mt: 1.5 }}>Se dine data</Button>
-      <Typography variant="h2">Glem mig</Typography>
-      <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage, og vores mailleverandør sletter din adresse efter 28 dage. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Læs mere</MuiLink></Typography>
-      {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
-        {confirming ? <>
-          <Button autoFocus onClick={() => setConfirming(false)} disabled={busy} variant="outlined">Behold kontoen</Button>
-          <Button color="error" variant="contained" loading={busy} onClick={() => run(async () => { await deleteAccount(); onForgotten(); signedOut(); })}>Slet alt om mig</Button>
-        </> : <Button color="error" variant="outlined" disabled={busy} onClick={() => setConfirming(true)}>Glem mig</Button>}
-      </Box>
-      <Typography sx={{ mt: 3 }}><MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Sådan bruger vi dine oplysninger</MuiLink></Typography>
+      <Section>
+        <Typography>Du er logget ind som <strong style={{ overflowWrap: "anywhere" }}>{account.email}</strong>.</Typography>
+        <Typography>Du har gemt {formatCount(countOf(mine, "gemt"))} og besøgt {formatCount(countOf(mine, "besoegt"))}. {pending > 0
+          ? "De seneste ændringer bliver sendt til kontoen, når du har net."
+          : "Listen er den samme på alle enheder, hvor du er logget ind."}</Typography>
+        <Button variant="outlined" disabled={busy} onClick={() => run(async () => { await logout(); signedOut(); })}>Log ud</Button>
+        <Typography variant="body2" color="text.secondary">Når du logger ud, fjernes listen fra denne browser, men den bliver på kontoen.</Typography>
+        {error && !confirming && <Alert severity="error">{error}</Alert>}
+      </Section>
+      <Section title="Dine data">
+        <Typography>Se alt, vi har gemt om dig, og hent det som PDF eller JSON. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Sådan bruger vi dine oplysninger</MuiLink></Typography>
+        <Button variant="outlined" component={Link} to={{ pathname: "/konto/data", search }} startIcon={<ListMagnifyingGlassIcon size={20} aria-hidden />}>Se dine data</Button>
+      </Section>
+      <Section title="Glem mig">
+        <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage, og vores mailleverandør sletter din adresse efter 28 dage. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Læs mere</MuiLink></Typography>
+        {error && confirming && <Alert severity="error">{error}</Alert>}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {confirming ? <>
+            <Button autoFocus onClick={() => setConfirming(false)} disabled={busy} variant="outlined">Behold kontoen</Button>
+            <Button color="error" variant="contained" loading={busy} onClick={() => run(async () => { await deleteAccount(); onForgotten(); signedOut(); })}>Slet alt om mig</Button>
+          </> : <Button color="error" variant="outlined" disabled={busy} onClick={() => setConfirming(true)}>Glem mig</Button>}
+        </Box>
+      </Section>
     </>
   );
 }

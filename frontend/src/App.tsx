@@ -1,8 +1,8 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useMatch, useNavigate } from "react-router";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, matchPath, useLocation, useNavigate } from "react-router";
 import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
 import { useAccount } from "./account";
 import { Account } from "./components/Account";
@@ -23,7 +23,7 @@ import { choiceOf, historic, prehistoric } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
 import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
-import { siteName } from "./site";
+import { frontTitle, siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
 const MapView = lazy(() => import("./components/MapView"));
@@ -40,10 +40,14 @@ export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
-  const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
   const isPage = pathname === "/om" || pathname === "/konto" || pathname === "/konto/data" || pathname === "/privatliv";
-  const isDetails = pathname.startsWith("/fortidsminde/");
-  const isList = !isDetails && !isPage;
+  // Siderne dækker guiden, som bliver stående, så man vender tilbage til det samme. Har man ikke set den endnu, venter den med at hente kortet.
+  const [seen, setSeen] = useState<string>();
+  if (!isPage && seen !== pathname) setSeen(pathname);
+  const guidePath = isPage ? seen ?? "/" : pathname;
+  const id = Number(matchPath("/fortidsminde/:id", guidePath)?.params.id) || undefined;
+  const isDetails = guidePath.startsWith("/fortidsminde/");
+  const isList = !isDetails;
 
   const mapRef = useRef<MapRef>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -97,6 +101,16 @@ export function App() {
   const setQuery = useCallback((text: string) => change({ q: text }), [change]);
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
   const back = () => navigate({ pathname: "/", search });
+  const leavePage = () => navigate({ pathname: guidePath, search });
+  // Fokus vender tilbage til det link, der åbnede siden.
+  const opener = useRef<{ link: Element | null; path: string }>(undefined);
+  useLayoutEffect(() => { if (isPage && seen !== undefined) opener.current = { link: document.activeElement, path: seen }; }, [isPage]);
+  useEffect(() => {
+    if (isPage) return;
+    if (guidePath === "/") document.title = frontTitle;
+    if (opener.current?.path === guidePath && opener.current.link instanceof HTMLElement) opener.current.link.focus({ preventScroll: true });
+    opener.current = undefined;
+  }, [isPage, guidePath]);
 
   // En ny fritekstsøgning eller ens egne steder flytter kortet til resultaterne, så snart både kort og resultater er klar.
   const marks = useMine();
@@ -136,10 +150,10 @@ export function App() {
   const halfOffset = desktop ? 0 : -Math.round((window.innerHeight * 0.55 - peekHeight) / 2);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
-    if (id === undefined && !isPage) return;
+    if (id === undefined) return;
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
-  }, [id, isPage, pathname]);
+  }, [id, guidePath]);
   useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 14, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
   const spots = useMemo<Spot[]>(() => {
     if (!selected?.access) return [];
@@ -252,7 +266,7 @@ export function App() {
       <FilterTags filters={filters} onChange={change} />
     </Box>
   );
-  const content = pathname === "/om" ? <About onBack={back} /> : pathname === "/konto" ? <Account onBack={back} /> : pathname === "/konto/data" ? <AccountData onBack={() => navigate({ pathname: "/konto", search })} /> : pathname === "/privatliv" ? <Privacy onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
+  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
@@ -270,8 +284,9 @@ export function App() {
   // Detaljerne overtager periodernes plads, så de får luft, uden at kortet flytter sig.
   const wide = isDetails && panel;
 
-  if (desktop) {
-    return (
+  let guide = null;
+  if (seen === undefined) { /* Ikke åbnet endnu. */ } else if (desktop) {
+    guide = (
       <Box sx={{ height: "100dvh", display: "flex" }}>
         {!panel && (
           <Box component="section" aria-label="Sidebar" sx={{ width: railWidth, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, pt: 1.25, bgcolor: "background.paper", color: "text.primary" }}>
@@ -302,43 +317,49 @@ export function App() {
         {alerts}
       </Box>
     );
-  }
-  return (
-    <Box sx={{ height: "100dvh", position: "relative", overflow: "hidden" }}>
-      {isList && <header><Typography component="h1" sx={visuallyHidden}>{siteName}</Typography></header>}
-      <Box component="section" aria-label="Kort" 
-        sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
-          // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
-          // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
-          "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
-          "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{layerPicker}</Box>
-      <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
-      <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
-        <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
-          sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
-          <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
-          <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
-        </ButtonBase>
-        {worthButton}
-        {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
+  } else {
+    guide = (
+      <Box sx={{ height: "100dvh", position: "relative", overflow: "hidden" }}>
+        {isList && <header><Typography component="h1" sx={visuallyHidden}>{siteName}</Typography></header>}
+        <Box component="section" aria-label="Kort" 
+          sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
+            // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
+            // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
+            "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
+            "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{layerPicker}</Box>
+        <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
+        <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
+          <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
+            sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
+            <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
+            <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
+          </ButtonBase>
+          {worthButton}
+          {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
+        </Box>
+        <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
+          <Box component="main" ref={scroller}>
+            {content}
+            {isList && <Box sx={{ px: 2.5, py: 2, display: "flex", gap: 3 }}>
+              {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
+              <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
+           </Box>}
+          </Box>
+        </Sheet>
+        <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>
+            <Typography variant="h2">Vælg periode</Typography>
+            <IconButton aria-label="Luk" onClick={() => setDrawer(false)}><XIcon size={22} /></IconButton>
+          </Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>{profile}</Box>
+        </Drawer>
+        {alerts}
       </Box>
-      <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
-        <Box component="main" ref={scroller}>
-          {content}
-          {isList && <Box sx={{ px: 2.5, py: 2, display: "flex", gap: 3 }}>
-            {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
-            <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
-         </Box>}
-        </Box>
-      </Sheet>
-      <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>
-          <Typography variant="h2">Vælg periode</Typography>
-          <IconButton aria-label="Luk" onClick={() => setDrawer(false)}><XIcon size={22} /></IconButton>
-        </Box>
-        <Box sx={{ flex: 1, minHeight: 0 }}>{profile}</Box>
-      </Drawer>
-      {alerts}
-    </Box>
-  );
+    );
+  }
+  const page = pathname === "/om" ? <About onBack={leavePage} /> : pathname === "/konto" ? <Account onBack={leavePage} /> : pathname === "/konto/data" ? <AccountData onBack={() => navigate({ pathname: "/konto", search })} /> : <Privacy onBack={leavePage} />;
+  return <>
+    <Box sx={{ height: "100%", visibility: isPage ? "hidden" : undefined }}>{guide}</Box>
+    {isPage && page}
+  </>;
 }

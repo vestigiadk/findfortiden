@@ -25,6 +25,9 @@ export const formatDistance = (m: number) =>
   m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${number.format(m < 9950 ? m / 1000 : Math.round(m / 1000))} km`;
 
 /** Skriver kortudsnittet i adressen uden at lave et nyt trin i historikken. */
+/** Udsnittet i den adresse, man kom med. Et klik på et link fjerner det, og kortet kan stadig være ved at blive hentet. */
+export const firstHash = window.location.hash;
+
 export function writeView(map: MapRef | null) {
   if (!map) return;
   const { lat, lng } = map.getCenter();

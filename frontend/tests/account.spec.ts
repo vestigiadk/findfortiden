@@ -188,3 +188,47 @@ test("privatlivssiden er tilgængelig, og uden konti er der ingen link til login
   await expect(page.getByRole("link", { name: /^Om/ })).toBeAttached();
   await expect(page.getByRole("link", { name: /Log ind|konto/i })).toHaveCount(0);
 });
+
+test("en side dækker guiden, og man vender tilbage til det samme sted", async ({ page }, { project }) => {
+  await start(page, "/?type=Rundh%C3%B8j#13.0/56.2000/10.5000", { saved: {}, visited: {} });
+  const link = page.getByRole("link", { name: /^Om/ });
+  if (project.name === "mobil") await page.getByRole("button", { name: "Gør listen større" }).click();
+  await expect(page).toHaveURL(/#13\.0\/56\.2000/);
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Om guiden" })).toBeVisible();
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page.getByRole("region", { name: "Kort" })).toHaveCount(0);
+  await accessible(page);
+  await page.getByRole("button", { name: "Tilbage til kortet" }).click();
+  await expect(page).toHaveURL(/\/\?type=Rundh%C3%B8j#13\.0\/56\.2000/);
+  await expect(page).toHaveTitle("Find fortiden – Danmarks fortidsminder");
+  await expect(link).toBeFocused();
+});
+
+test("fra et fortidsminde kommer man tilbage til det samme fortidsminde", async ({ page }, { project }) => {
+  test.skip(project.name === "mobil", "Linket står kun i sidebaren.");
+  await start(page, "/fortidsminde/3", { saved: {}, visited: {} });
+  const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await expect(page).toHaveTitle(new RegExp(name));
+  await page.getByRole("link", { name: "Log ind" }).click();
+  await page.getByRole("link", { name: "Sådan bruger vi dine oplysninger" }).click();
+  await expect(page).toHaveTitle(/^Privatliv/);
+  await page.getByRole("button", { name: "Tilbage til kortet" }).click();
+  await expect(page).toHaveURL(/\/fortidsminde\/3/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page).toHaveTitle(new RegExp(name));
+});
+
+test("en side, der åbnes direkte, henter ikke kortet, før man går til det", async ({ page }) => {
+  let fetched = 0;
+  page.on("request", (r) => { if (/MapView/.test(r.url())) fetched++; });
+  await start(page, "/om#13.0/56.2000/10.5000");
+  await expect(page.getByRole("heading", { level: 1, name: "Om guiden" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(fetched).toBe(0);
+  await page.getByRole("button", { name: "Tilbage til kortet" }).click();
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page).toHaveURL(/\/#13\.0\/56\.2000/);
+  await expect(page).toHaveTitle("Find fortiden – Danmarks fortidsminder");
+});
