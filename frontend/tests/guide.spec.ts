@@ -20,6 +20,8 @@ async function expand(page: Page) {
 }
 
 async function accessible(page: Page, ...except: string[]) {
+  // Midt i en farveovergang måler axe en farve, der er væk igen lige efter.
+  await page.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== "running"));
   const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
 }
@@ -538,4 +540,66 @@ test("kortvælgeren er skjult, når serveren kun har OpenStreetMap", async ({ pa
   await page.goto("/?kort=terraen");
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByRole("button", { name: /Vælg kort/ })).toHaveCount(0);
+});
+
+const toggle = (page: Page, name: string) => page.getByRole("article").getByRole("button", { name, exact: true });
+
+test("et fortidsminde kan gemmes og mærkes som besøgt, og det huskes", async ({ page }) => {
+  const { seen, errors } = await start(page, "/fortidsminde/3");
+  await toggle(page, "Gem").click();
+  await expect(toggle(page, "Gemt")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Husket i denne browser")).toBeVisible();
+  await page.goto("/fortidsminde/5");
+  await toggle(page, "Besøgt").click();
+  await page.reload();
+  await expect(toggle(page, "Besøgt")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle(page, "Gem")).toHaveAttribute("aria-pressed", "false");
+  await accessible(page);
+  await expect(page).toHaveURL(/#14\.0\/56\.2/);
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+
+  // Kortet flytter til stederne, og listen viser dem alle uden at spørge serveren.
+  const before = seen.length;
+  await page.getByRole("button", { name: "Gemt 1" }).click();
+  await expect(page).toHaveURL(/mine=gemt.*#14\.0\/56\.2/);
+  await expect(page.getByText("1 gemt fortidsminde", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Besøgt 1" }).click();
+  await expect(page.getByText("2 gemte eller besøgte fortidsminder")).toBeVisible();
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Kalø"); // Den nyeste står først.
+  await expect(rows.first().getByRole("img", { name: "Besøgt" })).toBeAttached();
+  await accessible(page);
+  expect(seen.slice(before).filter((u) => u.includes("mine") || u.includes("/groups"))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("knapperne til egne steder er skjult, indtil der er nogen", async ({ page }) => {
+  await start(page);
+  await expect(page.getByRole("button", { name: /I nærheden/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Gemt|Besøgt)/ })).toHaveCount(0);
+});
+
+test("et tomt filter på egne steder forklarer, hvad man gør", async ({ page }) => {
+  await start(page, "/?mine=gemt");
+  await expand(page);
+  await expect(page.getByText("vælg »Gem«")).toBeVisible();
+  await page.getByRole("button", { name: "Ryd filtre" }).click();
+  await expect(page).not.toHaveURL(/mine=/);
+});
+
+test("ødelagte data i browseren stopper ikke guiden", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mine-fortidsminder", '{"gemt":{"x":1,"3":"2026-12-30T10:00:00Z"},"besoegt":7'));
+  const { errors } = await start(page, "/fortidsminde/3");
+  await toggle(page, "Besøgt").click();
+  await expect(toggle(page, "Besøgt")).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("guiden siger til, når browseren ikke kan huske", async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException("Fuld", "QuotaExceededError"); }; });
+  await start(page, "/fortidsminde/3");
+  await toggle(page, "Gem").click();
+  await expect(page.getByText("Din browser kan ikke huske det")).toBeVisible();
 });

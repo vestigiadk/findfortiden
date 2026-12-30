@@ -8,6 +8,7 @@ import { dropHovered, showsOnMap } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
 import { ink } from "../theme";
+import { MineMarks } from "./Mine";
 import { Mark } from "./Worth";
 
 export type Row = Omit<Monument, "dating"> & { distance?: number };
@@ -54,6 +55,7 @@ function MonumentRow({ row: m, inGroup = false }: { row: Row; inGroup?: boolean 
           <Typography variant="body2" color="text.secondary">{inGroup ? p.label : `${m.type}, ${p.label.toLowerCase()}`}</Typography>
           <Mark attraction={m.attraction} sign={m.sign} />
         </Box>
+        <MineMarks id={m.id} />
         <Distance m={m.distance} />
       </ButtonBase>
     </li>
