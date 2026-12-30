@@ -62,6 +62,7 @@ type server struct {
 	index    string
 	tiles    http.Handler // nil uden nøgle til Datafordeleren
 	accounts Accounts
+	codes    *limiter
 }
 
 const (
@@ -81,7 +82,7 @@ func New(db Store, frontend fs.FS, tiles http.Handler, accounts Accounts) (http.
 	if !strings.Contains(string(index), metaStart) || !strings.Contains(string(index), metaEnd) {
 		return nil, errors.New("index.html mangler markeringen af metadata")
 	}
-	s := &server{db: db, frontend: frontend, index: string(index), tiles: tiles, accounts: accounts}
+	s := &server{db: db, frontend: frontend, index: string(index), tiles: tiles, accounts: accounts, codes: newLimiter(maxCodesPerHour, time.Hour)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz)
 	s.registerAPI(mux)

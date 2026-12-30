@@ -31,6 +31,8 @@ const (
 	loginCookie   = "__Host-login"
 	sessionCookie = "__Host-session"
 
+	maxCodesPerHour = 10 // til samme forbindelse, som en skole eller et bibliotek kan være fælles om
+
 	maxLoginBody = 1 << 10
 	maxMarksBody = 6 << 20
 )
@@ -139,6 +141,10 @@ func (s *server) accountLogin(w http.ResponseWriter, r *http.Request) {
 		Email string `json:"email"`
 	}
 	if !readBody(w, r, maxLoginBody, &in) {
+		return
+	}
+	if !s.codes.allow(clientNetwork(r), time.Now()) {
+		problem(w, http.StatusTooManyRequests, "Der er sendt for mange koder fra din forbindelse. Prøv igen om en time.")
 		return
 	}
 	token, err := s.accounts.StartLogin(r.Context(), in.Email)
