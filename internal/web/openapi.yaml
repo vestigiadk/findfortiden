@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Find fortiden
+  title: Find Fortiden
   version: "1"
   description: |
     Beskyttede fortidsminder fra registeret Fund og Fortidsminder (Slots- og

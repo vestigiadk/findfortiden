@@ -202,7 +202,7 @@ test("en side dækker guiden, og man vender tilbage til det samme sted", async (
   await accessible(page);
   await page.getByRole("button", { name: "Tilbage til kortet" }).click();
   await expect(page).toHaveURL(/\/\?type=Rundh%C3%B8j#13\.0\/56\.2000/);
-  await expect(page).toHaveTitle("Find fortiden – Danmarks fortidsminder");
+  await expect(page).toHaveTitle("Find Fortiden – Danmarks fortidsminder");
   await expect(link).toBeFocused();
 });
 
@@ -230,5 +230,5 @@ test("en side, der åbnes direkte, henter ikke kortet, før man går til det", a
   await page.getByRole("button", { name: "Tilbage til kortet" }).click();
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page).toHaveURL(/\/#13\.0\/56\.2000/);
-  await expect(page).toHaveTitle("Find fortiden – Danmarks fortidsminder");
+  await expect(page).toHaveTitle("Find Fortiden – Danmarks fortidsminder");
 });

@@ -237,7 +237,7 @@ func TestLettermint(t *testing.T) {
 	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got["text"].(string), "012345") || strings.Contains(got["subject"].(string), "012345") || got["from"] != "Find fortiden <log-ind@findfortiden.dk>" {
+	if !strings.Contains(got["text"].(string), "012345") || strings.Contains(got["subject"].(string), "012345") || got["from"] != "Find Fortiden <log-ind@findfortiden.dk>" {
 		t.Errorf("forkert mail: %v", got)
 	}
 	status, answer = http.StatusUnprocessableEntity, `{"error":{"code":"VALIDATION_ERROR","message":"Recipient 'gorm@example.com' is not a verified team member."}}`

@@ -23,8 +23,8 @@ var mailClient = &http.Client{Timeout: 8 * time.Second}
 func (m Lettermint) SendCode(ctx context.Context, to, code string) error {
 	// Koden står ikke i emnet, som indgår i leverandørens logge og i notifikationer på låste skærme.
 	body, err := json.Marshal(map[string]any{
-		"from": "Find fortiden <" + m.From + ">", "to": []string{to},
-		"subject": "Din kode til Find fortiden", "text": text(code),
+		"from": "Find Fortiden <" + m.From + ">", "to": []string{to},
+		"subject": "Din kode til Find Fortiden", "text": text(code),
 		"settings": map[string]bool{"track_opens": false, "track_clicks": false},
 	})
 	if err != nil {
@@ -56,7 +56,7 @@ func (m Lettermint) SendCode(ctx context.Context, to, code string) error {
 }
 
 func text(code string) string {
-	return "Din kode til Find fortiden er " + code + ".\n\n" +
+	return "Din kode til Find Fortiden er " + code + ".\n\n" +
 		"Skriv den på siden, hvor du er ved at logge ind. Koden virker i 10 minutter.\n\n" +
 		"Har du ikke bedt om en kode, kan du se bort fra denne mail. Ingen kan logge ind uden koden, så giv den ikke videre.\n"
 }
