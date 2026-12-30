@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-import { mockApi, neighbours } from "./api";
+import { expect, type Page } from "@playwright/test";
+import { mockApi, neighbours, test } from "./api";
 
 const isMobile = () => test.info().project.name === "mobil";
 
@@ -123,6 +123,7 @@ test("forside og om-side er tilgængelige", async ({ page }) => {
 });
 
 test("afsenderen står på alle sider", async ({ page }) => {
+  await mockApi(page);
   for (const path of ["/", "/fortidsminde/1", "/om", "/privatliv"]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: "Vestigia", exact: true }).filter({ visible: true }).first()).toHaveAttribute("href", "https://vestigia.dk/");
@@ -134,6 +135,7 @@ test("afsenderen står på alle sider", async ({ page }) => {
 });
 
 test("alle ikoner findes", async ({ page, request }) => {
+  await mockApi(page);
   await page.goto("/om");
   const links = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((all) => all.map((l) => l.getAttribute("href")!));
   expect(links).toHaveLength(4);
