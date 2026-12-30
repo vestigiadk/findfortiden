@@ -21,6 +21,6 @@ locals {
   accounts_environment = var.lettermint_token == "" ? {} : {
     ACCOUNTS_DATABASE_URL = replace(local.database_url.web, "/${scaleway_rdb_database.main.name}?", "/${scaleway_rdb_database.accounts.name}?")
     MAIL_TOKEN            = var.lettermint_token
-    MAIL_FROM             = "log-ind@mail.findfortiden.dk"
+    MAIL_FROM             = "log-ind@findfortiden.dk"
   }
 }
