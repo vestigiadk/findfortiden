@@ -350,7 +350,7 @@ export function App() {
               {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
               <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
            </Box>}
-            {isDetails && <Sender sx={{ mx: 2.5, mt: 1, mb: 2.5, minHeight: 44 }} />}
+            {isDetails && <Sender sx={{ mx: 2.5, mt: 1.5, mb: 2.5, minHeight: 44 }} />}
           </Box>
         </Sheet>
         <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>

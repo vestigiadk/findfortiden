@@ -17,7 +17,7 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
       </Section>
       <Section title="Hvem står bag">
-        <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", my: 1 }}>
+        <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", mt: 1, mb: 3 }}>
           <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 72, width: "auto" }} />
         </Link>
         <Typography>
