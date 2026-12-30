@@ -207,8 +207,7 @@ test("en side dækker guiden, og man vender tilbage til det samme sted", async (
   await expect(link).toBeFocused();
 });
 
-test("fra et fortidsminde kommer man tilbage til det samme fortidsminde", async ({ page }, { project }) => {
-  test.skip(project.name === "mobil", "Linket står kun i sidebaren.");
+test("fra et fortidsminde kommer man tilbage til det samme fortidsminde", async ({ page }) => {
   await start(page, "/fortidsminde/3", { saved: {}, visited: {} });
   const name = await page.getByRole("heading", { level: 1 }).innerText();
   await expect(page).toHaveTitle(new RegExp(name));

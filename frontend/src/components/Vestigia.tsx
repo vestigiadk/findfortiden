@@ -6,10 +6,10 @@ export const vestigiaUrl = "https://vestigia.dk/";
 const Mark = ({ height }: { height: number }) => <Box component="img" src={mark} alt="" sx={{ height, width: "auto", flexShrink: 0 }} />;
 
 /** Afsenderen under guidens navn. */
-export function Sender({ sx }: { sx?: SxProps }) {
+export function Sender({ small, sx }: { small?: boolean; sx?: SxProps }) {
   return (
-    <Link href={vestigiaUrl} underline="hover" sx={{ display: "flex", width: "fit-content", alignItems: "center", gap: 1, mt: 0.5, minHeight: 28, fontSize: 13, lineHeight: 1.2, color: "text.secondary", ...sx }}>
-      <Mark height={28} />Vestigia
+    <Link href={vestigiaUrl} underline="hover" sx={{ display: "flex", width: "fit-content", alignItems: "center", gap: small ? 0.75 : 1, mt: 0.5, minHeight: small ? 24 : 28, fontSize: small ? 12 : 13, lineHeight: 1.2, color: "text.secondary", ...sx }}>
+      <Mark height={small ? 20 : 28} />Vestigia
     </Link>
   );
 }

@@ -11,6 +11,7 @@ import { Privacy } from "./components/Privacy";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { LayerPicker } from "./components/LayerPicker";
+import { MapLinks } from "./components/MapLinks";
 import { MineFilter } from "./components/Mine";
 import { Profile } from "./components/Profile";
 import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
@@ -300,7 +301,12 @@ export function App() {
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
   );
-  const layerPicker = meta.data?.mapLayers && <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10 }}><LayerPicker chosen={layer} compact={!desktop} onChange={setLayer} /></Box>;
+  const mapButtons = (
+    <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
+      {meta.data?.mapLayers && <LayerPicker chosen={layer} compact={!desktop} onChange={setLayer} />}
+      <MapLinks />
+    </Box>
+  );
   const alerts = <>
     <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem("")} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
       <Alert severity="warning" variant="filled" onClose={() => setProblem("")}>{problem}</Alert>
@@ -334,14 +340,12 @@ export function App() {
               <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
                 <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
               </Typography>
-              {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }} variant="body2" sx={{ p: 1, whiteSpace: "nowrap" }}>{account.data === null ? "Log ind" : "Konto"}</MuiLink>}
-              <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
               <IconButton id={panel ? "fold" : undefined} aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>
             </Box>
             {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
             {isList && listHeader}
             <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
-            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.75 }}><Sender sx={{ mx: "auto", mt: 0 }} /></Box>
+            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.5 }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
           </Box>
           {/* Logoet bliver stående, mens resten glider. Ved siden af navnet er det kun pynt for skærmlæsere og tastatur. */}
           <Link to={home} title={panel ? undefined : siteName} aria-label={siteName} aria-hidden={panel || undefined} tabIndex={panel ? -1 : undefined} style={{ position: "absolute", top: (headerHeight - logoSize) / 2, left: panel ? 20 : (railWidth - logoSize) / 2, borderRadius: "50%", transition: slide("left") }}><Logo size={logoSize} /></Link>
@@ -349,7 +353,7 @@ export function App() {
         {!(wide && settled) && <Box sx={{ position: "absolute", top: 0, bottom: 0, left: panel ? panelWidth : railWidth, zIndex: 1, width: profileWidth, boxShadow: shadow, transition: slide("left") }}>{profile}</Box>}
         <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ position: "absolute", top: 0, bottom: 0, right: 0, left: mapLeft, zIndex: 0 }}>
           {map}
-          {layerPicker}
+          {mapButtons}
         </Box>
         {alerts}
       </Box>
@@ -363,7 +367,7 @@ export function App() {
             // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
             // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
             "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
-            "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{layerPicker}</Box>
+            "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
         <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
           <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
@@ -377,10 +381,6 @@ export function App() {
         <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
           <Box component="main" ref={scroller}>
             {content}
-            {isList && <Box sx={{ px: 2.5, py: 2, display: "flex", gap: 3 }}>
-              {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
-              <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
-           </Box>}
             <Sender sx={{ mx: "auto", mt: 1.5, mb: 2.5, minHeight: 44 }} />
           </Box>
         </Sheet>
