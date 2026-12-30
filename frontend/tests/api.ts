@@ -109,6 +109,17 @@ export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visit
     }
     if (call === "DELETE /session") { server.signedIn = false; return done(); }
     if (!server.signedIn) return problem(401, "Du er ikke logget ind længere.");
+    if (call === "GET /data") {
+      const list = (kind: keyof Marks) => Object.entries(server.marks[kind]).map(([id, markedAt]) => {
+        const m = monuments.find((x) => x.id === Number(id));
+        return { kind, monumentId: Number(id), name: m?.name, type: m?.type, url: `https://findfortiden.dk/fortidsminde/${id}`, markedAt };
+      });
+      return r.fulfill({ headers: { "Content-Disposition": "attachment" }, json: {
+        generatedAt: "2026-12-30T10:00:00Z", controller: { name: "Vestigia", address: "Vej 1", cvr: "1" }, about: [{ title: "Dine rettigheder", text: "Du kan klage." }],
+        account: { email: server.email, createdAt: "2026-12-30T10:00:00Z" }, marks: [...list("saved"), ...list("visited")],
+        sessions: [{ lastUsedAt: "2026-12-30T10:00:00Z", current: true }], logins: [],
+      } satisfies components["schemas"]["AccountData"] });
+    }
     if (call === "DELETE ") { server.signedIn = false; server.marks = { saved: {}, visited: {} }; return done(); }
     if (call === "POST /marks") {
       server.marks = { saved: { ...body.saved, ...server.marks.saved }, visited: { ...body.visited, ...server.marks.visited } };

@@ -7,8 +7,10 @@ export type Marked = Readonly<Record<number, string>>;
 export type Mine = Readonly<Record<MineKind, Marked>>;
 
 type State = Mine & {
-  /** Kontoen, listen hører til. Bliver stående, hvis man bliver logget ud af sig selv, så intet går tabt. */
+  /** Kontoen, listen hører til. */
   readonly konto?: string;
+  /** Man er blevet logget ud et andet sted fra, eller login er udløbet. */
+  readonly loggetUd?: true;
   /** Ændringer, kontoen ikke har fået endnu: tidspunktet for et nyt mærke eller null for et fjernet. */
   readonly udestaar: Readonly<Record<`${MineKind}/${number}`, string | null>>;
 };
@@ -25,7 +27,7 @@ function parse(text: string | null): State {
     const read = (kind: MineKind): Marked =>
       Object.fromEntries(Object.entries(all?.[kind] ?? {}).filter(([id, time]) => Number(id) > 0 && typeof time === "string"));
     const udestaar = Object.fromEntries(Object.entries(all?.udestaar ?? {}).filter(([k, time]) => /^(gemt|besoegt)\/\d+$/.test(k) && (time === null || typeof time === "string")));
-    return { gemt: read("gemt"), besoegt: read("besoegt"), udestaar, ...(typeof all?.konto === "string" && { konto: all.konto }) };
+    return { gemt: read("gemt"), besoegt: read("besoegt"), udestaar, ...(typeof all?.konto === "string" && { konto: all.konto }), ...(all?.loggetUd === true && { loggetUd: true }) };
   } catch {
     return empty;
   }
@@ -56,6 +58,15 @@ export function writeMine(next: State): boolean {
   return stored;
 }
 export const clearMine = () => writeMine(empty);
+
+/**
+ * Fjerner kontoens liste, når man ikke længere er logget ind. Den ligger stadig på kontoen,
+ * medmindre brugeren har bedt os glemme sig, og så skal den også væk her. Ændringer, der
+ * ikke er sendt, ville gå tabt, så er der nogen, bliver listen stående til næste login.
+ */
+export function forgetSignedOut() {
+  if (current.konto && !Object.keys(current.udestaar).length) writeMine({ ...empty, loggetUd: true });
+}
 
 /** Sætter eller fjerner et mærke. Svarer false, hvis det hverken kan huskes her eller på en konto. */
 export function toggleMine(kind: MineKind, id: number): boolean {

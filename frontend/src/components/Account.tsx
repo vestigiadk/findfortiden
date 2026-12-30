@@ -1,23 +1,23 @@
 import { Alert, Box, Button, Link as MuiLink, TextField, Typography } from "@mui/material";
-import { ArrowLeftIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { type Account as AccountData, accountQuery, deleteAccount, enterCode, logout, requestCode, useAccount } from "../account";
+import { type Account as AccountInfo, accountQuery, deleteAccount, enterCode, logout, requestCode, useAccount } from "../account";
 import { ApiError } from "../api/client";
 import { formatCount } from "../geo";
 import { countOf, useMine } from "../mine";
 import { frontTitle, siteName } from "../site";
 import { LoadingRows, Notice } from "./ResultList";
 
-export function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+export function Page({ title, back = "Tilbage til listen", onBack, children }: { title: string; back?: string; onBack: () => void; children: ReactNode }) {
   useEffect(() => {
     document.title = `${title} – ${siteName}`;
     return () => { document.title = frontTitle; };
   }, [title]);
   return (
     <Box component="article" sx={{ pb: 4 }}>
-      <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>Tilbage til listen</Button>
+      <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />} sx={{ ml: 1.25, my: 0.5 }}>{back}</Button>
       <Box sx={{ px: 2.5, "& h2": { mt: 3, mb: 0.5 } }}>
         <Typography variant="h1" sx={{ mb: 1.5 }}>{title}</Typography>
         {children}
@@ -42,9 +42,12 @@ function useAction() {
 
 export function Account({ onBack }: { onBack: () => void }) {
   const { enabled, data, error, refetch } = useAccount();
+  const [forgotten, setForgotten] = useState(false);
   if (error && !data) return <Page title="Din konto" onBack={onBack}><Box sx={{ mx: -2.5 }}><Notice action="Prøv igen" onAction={() => refetch()}>Kontoen kunne ikke hentes. Tjek din forbindelse.</Notice></Box></Page>;
   if (enabled && data === undefined) return <LoadingRows />;
-  return <Page title="Din konto" onBack={onBack}>{data ? <SignedIn account={data} /> : <SignIn />}</Page>;
+  return <Page title="Din konto" onBack={onBack}>{data ? <SignedIn account={data} onForgotten={() => setForgotten(true)} />
+    : forgotten ? <Alert severity="success">Vi har glemt dig. Din konto og alle dine steder er slettet.</Alert>
+      : <SignIn />}</Page>;
 }
 
 // På en telefon kan siden blive hentet igen, mens man finder koden i sin mail.
@@ -93,8 +96,8 @@ function SignIn() {
   );
   return (
     <>
-      <Typography>{mine.konto
-        ? "Du er blevet logget ud. Log ind igen, så dine steder følger med til dine andre enheder."
+      <Typography>{mine.konto || mine.loggetUd
+        ? "Du er blevet logget ud. Log ind igen for at se listen på din konto."
         : "Med en konto følger dine gemte og besøgte steder med fra telefon til computer. Har du allerede gemt steder i denne browser, kommer de med."}</Typography>
       <Box component="form" onSubmit={send} noValidate sx={form}>
         <TextField label="Mailadresse" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required error={!!error} slotProps={{ htmlInput: { autoComplete: "email", maxLength: 254 } }} />
@@ -106,7 +109,7 @@ function SignIn() {
   );
 }
 
-function SignedIn({ account }: { account: AccountData }) {
+function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten: () => void }) {
   const { search } = useLocation();
   const client = useQueryClient();
   const mine = useMine();
@@ -114,35 +117,25 @@ function SignedIn({ account }: { account: AccountData }) {
   const { busy, error, run } = useAction();
   const signedOut = () => client.setQueryData(accountQuery.queryKey, null);
   const pending = Object.keys(mine.udestaar).length;
-
-  const download = () => run(async () => {
-    const latest = await client.fetchQuery({ ...accountQuery, staleTime: 0 });
-    const url = URL.createObjectURL(new Blob([JSON.stringify(latest, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "find-fortiden.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  });
   return (
     <>
       <Typography>Du er logget ind som <strong style={{ overflowWrap: "anywhere" }}>{account.email}</strong>.</Typography>
       <Typography sx={{ mt: 1 }}>Du har gemt {formatCount(countOf(mine, "gemt"))} og besøgt {formatCount(countOf(mine, "besoegt"))}. {pending > 0
         ? "De seneste ændringer bliver sendt til kontoen, når du har net."
         : "Listen er den samme på alle enheder, hvor du er logget ind."}</Typography>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
-        <Button variant="outlined" disabled={busy} onClick={() => run(async () => { await logout(); signedOut(); })}>Log ud</Button>
-        <Button variant="outlined" disabled={busy} onClick={download} startIcon={<DownloadSimpleIcon size={20} aria-hidden />}>Hent dine data</Button>
-      </Box>
+      <Button variant="outlined" disabled={busy} onClick={() => run(async () => { await logout(); signedOut(); })} sx={{ mt: 2 }}>Log ud</Button>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Når du logger ud, fjernes listen fra denne browser, men den bliver på kontoen.</Typography>
+      <Typography variant="h2">Dine data</Typography>
+      <Typography>Se alt, vi har gemt om dig, og hent det som PDF eller JSON.</Typography>
+      <Button variant="outlined" component={Link} to={{ pathname: "/konto/data", search }} startIcon={<ListMagnifyingGlassIcon size={20} aria-hidden />} sx={{ mt: 1.5 }}>Se dine data</Button>
+      <Typography variant="h2">Glem mig</Typography>
+      <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage.</Typography>
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-      <Typography variant="h2">Slet konto</Typography>
-      <Typography>Din mailadresse og hele listen bliver slettet med det samme og kan ikke hentes tilbage.</Typography>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
         {confirming ? <>
           <Button autoFocus onClick={() => setConfirming(false)} disabled={busy} variant="outlined">Behold kontoen</Button>
-          <Button color="error" variant="contained" loading={busy} onClick={() => run(async () => { await deleteAccount(); signedOut(); })}>Slet kontoen og listen</Button>
-        </> : <Button color="error" variant="outlined" disabled={busy} onClick={() => setConfirming(true)}>Slet konto</Button>}
+          <Button color="error" variant="contained" loading={busy} onClick={() => run(async () => { await deleteAccount(); onForgotten(); signedOut(); })}>Slet alt om mig</Button>
+        </> : <Button color="error" variant="outlined" disabled={busy} onClick={() => setConfirming(true)}>Glem mig</Button>}
       </Box>
       <Typography sx={{ mt: 3 }}><MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Sådan bruger vi dine oplysninger</MuiLink></Typography>
     </>

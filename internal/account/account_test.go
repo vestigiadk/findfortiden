@@ -208,6 +208,10 @@ func TestLogoutAndDelete(t *testing.T) {
 	if a, err := s.Get(t.Context(), computer); err != nil || len(a.Marks["saved"]) != 1 {
 		t.Errorf("den anden enhed blev også logget ud: %+v (fejl %v)", a, err)
 	}
+	d, err := s.Data(t.Context(), computer)
+	if err != nil || len(d.Sessions) != 1 || !d.Sessions[0].Current || len(d.Logins) != 2 || len(d.Marks["saved"]) != 1 {
+		t.Errorf("fik %+v (fejl %v)", d, err)
+	}
 	if err := s.Delete(t.Context(), computer); err != nil {
 		t.Fatal(err)
 	}
@@ -239,5 +243,20 @@ func TestScaleway(t *testing.T) {
 	status = http.StatusForbidden
 	if err := m.SendCode(t.Context(), "gorm@example.com", "012345"); err == nil || strings.Contains(err.Error(), "gorm") {
 		t.Errorf("ventede en fejl uden adressen, fik %v", err)
+	}
+}
+
+func TestPurge(t *testing.T) {
+	s, o := testService(t)
+	login(t, s, o, "gammel@example.com")
+	exec(t, s, `UPDATE login SET created_at = now() - interval '25 hours'`)
+	exec(t, s, `UPDATE session SET used_at = now() - interval '181 days'`)
+	login(t, s, o, "ny@example.com")
+	if err := s.Purge(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var logins, sessions int
+	if err := s.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM login), (SELECT count(*) FROM session)`).Scan(&logins, &sessions); err != nil || logins != 1 || sessions != 1 {
+		t.Errorf("%d koder og %d sessioner er tilbage, ventede 1 af hver (fejl %v)", logins, sessions, err)
 	}
 }

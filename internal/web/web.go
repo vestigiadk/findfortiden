@@ -46,6 +46,7 @@ type Store interface {
 	Search(ctx context.Context, f store.Filter, limit, offset int) ([]store.Monument, int, error)
 	Groups(ctx context.Context, f store.Filter, limit, offset int) (gs []store.Group, groups, total int, err error)
 	Get(ctx context.Context, id int) (store.Monument, error)
+	Named(ctx context.Context, ids []int) (map[int]store.Named, error)
 	WorthVisiting(ctx context.Context) (int, error)
 	Extras(ctx context.Context, id int) ([]wfs.Article, *wfs.Access, error)
 	Points(ctx context.Context, f store.Filter) ([]store.Point, error)

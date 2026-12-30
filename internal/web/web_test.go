@@ -35,6 +35,9 @@ func (f *fake) Groups(_ context.Context, fl store.Filter, _, _ int) ([]store.Gro
 	f.filter = fl
 	return []store.Group{{Monument: one, GroupID: 1, Count: 6, Types: []string{"Langhøj", "Rundhøj"}, Periods: []string{"Stenalder"}, AnySign: true}}, 80, 120, f.err
 }
+func (f *fake) Named(context.Context, []int) (map[int]store.Named, error) {
+	return map[int]store.Named{1: {Name: one.Name, Type: one.Type}}, f.err
+}
 func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 	if id != 1 {
 		return store.Monument{}, store.ErrNotFound

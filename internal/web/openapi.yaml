@@ -157,6 +157,30 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
+  /account/data:
+    get:
+      operationId: getAccountData
+      summary: Alt, guiden har gemt om brugeren
+      responses:
+        "200":
+          description: Oplysningerne og en beskrivelse af, hvad de bruges til
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountData" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /account/data.pdf:
+    get:
+      operationId: getAccountPdf
+      summary: De samme oplysninger som PDF
+      responses:
+        "200":
+          description: Et dokument på dansk
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
   /account/login:
     post:
       operationId: startLogin
@@ -475,6 +499,72 @@ components:
         worthVisiting: { type: integer, description: "Antal seværdigheder og steder med skilt" }
         mapLayers: { type: boolean, description: "Om /tiles er slået til" }
         accounts: { type: boolean, description: "Om /account er slået til" }
+    AccountData:
+      type: object
+      required: [generatedAt, controller, about, account, marks, sessions, logins]
+      additionalProperties: false
+      properties:
+        generatedAt: { type: string, format: date-time }
+        controller:
+          type: object
+          description: Den dataansvarlige
+          required: [name, address, cvr]
+          additionalProperties: false
+          properties:
+            name: { type: string }
+            address: { type: string }
+            cvr: { type: string }
+        about:
+          type: array
+          description: Hvad oplysningerne bruges til, og hvilke rettigheder man har
+          items:
+            type: object
+            required: [title, text]
+            additionalProperties: false
+            properties:
+              title: { type: string }
+              text: { type: string }
+        account:
+          type: object
+          required: [email, createdAt]
+          additionalProperties: false
+          properties:
+            email: { type: string }
+            createdAt: { type: string, format: date-time }
+        marks:
+          type: array
+          description: Nyeste først
+          items:
+            type: object
+            required: [kind, monumentId, url, markedAt]
+            additionalProperties: false
+            properties:
+              kind: { type: string, enum: [saved, visited] }
+              monumentId: { type: integer }
+              name: { type: string, description: "Mangler, hvis fortidsmindet ikke er i registeret længere" }
+              type: { type: string }
+              url: { type: string }
+              markedAt: { type: string, format: date-time }
+        sessions:
+          type: array
+          description: Browsere, der er logget ind
+          items:
+            type: object
+            required: [lastUsedAt, current]
+            additionalProperties: false
+            properties:
+              lastUsedAt: { type: string, format: date-time, description: "Opdateres højst én gang i døgnet" }
+              current: { type: boolean, description: "Den browser, der spørger" }
+        logins:
+          type: array
+          description: Koder sendt på mail inden for omkring et døgn
+          items:
+            type: object
+            required: [sentAt, attempts]
+            additionalProperties: false
+            properties:
+              sentAt: { type: string, format: date-time }
+              attempts: { type: integer, description: "Brugte forsøg. En brugt kode står som 5" }
     Marks:
       type: object
       required: [saved, visited]
