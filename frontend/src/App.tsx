@@ -25,6 +25,7 @@ import { at, denmark, distance, formatCount, type Position, writeView } from "./
 import { choiceOf, historic, prehistoric } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
+import { useOnline } from "./offline";
 import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
 import { frontTitle, siteName } from "./site";
 
@@ -107,6 +108,7 @@ export function App() {
 
   const meta = useMeta();
   const account = useAccount();
+  const online = useOnline();
   const chosenLayer = new URLSearchParams(search).get("kort");
   const layer = meta.data?.mapLayers ? layerOf(chosenLayer) : undefined;
   const setLayer = (id: LayerId | undefined) => {
@@ -266,6 +268,10 @@ export function App() {
           : mine.some((k) => countOf(marks, k))
             ? <Notice action="Fjern de andre filtre" onAction={() => change({ ...noFilters, mine })}>Ingen af dine steder passer til resten af din søgning.</Notice>
             : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
+  ) : list.error && !online && points.data ? (
+    countOf(marks, "gemt")
+      ? <Notice action="Vis dine gemte steder" onAction={() => change({ ...noFilters, mine: ["gemt"] })}>Du er uden net. Dine gemte steder og »I nærheden« virker stadig.</Notice>
+      : <Notice>Du er uden net. »I nærheden« virker stadig.</Notice>
   ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
     : !list.data ? <LoadingRows />
       : total === 0 ? (
