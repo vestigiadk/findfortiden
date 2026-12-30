@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-import { mockAccounts, mockApi } from "./api";
+import { expect, type Page } from "@playwright/test";
+import { mockAccounts, mockApi, test } from "./api";
 
 const time = "2026-12-01T10:00:00Z";
 const button = (page: Page, name: string) => page.getByRole("article").getByRole("button", { name, exact: true });
@@ -126,9 +126,10 @@ test("brugeren kan se og hente alt, der er gemt", async ({ page }) => {
   await expect(page.getByText("(den, du bruger nu)")).toBeVisible();
   await expect(page.getByRole("link", { name: "Hent som PDF" })).toHaveAttribute("href", "/api/v1/account/data.pdf");
   await accessible(page);
-  const file = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Hent som JSON" }).click();
-  expect((await file).suggestedFilename()).toBe("find-fortiden-mine-data.json");
+  // Et klik ville hente filen uden om de faste svar.
+  const json = page.getByRole("link", { name: "Hent som JSON" });
+  await expect(json).toHaveAttribute("href", "/api/v1/account/data");
+  await expect(json).toHaveAttribute("download", "find-fortiden-mine-data.json");
   await page.getByRole("button", { name: "Tilbage til din konto" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Din konto" })).toBeVisible();
 });

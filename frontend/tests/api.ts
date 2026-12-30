@@ -1,7 +1,17 @@
-import type { Page, Route } from "@playwright/test";
+import { test as base, expect, type Page, type Route } from "@playwright/test";
 import type { components } from "../src/api/schema";
 
 type Monument = components["schemas"]["Monument"];
+
+/** Fejler, hvis siden kalder API'et uden et fast svar fra mockApi eller mockAccounts. */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    const unanswered: string[] = [];
+    await context.route("**/api/**", (r) => { unanswered.push(r.request().url()); return r.abort(); });
+    await use(context);
+    expect(unanswered, "Kald uden fast svar").toEqual([]);
+  },
+});
 
 export const monuments: Monument[] = [
   { id: 1, name: "Store Jellingsten", type: "Runesten", dating: "Vikingetid", period: "Vikingetid", lon: 9.42, lat: 55.756, attraction: "world", sign: true },
