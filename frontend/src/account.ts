@@ -88,7 +88,7 @@ export function useAccount() {
 }
 
 export const requestCode = async (email: string) => { check(await api.POST("/account/login", { body: { email } })); };
-export const enterCode = async (code: string) => { check(await api.POST("/account/session", { body: { code } })); };
+export const enterCode = async (code: string, remember: boolean) => { check(await api.POST("/account/session", { body: { code, remember } })); };
 
 /** Sender det sidste til kontoen, logger ud og fjerner listen fra browseren. */
 export const logout = () => inTurn(async () => {

@@ -27,9 +27,10 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <Section title="Når du besøger guiden">
         <Typography>Når nogen besøger guiden, også uden konto, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Hvilke sider det gælder, gemmes ikke.</Typography>
         <Typography>Beder du om en kode til at logge ind, husker serveren også din IP-adresse i op til en time for at begrænse misbrug. Den bliver ikke skrevet i databasen.</Typography>
+        <Typography>Din browser henter kortet direkte hos OpenStreetMap, som drives af en britisk fond. De kan derfor se din IP-adresse og det udsnit af kortet, du kigger på. Fonden fortæller selv om det i <Link href="https://osmfoundation.org/wiki/Privacy_Policy">sin privatlivspolitik</Link>. Terræn, luftfoto og gamle kort går gennem vores egen server.</Typography>
       </Section>
       <Section title="Cookies">
-        <Typography>Når du logger ind, sætter vi en cookie, som husker dig i op til et halvt år, efter du sidst har brugt guiden. En anden bruges i ti minutter, mens du skriver koden. De er nødvendige for at logge ind og bruges ikke til at følge dig.</Typography>
+        <Typography>Vi bruger kun cookies, når du logger ind. Den ene bruges i ti minutter, mens du skriver koden. Den anden holder dig logget ind og forsvinder, når du lukker browseren. Sætter du flueben ved »Husk mig på denne enhed«, bliver den liggende i op til et halvt år, efter du sidst har brugt guiden. Du kan altid fjerne den ved at logge ud. Vi bruger ikke cookies til at følge dig.</Typography>
       </Section>
       <Section title="Dine rettigheder">
         <Typography>Når du er logget ind, kan du under »Din konto« se alt, vi har gemt om dig, hente det som PDF eller JSON og bede os glemme dig. Du har også ret til at få forkerte oplysninger rettet, til at gøre indsigelse og til at bede om, at brugen begrænses. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>

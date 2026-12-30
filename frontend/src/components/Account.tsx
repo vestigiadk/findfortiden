@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Link as MuiLink, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, FormControlLabel, Link as MuiLink, TextField, Typography } from "@mui/material";
 import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
@@ -50,6 +50,8 @@ function SignIn() {
   const [email, setEmail] = useState(remembered() || mine.konto || "");
   const [sentTo, setSentTo] = useState(remembered);
   const [code, setCode] = useState("");
+  // Må ikke være slået til på forhånd. Så gælder det ikke som et ja til cookien.
+  const [stay, setStay] = useState(false);
   const { busy, error, run, clear } = useAction();
   const codeField = useRef<HTMLInputElement>(null);
   const moved = useRef(false);
@@ -61,7 +63,7 @@ function SignIn() {
   };
   const enter = (e: SubmitEvent) => {
     e.preventDefault();
-    run(async () => { await enterCode(code); remember(""); await client.fetchQuery({ ...accountQuery, staleTime: 0 }); });
+    run(async () => { await enterCode(code, stay); remember(""); await client.fetchQuery({ ...accountQuery, staleTime: 0 }); });
   };
   const restart = () => { remember(""); clear(); setSentTo(""); };
   const form = { display: "grid", gap: 1.5, maxWidth: 400 };
@@ -72,6 +74,7 @@ function SignIn() {
       <Box component="form" onSubmit={enter} noValidate sx={form}>
         <TextField label="Kode" value={code} onChange={(e) => setCode(e.target.value)} inputRef={codeField} required error={!!error}
           slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 9 } }} />
+        <FormControlLabel control={<Checkbox checked={stay} onChange={(e) => setStay(e.target.checked)} />} label="Husk mig på denne enhed (bruger en cookie)" />
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" loading={busy} disabled={code.replace(/\s/g, "").length !== 6}>Log ind</Button>
         <Button onClick={restart} disabled={busy}>Få en ny kode</Button>

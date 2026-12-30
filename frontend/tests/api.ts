@@ -100,14 +100,14 @@ type Marks = components["schemas"]["Marks"];
 
 /** En konto-server i hukommelsen. Kaldes efter mockApi. Koden er altid 123456. */
 export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visited: {} }, signedIn = false) {
-  const server = { marks, signedIn, offline: false, email: "gorm@example.com" };
+  const server = { marks, signedIn, offline: false, remember: false, email: "gorm@example.com" };
   await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: monuments.length, updatedAt: null, types: [], periods: [], worthVisiting: 0, mapLayers: false, accounts: true } satisfies components["schemas"]["Meta"] }));
   await page.route("**/api/v1/account**", (r) => account(r));
   await page.route("**/api/v1/account/**", (r) => account(r));
   const account = (r: Route) => {
     if (server.offline) return r.abort();
     const call = `${r.request().method()} ${new URL(r.request().url()).pathname.replace("/api/v1/account", "")}`;
-    const body = r.request().postDataJSON() as { email?: string; code?: string } & Marks;
+    const body = r.request().postDataJSON() as { email?: string; code?: string; remember?: boolean } & Marks;
     const problem = (status: number, detail: string) => r.fulfill({ status, json: { title: "", status, detail } });
     const done = () => r.fulfill({ status: 204 });
     if (call === "GET ") return r.fulfill({ json: { account: server.signedIn ? { email: server.email, createdAt: "2026-12-30T10:00:00Z", marks: server.marks } : null } satisfies components["schemas"]["Session"] });
@@ -115,6 +115,7 @@ export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visit
     if (call === "POST /session") {
       if (body.code?.replace(" ", "") !== "123456") return problem(400, "Koden er forkert eller udløbet.");
       server.signedIn = true;
+      server.remember = !!body.remember;
       return done();
     }
     if (call === "DELETE /session") { server.signedIn = false; return done(); }
@@ -127,7 +128,7 @@ export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visit
       return r.fulfill({ headers: { "Content-Disposition": "attachment" }, json: {
         generatedAt: "2026-12-30T10:00:00Z", controller: { name: "Vestigia", address: "Vej 1", cvr: "1" }, about: [{ title: "Dine rettigheder", text: "Du kan klage." }],
         account: { email: server.email, createdAt: "2026-12-30T10:00:00Z" }, marks: [...list("saved"), ...list("visited")],
-        sessions: [{ lastUsedAt: "2026-12-30T10:00:00Z", current: true }], logins: [],
+        sessions: [{ lastUsedAt: "2026-12-30T10:00:00Z", current: true, remember: server.remember }], logins: [],
       } satisfies components["schemas"]["AccountData"] });
     }
     if (call === "DELETE ") { server.signedIn = false; server.marks = { saved: {}, visited: {} }; return done(); }

@@ -49,7 +49,7 @@ func login(t *testing.T, s *Service, o *outbox, email string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	session, err := s.FinishLogin(t.Context(), token, o.code)
+	session, err := s.FinishLogin(t.Context(), token, o.code, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,14 +69,14 @@ func TestLogin(t *testing.T) {
 	if err != nil || o.to != "gorm@example.com" || len(o.code) != 6 {
 		t.Fatalf("fik %+v (fejl %v)", o, err)
 	}
-	if _, err := s.FinishLogin(t.Context(), "et andet token", o.code); !errors.Is(err, ErrCode) {
+	if _, err := s.FinishLogin(t.Context(), "et andet token", o.code, true); !errors.Is(err, ErrCode) {
 		t.Errorf("koden virkede i en anden browser: %v", err)
 	}
-	session, err := s.FinishLogin(t.Context(), token, o.code[:3]+" "+o.code[3:])
+	session, err := s.FinishLogin(t.Context(), token, o.code[:3]+" "+o.code[3:], true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+	if _, err := s.FinishLogin(t.Context(), token, o.code, true); !errors.Is(err, ErrCode) {
 		t.Errorf("koden virkede to gange: %v", err)
 	}
 	if a, err := s.Get(t.Context(), session); err != nil || a.Email != "gorm@example.com" {
@@ -95,11 +95,11 @@ func TestCodeCannotBeGuessed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range maxAttempts {
-		if _, err := s.FinishLogin(t.Context(), token, "forkert"); !errors.Is(err, ErrCode) {
+		if _, err := s.FinishLogin(t.Context(), token, "forkert", true); !errors.Is(err, ErrCode) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+	if _, err := s.FinishLogin(t.Context(), token, o.code, true); !errors.Is(err, ErrCode) {
 		t.Errorf("koden virker efter %d forkerte forsøg: %v", maxAttempts, err)
 	}
 
@@ -107,7 +107,7 @@ func TestCodeCannotBeGuessed(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(t, s, `UPDATE login SET created_at = now() - interval '11 minutes'`)
-	if _, err := s.FinishLogin(t.Context(), token, o.code); !errors.Is(err, ErrCode) {
+	if _, err := s.FinishLogin(t.Context(), token, o.code, true); !errors.Is(err, ErrCode) {
 		t.Errorf("en udløbet kode virker: %v", err)
 	}
 }
@@ -122,7 +122,7 @@ func TestOneCodeGivesOneSession(t *testing.T) {
 	won := make(chan string, 4)
 	for range 4 {
 		wg.Go(func() {
-			if session, err := s.FinishLogin(context.Background(), token, o.code); err == nil {
+			if session, err := s.FinishLogin(context.Background(), token, o.code, true); err == nil {
 				won <- session
 			}
 		})
@@ -258,5 +258,34 @@ func TestPurge(t *testing.T) {
 	var logins, sessions int
 	if err := s.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM login), (SELECT count(*) FROM session)`).Scan(&logins, &sessions); err != nil || logins != 1 || sessions != 1 {
 		t.Errorf("%d koder og %d sessioner er tilbage, ventede 1 af hver (fejl %v)", logins, sessions, err)
+	}
+}
+
+func TestLoginIsBriefUnlessRemembered(t *testing.T) {
+	s, o := testService(t)
+	for _, remember := range []bool{false, true} {
+		token, err := s.StartLogin(t.Context(), "gorm@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		session, err := s.FinishLogin(t.Context(), token, o.code, remember)
+		if err != nil {
+			t.Fatal(err)
+		}
+		exec(t, s, `UPDATE session SET used_at = now() - interval '2 hours'`)
+		if a, err := s.Get(t.Context(), session); err != nil || a.Remember != remember {
+			t.Errorf("husk %v: fik %v (fejl %v)", remember, a.Remember, err)
+		}
+		var extended bool
+		if err := s.pool.QueryRow(t.Context(), `SELECT used_at > now() - interval '1 minute' FROM session WHERE token_hash = $1`, hashToken(session)).Scan(&extended); err != nil || extended == remember {
+			t.Errorf("husk %v: forlænget %v (fejl %v)", remember, extended, err)
+		}
+		exec(t, s, `UPDATE session SET used_at = now() - interval '25 hours'`)
+		if err := s.Purge(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Get(t.Context(), session); (err == nil) != remember {
+			t.Errorf("husk %v: efter et døgn gav login fejlen %v", remember, err)
+		}
 	}
 }

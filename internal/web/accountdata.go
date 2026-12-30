@@ -54,6 +54,7 @@ type apiDataMark struct {
 type apiDataLogin struct {
 	LastUsedAt time.Time `json:"lastUsedAt"`
 	Current    bool      `json:"current"`
+	Remember   bool      `json:"remember"`
 }
 
 type apiDataMailed struct {
@@ -68,7 +69,7 @@ var (
 		{"Hvad vi bruger oplysningerne til", "Vi bruger dem kun til at vise dig din egen liste på dine enheder og til at logge dig ind. Grundlaget er databeskyttelsesforordningens artikel 6, stk. 1, litra b: vi leverer den konto, du har bedt om."},
 		{"Hvor de kommer fra", "Du har selv givet os dem, da du loggede ind og mærkede fortidsminder."},
 		{"Hvem der ellers har dem", "Scaleway i Frankrig driver server og database, og Lettermint i Holland sender mailen med koden. Vi giver ikke oplysningerne til andre. Når nogen besøger guiden, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Det er ikke knyttet til din konto."},
-		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Et login udløber efter 180 dage uden brug."},
+		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Har du bedt om at blive husket, udløber et login efter 180 dage uden brug. Ellers udløber det efter et døgn."},
 		{"Dine rettigheder", "Du kan få oplysningerne at se, rettet, slettet og udleveret, og du kan gøre indsigelse eller bede om, at brugen begrænses. Du kan klage til Datatilsynet på datatilsynet.dk."},
 	}
 )
@@ -102,7 +103,7 @@ func (s *server) collectData(r *http.Request) (apiData, error) {
 		return cmp.Or(b.MarkedAt.Compare(a.MarkedAt), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.MonumentID, b.MonumentID))
 	})
 	for _, x := range d.Sessions {
-		res.Sessions = append(res.Sessions, apiDataLogin{x.UsedAt.UTC(), x.Current})
+		res.Sessions = append(res.Sessions, apiDataLogin{x.UsedAt.UTC(), x.Current, x.Remember})
 	}
 	for _, x := range d.Logins {
 		res.Logins = append(res.Logins, apiDataMailed{x.SentAt.UTC(), x.Attempts})
@@ -232,6 +233,9 @@ func (d apiData) pdf() ([]byte, error) {
 		line := "Sidst brugt " + danish(x.LastUsedAt)
 		if x.Current {
 			line += " (den, du bruger nu)"
+		}
+		if x.Remember {
+			line += ". Du har bedt om at blive husket."
 		}
 		text(line)
 	}

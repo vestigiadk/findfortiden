@@ -469,6 +469,8 @@ export interface components {
                 lastUsedAt: string;
                 /** @description Den browser, der spørger */
                 current: boolean;
+                /** @description Om brugeren har bedt om at blive husket */
+                remember: boolean;
             }[];
             /** @description Koder sendt på mail inden for omkring et døgn */
             logins: {
@@ -885,6 +887,11 @@ export interface operations {
             content: {
                 "application/json": {
                     code: string;
+                    /**
+                     * @description Husk login, efter at browseren er lukket. Kræver, at brugeren har sagt ja
+                     * @default false
+                     */
+                    remember?: boolean;
                 };
             };
         };

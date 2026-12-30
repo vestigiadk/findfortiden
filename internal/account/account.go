@@ -28,7 +28,8 @@ var schema string
 
 const (
 	CodeLifetime    = 10 * time.Minute
-	SessionLifetime = 180 * 24 * time.Hour
+	SessionLifetime = 180 * 24 * time.Hour // når brugeren har bedt om at blive husket
+	BriefLifetime   = 24 * time.Hour       // ellers. Cookien forsvinder, når browseren lukkes.
 
 	maxAttempts = 5
 	// Grænserne beskytter både modtageren mod uønskede mails og os mod regningen.
@@ -53,6 +54,7 @@ type Account struct {
 	Email     string
 	CreatedAt time.Time
 	Marks     Marks
+	Remember  bool // om den session, der spørger, skal huskes
 }
 
 // Data er alt, databasen har om en bruger.
@@ -64,8 +66,9 @@ type Data struct {
 
 // Session er en browser, der er logget ind.
 type Session struct {
-	UsedAt  time.Time
-	Current bool
+	UsedAt   time.Time
+	Current  bool
+	Remember bool
 }
 
 // Login er en kode, der er sendt inden for det seneste døgn.
@@ -181,7 +184,7 @@ func (s *Service) Purge(ctx context.Context) error {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM login WHERE created_at < now() - interval '1 day'`); err != nil {
 		return err
 	}
-	_, err := s.pool.Exec(ctx, `DELETE FROM session WHERE used_at < now() - $1::interval`, SessionLifetime)
+	_, err := s.pool.Exec(ctx, `DELETE FROM session WHERE used_at < now() - CASE WHEN remember THEN $1::interval ELSE $2::interval END`, SessionLifetime, BriefLifetime)
 	return err
 }
 
@@ -202,7 +205,7 @@ func (s *Service) PurgeHourly(ctx context.Context) {
 }
 
 // FinishLogin bytter tokenet og den rigtige kode til en session. Kontoen oprettes ved første login.
-func (s *Service) FinishLogin(ctx context.Context, token, code string) (session string, err error) {
+func (s *Service) FinishLogin(ctx context.Context, token, code string, remember bool) (session string, err error) {
 	if err := s.ready(ctx); err != nil {
 		return "", err
 	}
@@ -232,7 +235,7 @@ func (s *Service) FinishLogin(ctx context.Context, token, code string) (session 
 			return ErrCode
 		}
 		_, err = tx.Exec(ctx, `WITH a AS (INSERT INTO account (email) VALUES ($1) ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id)
-			INSERT INTO session (token_hash, account_id) SELECT $2, id FROM a`, email, hashToken(session))
+			INSERT INTO session (token_hash, account_id, remember) SELECT $2, id, $3 FROM a`, email, hashToken(session), remember)
 		return err
 	})
 	if err != nil {
@@ -241,34 +244,36 @@ func (s *Service) FinishLogin(ctx context.Context, token, code string) (session 
 	return session, nil
 }
 
-// accountID finder brugeren bag en session og forlænger den højst én gang i døgnet.
-func (s *Service) accountID(ctx context.Context, session string) (id int64, err error) {
+// accountID finder brugeren bag en session og forlænger den højst én gang i døgnet, eller i timen, hvis den er kort.
+func (s *Service) accountID(ctx context.Context, session string) (id int64, remember bool, err error) {
 	if session == "" {
-		return 0, ErrSession
+		return 0, false, ErrSession
 	}
 	if err := s.ready(ctx); err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	var stale bool
-	err = s.pool.QueryRow(ctx, `SELECT account_id, used_at < now() - interval '1 day' FROM session WHERE token_hash = $1 AND used_at > now() - $2::interval`,
-		hashToken(session), SessionLifetime).Scan(&id, &stale)
+	err = s.pool.QueryRow(ctx, `SELECT account_id, remember, used_at < now() - CASE WHEN remember THEN interval '1 day' ELSE interval '1 hour' END
+		FROM session WHERE token_hash = $1 AND used_at > now() - CASE WHEN remember THEN $2::interval ELSE $3::interval END`,
+		hashToken(session), SessionLifetime, BriefLifetime).Scan(&id, &remember, &stale)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrSession
+		return 0, false, ErrSession
 	}
 	if err == nil && stale {
 		_, err = s.pool.Exec(ctx, `UPDATE session SET used_at = now() WHERE token_hash = $1`, hashToken(session))
 	}
-	return id, err
+	return id, remember, err
 }
 
 func (s *Service) Get(ctx context.Context, session string) (a Account, err error) {
-	id, err := s.accountID(ctx, session)
+	id, remember, err := s.accountID(ctx, session)
 	if err != nil {
 		return a, err
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT email, created_at FROM account WHERE id = $1`, id).Scan(&a.Email, &a.CreatedAt); err != nil {
 		return a, err
 	}
+	a.Remember = remember
 	a.Marks = Marks{"saved": {}, "visited": {}}
 	rows, err := s.pool.Query(ctx, `SELECT kind, monument_id, marked_at FROM mark WHERE account_id = $1`, id)
 	if err != nil {
@@ -289,7 +294,7 @@ func (s *Service) Data(ctx context.Context, session string) (d Data, err error) 
 	if d.Account, err = s.Get(ctx, session); err != nil {
 		return d, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT used_at, token_hash = $2 FROM session JOIN account ON account.id = account_id WHERE email = $1 ORDER BY used_at DESC`, d.Email, hashToken(session))
+	rows, err := s.pool.Query(ctx, `SELECT used_at, token_hash = $2, remember FROM session JOIN account ON account.id = account_id WHERE email = $1 ORDER BY used_at DESC`, d.Email, hashToken(session))
 	if err != nil {
 		return d, err
 	}
@@ -305,7 +310,7 @@ func (s *Service) Data(ctx context.Context, session string) (d Data, err error) 
 
 // Add tilføjer mærker. De, der findes i forvejen, beholder deres tidspunkt.
 func (s *Service) Add(ctx context.Context, session string, marks Marks) error {
-	id, err := s.accountID(ctx, session)
+	id, _, err := s.accountID(ctx, session)
 	if err != nil {
 		return err
 	}
@@ -341,7 +346,7 @@ func (s *Service) Add(ctx context.Context, session string, marks Marks) error {
 }
 
 func (s *Service) Remove(ctx context.Context, session, kind string, monument int) error {
-	id, err := s.accountID(ctx, session)
+	id, _, err := s.accountID(ctx, session)
 	if err != nil {
 		return err
 	}
@@ -359,7 +364,7 @@ func (s *Service) Logout(ctx context.Context, session string) error {
 
 // Delete sletter kontoen og alt, der hører til den, på alle enheder.
 func (s *Service) Delete(ctx context.Context, session string) error {
-	id, err := s.accountID(ctx, session)
+	id, _, err := s.accountID(ctx, session)
 	if err != nil {
 		return err
 	}
