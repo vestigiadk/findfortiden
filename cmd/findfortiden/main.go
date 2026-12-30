@@ -122,7 +122,9 @@ func openAccounts(ctx context.Context) (web.Accounts, func(), error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("ugyldig ACCOUNTS_DATABASE_URL: %w", err)
 	}
-	return account.New(pool, mailer), pool.Close, nil
+	service := account.New(pool, mailer)
+	go service.PurgeHourly(ctx)
+	return service, pool.Close, nil
 }
 
 // fetch skriver datasættet til stdout og bruger ikke databasen, så data kan

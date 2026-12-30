@@ -17,6 +17,7 @@ type Accounts interface {
 	StartLogin(ctx context.Context, email string) (token string, err error)
 	FinishLogin(ctx context.Context, token, code string) (session string, err error)
 	Get(ctx context.Context, session string) (account.Account, error)
+	Data(ctx context.Context, session string) (account.Data, error)
 	Add(ctx context.Context, session string, marks account.Marks) error
 	Remove(ctx context.Context, session, kind string, monument int) error
 	Logout(ctx context.Context, session string) error
@@ -61,12 +62,14 @@ func (s *server) registerAccounts(mux *http.ServeMux) {
 	}
 	handle("GET /api/v1/account", s.accountGet)
 	handle("DELETE /api/v1/account", s.accountDelete)
+	handle("GET /api/v1/account/data", s.accountData)
+	handle("GET /api/v1/account/data.pdf", s.accountPDF)
 	handle("POST /api/v1/account/login", s.accountLogin)
 	handle("POST /api/v1/account/session", s.accountSession)
 	handle("DELETE /api/v1/account/session", s.accountLogout)
 	handle("POST /api/v1/account/marks", s.accountAdd)
 	handle("DELETE /api/v1/account/marks/{kind}/{id}", s.accountRemove)
-	for path, title := range map[string]string{"/konto": "Din konto", "/privatliv": "Privatliv"} {
+	for path, title := range map[string]string{"/konto": "Din konto", "/konto/data": "Dine data", "/privatliv": "Privatliv"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			s.page(w, http.StatusOK, title+" – "+siteTitle, siteDescription)
 		})

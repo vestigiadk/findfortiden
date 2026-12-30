@@ -6,6 +6,7 @@ import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
 import { useAccount } from "./account";
 import { Account } from "./components/Account";
+import { AccountData } from "./components/AccountData";
 import { Privacy } from "./components/Privacy";
 import { About } from "./components/About";
 import { Details } from "./components/Details";
@@ -40,7 +41,7 @@ export function App() {
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const id = Number(useMatch("/fortidsminde/:id")?.params.id) || undefined;
-  const isPage = pathname === "/om" || pathname === "/konto" || pathname === "/privatliv";
+  const isPage = pathname === "/om" || pathname === "/konto" || pathname === "/konto/data" || pathname === "/privatliv";
   const isDetails = pathname.startsWith("/fortidsminde/");
   const isList = !isDetails && !isPage;
 
@@ -251,7 +252,7 @@ export function App() {
       <FilterTags filters={filters} onChange={change} />
     </Box>
   );
-  const content = pathname === "/om" ? <About onBack={back} /> : pathname === "/konto" ? <Account onBack={back} /> : pathname === "/privatliv" ? <Privacy onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
+  const content = pathname === "/om" ? <About onBack={back} /> : pathname === "/konto" ? <Account onBack={back} /> : pathname === "/konto/data" ? <AccountData onBack={() => navigate({ pathname: "/konto", search })} /> : pathname === "/privatliv" ? <Privacy onBack={back} /> : isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>

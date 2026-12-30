@@ -117,17 +117,41 @@ test("en anden konto i samme browser får ikke den førstes steder", async ({ pa
   expect(server.marks.saved).toEqual({});
 });
 
-test("kontoen kan hentes og slettes", async ({ page }) => {
-  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+test("brugeren kan se og hente alt, der er gemt", async ({ page }) => {
+  await start(page, "/konto", { saved: { 3: time, 999: time }, visited: { 5: time } }, true);
+  await page.getByRole("link", { name: "Se dine data" }).click();
+  await expect(page.getByRole("heading", { name: "Gemt (2)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Poskær Stenhus" })).toBeVisible();
+  await expect(page.getByText("Nr. 999, som ikke længere er i registeret")).toBeVisible();
+  await expect(page.getByText("(den, du bruger nu)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Hent som PDF" })).toHaveAttribute("href", "/api/v1/account/data.pdf");
+  await accessible(page);
   const file = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Hent dine data" }).click();
-  expect((await file).suggestedFilename()).toBe("find-fortiden.json");
-  await page.getByRole("button", { name: "Slet konto" }).click();
+  await page.getByRole("link", { name: "Hent som JSON" }).click();
+  expect((await file).suggestedFilename()).toBe("find-fortiden-mine-data.json");
+  await page.getByRole("button", { name: "Tilbage til din konto" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Din konto" })).toBeVisible();
+});
+
+test("brugeren kan bede os glemme sig", async ({ page }) => {
+  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  await page.getByRole("button", { name: "Glem mig" }).click();
   await page.getByRole("button", { name: "Behold kontoen" }).click();
-  await page.getByRole("button", { name: "Slet konto" }).click();
-  await page.getByRole("button", { name: "Slet kontoen og listen" }).click();
-  await expect(page.getByRole("textbox", { name: "Mailadresse" })).toBeVisible();
+  await page.getByRole("button", { name: "Glem mig" }).click();
+  await page.getByRole("button", { name: "Slet alt om mig" }).click();
+  await expect(page.getByText("Vi har glemt dig")).toBeVisible();
+  await accessible(page);
   expect(server.marks.saved).toEqual({});
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toMatch(/gorm|2026/);
+});
+
+test("er brugeren glemt fra en anden enhed, ryddes listen også her", async ({ page }) => {
+  const server = await start(page, "/konto", { saved: { 3: time }, visited: {} }, true);
+  await expect(page.getByText("Du har gemt 1 og besøgt 0")).toBeVisible();
+  server.signedIn = false;
+  await page.reload();
+  await expect(page.getByText("Du er blevet logget ud")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("mine-fortidsminder"))).not.toMatch(/gorm|2026/);
 });
 
 test("privatlivssiden er tilgængelig, og uden konti er der ingen link til login", async ({ page }) => {

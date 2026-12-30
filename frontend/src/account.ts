@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, ApiError, useMeta } from "./api/client";
 import type { components } from "./api/schema";
-import { clearMine, countOf, type Marked, type MineKind, mineKinds, readMine, subscribeMine, writeMine } from "./mine";
+import { clearMine, forgetSignedOut, countOf, type Marked, type MineKind, mineKinds, readMine, subscribeMine, writeMine } from "./mine";
 
 export type Account = NonNullable<components["schemas"]["Session"]["account"]>;
 
@@ -11,7 +11,17 @@ function check<T>({ data, error, response }: { data?: T; error?: { detail?: stri
   if (!response.ok) throw new ApiError(response.status, error?.detail);
   return data;
 }
-const fetchAccount = async () => check(await api.GET("/account", { cache: "no-store" }))?.account ?? null;
+const fetchAccount = async () => {
+  const account = check(await api.GET("/account", { cache: "no-store" }))?.account ?? null;
+  if (!account) forgetSignedOut();
+  return account;
+};
+
+/** Alt, der er gemt om brugeren. Hentes på ny, hver gang siden åbnes. */
+export const dataQuery = queryOptions({
+  queryKey: ["account", "data"], gcTime: 0,
+  queryFn: async () => check(await api.GET("/account/data", { cache: "no-store" }))!,
+});
 
 async function sendPending() {
   for (let pending = readMine().udestaar; Object.keys(pending).length; pending = readMine().udestaar) {

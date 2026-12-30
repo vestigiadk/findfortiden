@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"net/mail"
 	"strings"
@@ -52,6 +53,25 @@ type Account struct {
 	Email     string
 	CreatedAt time.Time
 	Marks     Marks
+}
+
+// Data er alt, databasen har om en bruger.
+type Data struct {
+	Account
+	Sessions []Session
+	Logins   []Login
+}
+
+// Session er en browser, der er logget ind.
+type Session struct {
+	UsedAt  time.Time
+	Current bool
+}
+
+// Login er en kode, der er sendt inden for det seneste døgn.
+type Login struct {
+	SentAt   time.Time
+	Attempts int
 }
 
 // Mailer sender en kode til en adresse.
@@ -133,15 +153,9 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727002)`); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM login WHERE created_at < now() - interval '1 day'`); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM session WHERE used_at < now() - $1::interval`, SessionLifetime); err != nil {
-			return err
-		}
 		var quarter, day, total int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE email = $1 AND created_at > now() - interval '15 minutes'),
-			count(*) FILTER (WHERE email = $1), count(*) FROM login`, email).Scan(&quarter, &day, &total); err != nil {
+			count(*) FILTER (WHERE email = $1), count(*) FROM login WHERE created_at > now() - interval '1 day'`, email).Scan(&quarter, &day, &total); err != nil {
 			return err
 		}
 		if quarter >= maxPerQuarter || day >= maxPerDay || total >= maxTotal {
@@ -157,6 +171,34 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 		return "", fmt.Errorf("mail: %w", err)
 	}
 	return token, nil
+}
+
+// Purge sletter koder, der er mere end et døgn gamle, og udløbne sessioner.
+func (s *Service) Purge(ctx context.Context) error {
+	if err := s.ready(ctx); err != nil {
+		return err
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM login WHERE created_at < now() - interval '1 day'`); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `DELETE FROM session WHERE used_at < now() - $1::interval`, SessionLifetime)
+	return err
+}
+
+// PurgeHourly holder det, privatlivsteksten lover, også når ingen logger ind.
+func (s *Service) PurgeHourly(ctx context.Context) {
+	for {
+		purgeCtx, cancel := context.WithTimeout(ctx, time.Minute)
+		if err := s.Purge(purgeCtx); err != nil && ctx.Err() == nil {
+			slog.Error("oprydning i konti", "fejl", err)
+		}
+		cancel()
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
 }
 
 // FinishLogin bytter tokenet og den rigtige kode til en session. Kontoen oprettes ved første login.
@@ -240,6 +282,25 @@ func (s *Service) Get(ctx context.Context, session string) (a Account, err error
 		return nil
 	})
 	return a, err
+}
+
+// Data henter alt, der er gemt om brugeren.
+func (s *Service) Data(ctx context.Context, session string) (d Data, err error) {
+	if d.Account, err = s.Get(ctx, session); err != nil {
+		return d, err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT used_at, token_hash = $2 FROM session JOIN account ON account.id = account_id WHERE email = $1 ORDER BY used_at DESC`, d.Email, hashToken(session))
+	if err != nil {
+		return d, err
+	}
+	if d.Sessions, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Session]); err != nil {
+		return d, err
+	}
+	if rows, err = s.pool.Query(ctx, `SELECT created_at, attempts FROM login WHERE email = $1 ORDER BY created_at DESC`, d.Email); err != nil {
+		return d, err
+	}
+	d.Logins, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Login])
+	return d, err
 }
 
 // Add tilføjer mærker. De, der findes i forvejen, beholder deres tidspunkt.

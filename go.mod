@@ -3,10 +3,12 @@ module github.com/vestigiadk/findfortiden
 go 1.27.5
 
 require (
+	codeberg.org/go-pdf/fpdf v0.12.0
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/jackc/pgx/v5 v5.14.1
-	golang.org/x/sync v0.22.0
-	golang.org/x/text v0.41.0
+	golang.org/x/image v0.49.0
+	golang.org/x/sync v0.25.0
+	golang.org/x/text v0.45.0
 )
 
 require (

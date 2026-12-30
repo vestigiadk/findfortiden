@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3filter"
+
 	"github.com/vestigiadk/findfortiden/internal/account"
 )
 
@@ -32,6 +34,11 @@ func (f *fakeAccounts) check(session string) error {
 }
 func (f *fakeAccounts) Get(_ context.Context, session string) (account.Account, error) {
 	return account.Account{Email: "gorm@example.com", CreatedAt: time.Now(), Marks: account.Marks{"saved": {1: time.Now()}, "visited": {}}}, f.check(session)
+}
+func (f *fakeAccounts) Data(ctx context.Context, session string) (account.Data, error) {
+	a, err := f.Get(ctx, session)
+	a.Marks["visited"][404] = time.Date(2026, 7, 1, 22, 30, 0, 0, time.UTC)
+	return account.Data{Account: a, Sessions: []account.Session{{UsedAt: time.Now(), Current: true}}, Logins: []account.Login{{SentAt: time.Now(), Attempts: 5}}}, err
 }
 func (f *fakeAccounts) Add(_ context.Context, session string, m account.Marks) error {
 	f.added = m
@@ -62,6 +69,7 @@ func accountRequest(t *testing.T, a Accounts, method, path, body, cookie string,
 }
 
 func TestAccountFollowsContract(t *testing.T) {
+	openapi3filter.RegisterBodyDecoder("application/pdf", openapi3filter.FileBodyDecoder)
 	const signedIn, marks = "__Host-session=session", `{"saved":{"1":"2026-12-30T10:00:00Z"},"visited":{}}`
 	for _, c := range []struct {
 		method, path, body, cookie string
@@ -90,6 +98,11 @@ func TestAccountFollowsContract(t *testing.T) {
 		{"DELETE", "/api/v1/account/marks/saved/1", "", signedIn, nil, 204},
 		{"DELETE", "/api/v1/account/marks/saved/1", "", "", nil, 401},
 		{"DELETE", "/api/v1/account/marks/saved/99999999999", "", signedIn, nil, 404},
+		{"GET", "/api/v1/account/data", "", signedIn, nil, 200},
+		{"GET", "/api/v1/account/data", "", "", nil, 401},
+		{"GET", "/api/v1/account/data.pdf", "", signedIn, nil, 200},
+		{"GET", "/api/v1/account/data.pdf", "", "", nil, 401},
+		{"GET", "/api/v1/account/data.pdf", "", signedIn, errors.New("hemmelig detalje"), 500},
 		{"DELETE", "/api/v1/account", "", signedIn, nil, 204},
 		{"DELETE", "/api/v1/account", "", "", nil, 401},
 	} {
@@ -137,5 +150,22 @@ func TestAccountsAreOffByDefault(t *testing.T) {
 		if w := get(t, &fake{}, path); w.Code != http.StatusNotFound {
 			t.Errorf("%s: fik %d, ventede 404", path, w.Code)
 		}
+	}
+}
+
+func TestDanishTime(t *testing.T) {
+	if got := danish(time.Date(2026, 7, 1, 22, 30, 0, 0, time.UTC)); got != "2. juli 2026 kl. 00.30" {
+		t.Errorf("fik %q", got)
+	}
+}
+
+func TestLongPDF(t *testing.T) {
+	d := apiData{Controller: controller, About: about}
+	for i := range 500 {
+		d.Marks = append(d.Marks, apiDataMark{Kind: "visited", MonumentID: i, Name: strings.Repeat("Ærø Åby ", i%30)})
+	}
+	body, err := d.pdf()
+	if err != nil || !strings.HasPrefix(string(body), "%PDF-") {
+		t.Errorf("fik %d bytes (fejl %v)", len(body), err)
 	}
 }

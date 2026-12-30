@@ -1,7 +1,7 @@
 import { Link, Typography } from "@mui/material";
 import { Page } from "./Account";
 
-/** Udkast. Skal godkendes, og kontaktoplysningerne udfyldes, før konti slås til. Se README.md. */
+/** De samme oplysninger står i brugerens egne data, internal/web/accountdata.go. */
 export function Privacy({ onBack }: { onBack: () => void }) {
   return (
     <Page title="Privatliv" onBack={onBack}>
@@ -17,9 +17,9 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <Typography variant="h2">Cookies</Typography>
       <Typography>Når du logger ind, sætter vi en cookie, som husker dig i op til et halvt år, efter du sidst har brugt guiden. En anden bruges i ti minutter, mens du skriver koden. De er nødvendige for at logge ind og bruges ikke til at følge dig.</Typography>
       <Typography variant="h2">Dine rettigheder</Typography>
-      <Typography>På siden »Din konto« kan du se, hente og slette alt, vi har om dig. Du har også ret til at få forkerte oplysninger rettet og til at gøre indsigelse. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>
+      <Typography>Når du er logget ind, kan du under »Din konto« se alt, vi har gemt om dig, hente det som PDF eller JSON og bede os glemme dig. Du har også ret til at få forkerte oplysninger rettet, til at gøre indsigelse og til at bede om, at brugen begrænses. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>
       <Typography variant="h2">Dataansvarlig</Typography>
-      <Typography>Vestigia. [Kontaktoplysninger mangler]</Typography>
+      <Typography>Vestigia<br />Kratvej 43<br />2760 Måløv<br />CVR-nr.: 46487982</Typography>
     </Page>
   );
 }

@@ -136,7 +136,9 @@ Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med e
 | `MAIL_SECRET_KEY`, `MAIL_PROJECT_ID`, `MAIL_FROM` | Afsendelse med Scaleway Transactional Email |
 | `ACCOUNTS_MAIL=log` | Skriver koden i loggen i stedet for at sende den. Kun til udvikling |
 
-Før konti slås til, skal privatlivsteksten i `frontend/src/components/Privacy.tsx` godkendes og have kontaktoplysninger.
+Under »Din konto« kan man se alt, der er gemt om en, på en side, som PDF og som JSON, og bede om at blive glemt. Kommer der nye oplysninger i databasen, skal de med i `Service.Data` og `internal/web/accountdata.go`. Beskrivelsen af, hvad oplysningerne bruges til, står både dér og i `frontend/src/components/Privacy.tsx`.
+
+Gendannes databasen `konti` fra en sikkerhedskopi, kommer brugere, der er glemt siden kopien blev taget, tilbage. De skal slettes igen, før konti åbnes.
 
 ## Skal afklares før markedsføring
 

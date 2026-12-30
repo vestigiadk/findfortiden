@@ -284,6 +284,24 @@ func (s *Store) Groups(ctx context.Context, f Filter, limit, offset int) (gs []G
 	return gs, groups, total, err
 }
 
+// Named henter navn og type for fortidsminderne. De, der ikke er i registeret længere, mangler i svaret.
+func (s *Store) Named(ctx context.Context, ids []int) (map[int]Named, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id, name, type FROM monument WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	found := map[int]Named{}
+	var id int
+	var n Named
+	_, err = pgx.ForEachRow(rows, []any{&id, &n.Name, &n.Type}, func() error {
+		found[id] = n
+		return nil
+	})
+	return found, err
+}
+
+type Named struct{ Name, Type string }
+
 func (s *Store) Get(ctx context.Context, id int) (Monument, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM `+monuments+` WHERE id = $1`, id)
 	if err != nil {

@@ -150,6 +150,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alt, guiden har gemt om brugeren */
+        get: operations["getAccountData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/data.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De samme oplysninger som PDF */
+        get: operations["getAccountPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/login": {
         parameters: {
             query?: never;
@@ -394,6 +428,55 @@ export interface components {
             mapLayers: boolean;
             /** @description Om /account er slået til */
             accounts: boolean;
+        };
+        AccountData: {
+            /** Format: date-time */
+            generatedAt: string;
+            /** @description Den dataansvarlige */
+            controller: {
+                name: string;
+                address: string;
+                cvr: string;
+            };
+            /** @description Hvad oplysningerne bruges til, og hvilke rettigheder man har */
+            about: {
+                title: string;
+                text: string;
+            }[];
+            account: {
+                email: string;
+                /** Format: date-time */
+                createdAt: string;
+            };
+            /** @description Nyeste først */
+            marks: {
+                /** @enum {string} */
+                kind: "saved" | "visited";
+                monumentId: number;
+                /** @description Mangler, hvis fortidsmindet ikke er i registeret længere */
+                name?: string;
+                type?: string;
+                url: string;
+                /** Format: date-time */
+                markedAt: string;
+            }[];
+            /** @description Browsere, der er logget ind */
+            sessions: {
+                /**
+                 * Format: date-time
+                 * @description Opdateres højst én gang i døgnet
+                 */
+                lastUsedAt: string;
+                /** @description Den browser, der spørger */
+                current: boolean;
+            }[];
+            /** @description Koder sendt på mail inden for omkring et døgn */
+            logins: {
+                /** Format: date-time */
+                sentAt: string;
+                /** @description Brugte forsøg. En brugt kode står som 5 */
+                attempts: number;
+            }[];
         };
         Marks: {
             saved: components["schemas"]["MarkTimes"];
@@ -716,6 +799,50 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+        };
+    };
+    getAccountData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oplysningerne og en beskrivelse af, hvad de bruges til */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountData"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+        };
+    };
+    getAccountPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Et dokument på dansk */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
         };
     };
