@@ -64,6 +64,7 @@ func (f *fake) LastImport(context.Context) (time.Time, error) { return time.Time
 var frontend = fstest.MapFS{
 	"index.html":         {Data: []byte("<head><!--meta-->standardtitel<!--/meta--></head><body>app</body>")},
 	"favicon.svg":        {Data: []byte("<svg/>")},
+	"site.webmanifest":   {Data: []byte("{}")},
 	"licenses.txt":       {Data: []byte("MIT")},
 	"assets/app-1.js":    {Data: []byte("js")},
 	"assets/app-1.js.br": {Data: []byte("jsbr")},
@@ -83,7 +84,7 @@ func get(t *testing.T, db Store, path string) *httptest.ResponseRecorder {
 
 func TestStatus(t *testing.T) {
 	for path, want := range map[string]int{
-		"/": 200, "/?q=x": 200, "/om": 200, "/healthz": 200, "/fortidsminde/1": 200, "/assets/app-1.js": 200, "/favicon.svg": 200, "/licenses.txt": 200,
+		"/": 200, "/?q=x": 200, "/om": 200, "/healthz": 200, "/fortidsminde/1": 200, "/assets/app-1.js": 200, "/favicon.svg": 200, "/site.webmanifest": 200, "/licenses.txt": 200,
 		"/fortidsminde/2": 404, "/fortidsminde/x": 404, "/fortidsminde/99999999999": 404, "/findes-ikke": 404,
 		"/assets/findes-ikke.js": 404, "/assets/../index.html": 307, "/assets/": 404, "/index.html": 404,
 	} {

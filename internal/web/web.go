@@ -87,8 +87,9 @@ func New(db Store, frontend fs.FS, tiles http.Handler, accounts Accounts) (http.
 	mux.HandleFunc("GET /healthz", healthz)
 	s.registerAPI(mux)
 	mux.HandleFunc("GET /assets/", s.asset)
-	mux.HandleFunc("GET /favicon.svg", s.asset)
-	mux.HandleFunc("GET /licenses.txt", s.asset)
+	for _, name := range []string{"favicon.svg", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "site.webmanifest", "licenses.txt"} {
+		mux.HandleFunc("GET /"+name, s.asset)
+	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 		s.page(w, http.StatusOK, frontTitle, siteDescription)
 	})
@@ -203,5 +204,5 @@ func contentType(name string) string {
 		return t
 	}
 	// Containeren har ingen liste over filtyper.
-	return map[string]string{".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}[path.Ext(name)]
+	return map[string]string{".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json"}[path.Ext(name)]
 }

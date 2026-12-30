@@ -157,4 +157,4 @@ GeoFA er afklaret: vilkårene tillader brug og bearbejdelse mod kreditering.
 
 Licensed under the EUPL.
 
-Koden er udgivet under [European Union Public Licence 1.2](LICENSE) (`EUPL-1.2`). Licensen gælder ikke Vestigias navn og logo (`frontend/src/assets/vestigia-*.svg`), `internal/place/places.csv`, data fra kilderne ovenfor eller de biblioteker og skrifttyper, frontenden bruger. De har deres egne vilkår, som ligger på `/licenses.txt`.
+Koden er udgivet under [European Union Public Licence 1.2](LICENSE) (`EUPL-1.2`). Licensen gælder ikke Vestigias navn og logo (`frontend/src/assets/vestigia-*.svg`), guidens monogram (ikonerne i `frontend/public`), `internal/place/places.csv`, data fra kilderne ovenfor eller de biblioteker og skrifttyper, frontenden bruger. De har deres egne vilkår, som ligger på `/licenses.txt`.
