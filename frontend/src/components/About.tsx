@@ -1,7 +1,10 @@
-import { Link, Typography } from "@mui/material";
+import { Box, Link, Typography } from "@mui/material";
 import { useMeta } from "../api/client";
 import { formatCount } from "../geo";
+import logo from "../assets/vestigia-logo.svg";
+import { siteName } from "../site";
 import { Page, Section } from "./Page";
+import { vestigiaUrl } from "./Vestigia";
 
 export function About({ onBack }: { onBack: () => void }) {
   const { data } = useMeta();
@@ -11,6 +14,17 @@ export function About({ onBack }: { onBack: () => void }) {
       <Section>
         <Typography>
           Her kan du finde {data ? `alle ${formatCount(data.total)}` : "Danmarks"} beskyttede fortidsminder, der står i det officielle register. Guiden er en prototype og ikke en officiel tjeneste.
+        </Typography>
+      </Section>
+      <Section title="Hvem står bag">
+        <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", my: 1 }}>
+          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 72, width: "auto" }} />
+        </Link>
+        <Typography>
+          {siteName} er lavet af Vestigia, som arbejder med kulturformidling, blandt andet audioguides, plancher og interaktive museumsinstallationer. Vestigia er latin og betyder spor eller fodspor. Derfor er vores mærke et fodaftryk.
+        </Typography>
+        <Typography>
+          Du kan læse mere om os på <Link href={vestigiaUrl}>vestigia.dk</Link>.
         </Typography>
       </Section>
       <Section title="Perioderne">

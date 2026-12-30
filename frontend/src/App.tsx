@@ -17,6 +17,7 @@ import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGr
 import { Explore } from "./components/Explore";
 import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
+import { Sender, SenderMark } from "./components/Vestigia";
 import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
@@ -262,6 +263,7 @@ export function App() {
     <Box component="section" aria-label="Antal og valg">
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
         <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{summary}</Typography>
+        {!desktop && <SenderMark sx={{ ml: "auto", mr: -1.5 }} />}
       </Box>
       <FilterTags filters={filters} onChange={change} />
     </Box>
@@ -294,13 +296,17 @@ export function App() {
             <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+            <SenderMark sx={{ mt: "auto", mb: 1 }} />
           </Box>
         )}
         <Box id="panel" sx={{ width: wide ? panelWidth + profileWidth : panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
           <Box component="header" sx={{ display: "flex", alignItems: "center", pl: 2.5, pr: 1, pt: 1.25, pb: 1 }}>
-            <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
-              <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
-            </Typography>
+            <Box sx={{ mr: "auto" }}>
+              <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap" }}>
+                <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
+              </Typography>
+              <Sender />
+            </Box>
             {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }} variant="body2" sx={{ p: 1 }}>{account.data === null ? "Log ind" : "Konto"}</MuiLink>}
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
@@ -344,6 +350,7 @@ export function App() {
               {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
               <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
            </Box>}
+            {isDetails && <Sender sx={{ mx: 2.5, mt: 1, mb: 2.5, minHeight: 44 }} />}
           </Box>
         </Sheet>
         <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
