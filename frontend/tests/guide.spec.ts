@@ -133,6 +133,17 @@ test("afsenderen står på alle sider", async ({ page }) => {
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
+test("alle ikoner findes", async ({ page, request }) => {
+  await page.goto("/om");
+  const links = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((all) => all.map((l) => l.getAttribute("href")!));
+  expect(links).toHaveLength(4);
+  const { icons } = await (await request.get("/site.webmanifest")).json() as { icons: { src: string }[] };
+  for (const path of [...links, ...icons.map((i) => i.src)]) {
+    const type = (await request.get(path)).headers()["content-type"];
+    expect(type, path).toMatch(path.endsWith(".webmanifest") ? /json/ : /^image\//);
+  }
+});
+
 test("OpenStreetMap er krediteret synligt på kortet", async ({ page }) => {
   await start(page);
   const credit = page.locator(".maplibregl-ctrl-attrib").getByRole("link", { name: /OpenStreetMap/ });
