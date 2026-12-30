@@ -13,7 +13,7 @@ export function About({ onBack }: { onBack: () => void }) {
     <Page title={siteName} tab="Om guiden" onBack={onBack}>
       <Section>
         <Typography>
-          Danmark har en lang og spændende historie. Resterne af den kan man se og røre rundt omkring i landet. Det er fascinerende at mærke dens vingesus, når man ser på en mørtelfuge som blev lagt af en murer for tusind år siden. Når man lytter til rislen fra en kilde, vores forgængere opsøgte for dens helbredende kraft. Eller når man står på en borgbanke og nyder den samme udsigt som konger og dronninger fra et for længst lukket kapitel. Så føler man sig forbundet med fortiden.
+          Danmark har en lang og spændende historie. Resterne af den kan man se og røre rundt omkring i landet. Det er fascinerende at mærke dens vingesus, når man ser på en mørtelfuge, som blev lagt af en murer for tusind år siden. Når man lytter til rislen fra en kilde, vores forgængere opsøgte for dens helbredende kraft. Eller når man står på en borgbanke og nyder den samme udsigt som konger og dronninger fra et for længst lukket kapitel. Så føler man sig forbundet med fortiden.
         </Typography>
         <Typography>
           Næste gang du har lyst til frisk luft, kan du bruge Find Fortiden til at give din travetur retning og indhold. Der er fortidsminder i hele landet, og de venter bare på at blive opdaget af dig.
@@ -29,6 +29,9 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen. Det samme er samlingen i listen af fortidsminder med samme navn, som ligger tæt på hinanden.
         </Typography>
+        <Typography>
+          Inddelingen i perioder er også guidens egen forenkling af registerets dateringer, og alle årstal er omtrentlige. Mange gravhøje er kun dateret til oldtiden. Dem finder du ved at vælge hele oldtiden, men ikke under de enkelte perioder.
+        </Typography>
       </Section>
       <Section title="Værd at besøge">
         <Typography>
@@ -37,13 +40,13 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Gemt og besøgt">
         <Typography>
-          Du kan gemme fortidsminder, du er særligt interesseret i, eller markere dem du allerede har besøgt.
+          Du kan gemme fortidsminder, du er særligt interesseret i, eller markere dem, du allerede har besøgt.
         </Typography>
         <Typography>
           Hvis du benytter denne funktion uden at logge ind, vil dine markeringer kun blive husket i den browser, du bruger. Listen sendes ikke til vores server og følger ikke med til dine andre enheder. Den forsvinder, hvis du sletter browserens data, eller hvis der går lang tid, uden at du bruger guiden.
         </Typography>
         {data?.accounts && <Typography>
-          Hvis du vælger at oprette en konto og logge ind, har du mulighed for at gemme dine markeringer, og se dem på tværs af dine forskellige enheder.
+          Hvis du vælger at oprette en konto og logge ind, har du mulighed for at gemme dine markeringer og se dem på tværs af dine forskellige enheder.
         </Typography>}
       </Section>
       <Section title="Din placering">
@@ -73,15 +76,15 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Kildekode">
         <Typography>
-          Koden til findfortiden.dk er åben for alle og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Du er meget velkommen til at læse den, foreslå forbedringer, eller rette fejl. På forhånd tak.
+          Koden til findfortiden.dk er åben for alle og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Du er meget velkommen til at læse den, foreslå forbedringer eller rette fejl. På forhånd tak.
         </Typography>
         <Typography>
           Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
         </Typography>
       </Section>
       <Section title="Hvem står bag">
-        <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", mt: 1, mb: 3 }}>
-          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 104, maxWidth: "100%", width: "auto" }} />
+        <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", mt: 0.5, mb: 2 }}>
+          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 64, maxWidth: "100%", width: "auto" }} />
         </Link>
         <Typography>
           Find Fortiden er bygget af Vestigia, som arbejder med kulturformidling og historiefortælling. Find os på <Link href={vestigiaUrl}>vestigia.dk</Link>.
