@@ -112,9 +112,9 @@ func openAccounts(ctx context.Context) (web.Accounts, func(), error) {
 	if os.Getenv("ACCOUNTS_MAIL") == "log" {
 		mailer = account.Log{}
 	} else {
-		m := account.Scaleway{URL: account.ScalewayURL, SecretKey: os.Getenv("MAIL_SECRET_KEY"), ProjectID: os.Getenv("MAIL_PROJECT_ID"), From: os.Getenv("MAIL_FROM")}
-		if m.SecretKey == "" || m.ProjectID == "" || m.From == "" {
-			return nil, nil, errors.New("konti kræver MAIL_SECRET_KEY, MAIL_PROJECT_ID og MAIL_FROM, eller ACCOUNTS_MAIL=log til udvikling")
+		m := account.Lettermint{URL: account.LettermintURL, Token: os.Getenv("MAIL_TOKEN"), From: os.Getenv("MAIL_FROM")}
+		if m.Token == "" || m.From == "" {
+			return nil, nil, errors.New("konti kræver MAIL_TOKEN og MAIL_FROM, eller ACCOUNTS_MAIL=log til udvikling")
 		}
 		mailer = m
 	}

@@ -41,10 +41,10 @@ resource "scaleway_container" "app" {
   args               = ["serve"]
   private_network_id = scaleway_vpc_private_network.main.id
 
-  secret_environment_variables = {
+  secret_environment_variables = merge({
     DATABASE_URL         = local.database_url.web
     DATAFORDELER_API_KEY = var.datafordeler_api_key
-  }
+  }, local.accounts_environment)
 
   startup_probe {
     http {

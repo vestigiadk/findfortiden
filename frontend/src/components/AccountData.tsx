@@ -18,15 +18,17 @@ const when = (iso: string) => time.format(new Date(iso));
 /** Alt, vi har gemt om brugeren. De samme oplysninger kan hentes som PDF og JSON. */
 export function AccountData({ onBack }: { onBack: () => void }) {
   const { search } = useLocation();
-  const { data: account } = useAccount();
+  const { data: account, error: accountError, refetch: refetchAccount } = useAccount();
   const pending = Object.keys(useMine().udestaar).length;
   // Venter på kontoen, så ændringer fra denne browser når at komme med.
-  const { data, error, refetch } = useQuery({ ...dataQuery, enabled: !!account });
+  const { data, error: dataError, refetch: refetchData } = useQuery({ ...dataQuery, enabled: !!account });
+  const error = account === undefined ? accountError : dataError;
+  const refetch = () => { if (account) refetchData(); else refetchAccount(); };
   const toAccount = { pathname: "/konto", search };
-  if (account === undefined || (account && !data && !error)) return <LoadingRows />;
+  if (account !== null && !data && !error) return <LoadingRows />;
   return (
     <Page title="Dine data" back="Tilbage til din konto" onBack={onBack}>
-      {!account ? <Typography><MuiLink component={Link} to={toAccount}>Log ind</MuiLink> for at se, hvad vi har gemt om dig.</Typography>
+      {account === null ? <Typography><MuiLink component={Link} to={toAccount}>Log ind</MuiLink> for at se, hvad vi har gemt om dig.</Typography>
         : !data ? <Box sx={{ mx: -2.5 }}><Notice action="Prøv igen" onAction={() => refetch()}>Dine data kunne ikke hentes. Tjek din forbindelse.</Notice></Box>
           : <>
             <Typography>Her er alt, vi har gemt om dig. Du kan hente det som et dokument eller som en fil, andre programmer kan læse.</Typography>
