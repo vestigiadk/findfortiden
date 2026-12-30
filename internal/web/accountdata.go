@@ -153,7 +153,7 @@ func danish(t time.Time) string {
 
 func (d apiData) pdf() ([]byte, error) {
 	p := fpdf.New("P", "mm", "A4", "")
-	p.SetTitle("Dine data hos Find fortiden", true)
+	p.SetTitle("Dine data hos Find Fortiden", true)
 	p.SetAuthor(d.Controller.Name, true)
 	p.SetLang("da")
 	p.SetCreationDate(d.GeneratedAt)
@@ -185,7 +185,7 @@ func (d apiData) pdf() ([]byte, error) {
 		p.Ln(1)
 	}
 	p.SetFont("go", "B", 20)
-	p.MultiCell(0, 10, "Dine data hos Find fortiden", "", "L", false)
+	p.MultiCell(0, 10, "Dine data hos Find Fortiden", "", "L", false)
 	p.Ln(1)
 	text("Dette er alt, vi har gemt om dig. Opgjort " + danish(d.GeneratedAt) + ", dansk tid.")
 

@@ -1,4 +1,4 @@
-# Find fortiden
+# Find Fortiden
 
 En online guide til Danmarks fortidsminder for historieinteresserede, der vil ud og opleve de fysiske spor af Danmarks fortid. Kortet er guidens omdrejningspunkt.
 

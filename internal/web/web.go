@@ -66,7 +66,7 @@ type server struct {
 }
 
 const (
-	siteTitle       = "Find fortiden"
+	siteTitle       = "Find Fortiden"
 	frontTitle      = siteTitle + " – Danmarks fortidsminder"
 	siteDescription = "Find Danmarks beskyttede fortidsminder på kortet: gravhøje, runesten, voldsteder og meget mere."
 	metaStart       = "<!--meta-->"

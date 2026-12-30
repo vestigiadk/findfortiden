@@ -63,7 +63,7 @@ test("et fortidsminde åbnes fra listen og tilbage bevarer filteret", async ({ p
   await expand(page);
   await page.getByRole("link", { name: /Store Jellingsten/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Store Jellingsten" })).toBeFocused();
-  await expect(page).toHaveTitle("Store Jellingsten, runesten – Find fortiden");
+  await expect(page).toHaveTitle("Store Jellingsten, runesten – Find Fortiden");
   await expect(page.getByRole("link", { name: "Find vej" })).toHaveAttribute("href", /55\.75600%2C9\.42000/);
   await expect(page.getByRole("link", { name: /Thyras Høj.*m$/ })).toBeAttached();
   await accessible(page);
