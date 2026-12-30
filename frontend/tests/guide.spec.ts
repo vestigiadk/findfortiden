@@ -122,6 +122,17 @@ test("forside og om-side er tilgængelige", async ({ page }) => {
   await accessible(page);
 });
 
+test("afsenderen står på alle sider", async ({ page }) => {
+  for (const path of ["/", "/fortidsminde/1", "/om", "/privatliv"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "Vestigia", exact: true }).filter({ visible: true }).first()).toHaveAttribute("href", "https://vestigia.dk/");
+  }
+  await page.goto("/om");
+  const logo = page.getByRole("img", { name: "Vestigia" });
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
 test("OpenStreetMap er krediteret synligt på kortet", async ({ page }) => {
   await start(page);
   const credit = page.locator(".maplibregl-ctrl-attrib").getByRole("link", { name: /OpenStreetMap/ });

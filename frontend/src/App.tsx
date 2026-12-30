@@ -17,6 +17,7 @@ import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGr
 import { Explore } from "./components/Explore";
 import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { peekHeight, Sheet, type Snap } from "./components/Sheet";
+import { Sender, SenderMark } from "./components/Vestigia";
 import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, prehistoric } from "./periods";
@@ -294,6 +295,7 @@ export function App() {
             <IconButton id="fold" color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+            <SenderMark sx={{ mt: "auto", mb: 1 }} />
           </Box>
         )}
         <Box id="panel" sx={{ width: wide ? panelWidth + profileWidth : panelWidth, flexShrink: 0, display: panel ? "flex" : "none", flexDirection: "column", bgcolor: "background.paper" }}>
@@ -308,6 +310,7 @@ export function App() {
           {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
+          <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.75 }}><Sender sx={{ mx: "auto", mt: 0 }} /></Box>
         </Box>
         {!wide && <Box sx={{ width: profileWidth, flexShrink: 0 }}>{profile}</Box>}
         <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ flex: 1, position: "relative", minWidth: 0 }}>
@@ -344,6 +347,7 @@ export function App() {
               {account.enabled && <MuiLink component={Link} to={{ pathname: "/konto", search }}>{account.data === null ? "Log ind" : "Din konto"}</MuiLink>}
               <MuiLink component={Link} to={{ pathname: "/om", search }}>Om guiden</MuiLink>
            </Box>}
+            <Sender sx={{ mx: "auto", mt: 1.5, mb: 2.5, minHeight: 44 }} />
           </Box>
         </Sheet>
         <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
