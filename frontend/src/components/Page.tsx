@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router";
 import { useAccount } from "../account";
 import { historic, prehistoric } from "../periods";
 import { siteName } from "../site";
+import { Logo } from "./Logo";
 import { Sender } from "./Vestigia";
 
 const columns = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "220px minmax(0, 640px)" }, columnGap: 5 } as const;
@@ -34,7 +35,7 @@ export function Page({ title, back = "Tilbage til kortet", onBack, children }: {
         <Box component="header" sx={{ display: "flex", alignItems: "center", pl: { xs: 2.5, md: 4 }, pr: { xs: 1.5, md: 3 }, pt: "calc(10px + env(safe-area-inset-top))", pb: 1 }}>
           <Box sx={{ mr: "auto" }}>
             <Typography variant="h1" component="div" sx={{ fontSize: 25, whiteSpace: "nowrap" }}>
-              <MuiLink component={Link} to="/" underline="none" color="inherit">{siteName}</MuiLink>
+              <MuiLink component={Link} to="/" underline="none" color="inherit" sx={{ display: "flex", alignItems: "center", gap: 1 }}><Logo />{siteName}</MuiLink>
             </Typography>
             <Sender />
           </Box>

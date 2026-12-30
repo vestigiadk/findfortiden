@@ -163,6 +163,7 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect(page.getByRole("search")).toBeHidden();
   await expect(page.getByRole("button", { name: "Fold sidebaren ud" })).toBeFocused();
   await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before + 250);
+  await expect(page.getByRole("link", { name: "Find Fortiden" })).toBeVisible();
   await accessible(page);
   await page.getByRole("button", { name: "Søg", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toBeFocused();
@@ -325,7 +326,7 @@ test("detaljerne overtager periodernes plads, uden at kortet flytter sig", async
   await page.getByRole("button", { name: "Søg", exact: true }).click();
   await expect(search).toBeFocused();
   await expect(page).toHaveURL(/\/\?periode=Vikingetid/);
-  expect(await map.boundingBox()).toEqual(before);
+  await expect.poll(() => map.boundingBox()).toEqual(before);
 });
 
 for (const { device, userAgent, touch, directions, parking } of [
