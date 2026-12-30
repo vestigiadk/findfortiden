@@ -26,6 +26,8 @@ const precompress: Plugin = {
 export default defineConfig({
   plugins: [react(), precompress],
   server: { port: 5173, proxy: { "/api": backend } },
+  // Browsertestene kører her og må ikke nå en rigtig server.
+  preview: { proxy: {} },
   optimizeDeps: { exclude: ["maplibre-gl"] },
   build: { outDir, emptyOutDir: true, assetsInlineLimit: 0, license: { fileName: "licenses.txt" }, chunkSizeWarningLimit: 1200 },
 });
