@@ -79,6 +79,9 @@ export function About({ onBack }: { onBack: () => void }) {
           Koden til findfortiden.dk er åben for alle og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Du er meget velkommen til at læse den, foreslå forbedringer eller rette fejl. På forhånd tak.
         </Typography>
         <Typography>
+          Koden er udgivet under EU's egen open source-licens, <Link href="https://eupl.eu/1.2/da/">EUPL 1.2</Link>. Du må bruge, ændre og dele den, også kommercielt. Deler du en ændret udgave eller driver en tjeneste med den, skal din kode være åben på samme måde. Licensen gælder ikke Vestigias navn og logo, Find Fortidens monogram eller data fra kilderne ovenfor.
+        </Typography>
+        <Typography>
           Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
         </Typography>
       </Section>
