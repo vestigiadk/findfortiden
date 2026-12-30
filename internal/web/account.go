@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/account"
@@ -24,7 +26,7 @@ type Accounts interface {
 	Delete(ctx context.Context, session string) error
 }
 
-// __Host- gør, at browseren kun tager imod cookien over HTTPS (eller lokalt) og kun sender den til netop denne adresse.
+// __Host- gør, at browseren kun tager imod cookien over HTTPS og kun sender den til netop denne adresse.
 const (
 	loginCookie   = "__Host-login"
 	sessionCookie = "__Host-session"
@@ -76,8 +78,21 @@ func (s *server) registerAccounts(mux *http.ServeMux) {
 	}
 }
 
-func setCookie(w http.ResponseWriter, name, value string, life time.Duration) {
+// isLocal er sand under udvikling, hvor siden åbnes uden HTTPS på ens egen maskine. Safari afviser
+// sikre cookies dér. En browser kan kun nå den rigtige server med serverens eget navn.
+func isLocal(r *http.Request) bool {
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return r.TLS == nil && (host == "localhost" || host == "127.0.0.1")
+}
+
+func setCookie(w http.ResponseWriter, r *http.Request, name, value string, life time.Duration) {
 	c := &http.Cookie{Name: name, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(life.Seconds())}
+	if isLocal(r) {
+		c.Name, c.Secure = strings.TrimPrefix(name, "__Host-"), false
+	}
 	if value == "" {
 		c.MaxAge = -1
 	}
@@ -85,6 +100,9 @@ func setCookie(w http.ResponseWriter, name, value string, life time.Duration) {
 }
 
 func cookie(r *http.Request, name string) string {
+	if isLocal(r) {
+		name = strings.TrimPrefix(name, "__Host-")
+	}
 	if c, err := r.Cookie(name); err == nil {
 		return c.Value
 	}
@@ -128,7 +146,7 @@ func (s *server) accountLogin(w http.ResponseWriter, r *http.Request) {
 		accountFail(w, err)
 		return
 	}
-	setCookie(w, loginCookie, token, account.CodeLifetime)
+	setCookie(w, r, loginCookie, token, account.CodeLifetime)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -139,13 +157,18 @@ func (s *server) accountSession(w http.ResponseWriter, r *http.Request) {
 	if !readBody(w, r, maxLoginBody, &in) {
 		return
 	}
-	session, err := s.accounts.FinishLogin(r.Context(), cookie(r, loginCookie), in.Code)
+	token := cookie(r, loginCookie)
+	if token == "" {
+		problem(w, http.StatusBadRequest, "Koden er udløbet, eller du har bedt om den i en anden browser. Få en ny kode her. Hjælper det ikke, så tjek, at browseren tillader cookies.")
+		return
+	}
+	session, err := s.accounts.FinishLogin(r.Context(), token, in.Code)
 	if err != nil {
 		accountFail(w, err)
 		return
 	}
-	setCookie(w, loginCookie, "", 0)
-	setCookie(w, sessionCookie, session, account.SessionLifetime)
+	setCookie(w, r, loginCookie, "", 0)
+	setCookie(w, r, sessionCookie, session, account.SessionLifetime)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -157,12 +180,12 @@ func (s *server) accountGet(w http.ResponseWriter, r *http.Request) {
 		a, err := s.accounts.Get(r.Context(), session)
 		switch {
 		case errors.Is(err, account.ErrSession):
-			setCookie(w, sessionCookie, "", 0)
+			setCookie(w, r, sessionCookie, "", 0)
 		case err != nil:
 			accountFail(w, err)
 			return
 		default:
-			setCookie(w, sessionCookie, session, account.SessionLifetime)
+			setCookie(w, r, sessionCookie, session, account.SessionLifetime)
 			res.Account = &apiAccount{a.Email, a.CreatedAt.UTC(), apiMarks{a.Marks["saved"], a.Marks["visited"]}}
 		}
 	}
@@ -174,7 +197,7 @@ func (s *server) accountDelete(w http.ResponseWriter, r *http.Request) {
 		accountFail(w, err)
 		return
 	}
-	setCookie(w, sessionCookie, "", 0)
+	setCookie(w, r, sessionCookie, "", 0)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -183,7 +206,7 @@ func (s *server) accountLogout(w http.ResponseWriter, r *http.Request) {
 		accountFail(w, err)
 		return
 	}
-	setCookie(w, sessionCookie, "", 0)
+	setCookie(w, r, sessionCookie, "", 0)
 	w.WriteHeader(http.StatusNoContent)
 }
 
