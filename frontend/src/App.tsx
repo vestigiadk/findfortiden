@@ -345,7 +345,7 @@ export function App() {
             {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
             {isList && listHeader}
             <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
-            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.75 }}><Sender sx={{ mx: "auto", mt: 0 }} /></Box>
+            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.5 }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
           </Box>
           {/* Logoet bliver stående, mens resten glider. Ved siden af navnet er det kun pynt for skærmlæsere og tastatur. */}
           <Link to={home} title={panel ? undefined : siteName} aria-label={siteName} aria-hidden={panel || undefined} tabIndex={panel ? -1 : undefined} style={{ position: "absolute", top: (headerHeight - logoSize) / 2, left: panel ? 20 : (railWidth - logoSize) / 2, borderRadius: "50%", transition: slide("left") }}><Logo size={logoSize} /></Link>
