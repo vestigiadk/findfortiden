@@ -52,7 +52,7 @@ export function AccountData({ onBack }: { onBack: () => void }) {
       </Section>
       {data.about.map((a) => <Section key={a.title} title={a.title}><Typography>{a.text}</Typography></Section>)}
       <Section title="Dataansvarlig">
-        <Typography>{data.controller.name}<br />{data.controller.address}<br />CVR-nr.: {data.controller.cvr}</Typography>
+        <Typography>{data.controller.name}<br />{data.controller.address}<br />CVR-nr.: {data.controller.cvr}<br /><MuiLink href={`mailto:${data.controller.email}`}>{data.controller.email}</MuiLink></Typography>
         <Typography>Vil du have det hele slettet? <MuiLink component={Link} to={toAccount}>Bed os glemme dig</MuiLink></Typography>
       </Section>
     </>,

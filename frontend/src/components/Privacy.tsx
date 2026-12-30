@@ -1,6 +1,8 @@
 import { Link, Typography } from "@mui/material";
 import { Page, Section } from "./Page";
 
+const contact = "kontakt@vestigia.dk";
+
 /** De samme oplysninger står i brugerens egne data, internal/web/accountdata.go. */
 export function Privacy({ onBack }: { onBack: () => void }) {
   return (
@@ -22,7 +24,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <Section title="Hvor længe">
         <Typography>Oplysningerne på din konto bliver liggende, til du fjerner dem eller sletter kontoen. Sletningen sker med det samme. Vores sikkerhedskopier overskrives efter syv dage.</Typography>
         <Typography>Når du beder om en kode, gemmer vi din mailadresse i omkring et døgn for at begrænse misbrug, også hvis du ikke ender med at oprette en konto.</Typography>
-        <Typography>Lettermint sletter mailen med koden og din adresse efter 28 dage, også selv om du sletter kontoen før. Deres sikkerhedskopier forsvinder op til 14 dage senere, og statistik over mails, hvor adressen er erstattet af en kode, efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Skriv til os, hvis du vil have den fjernet.</Typography>
+        <Typography>Lettermint sletter mailen med koden og din adresse efter 28 dage, også selv om du sletter kontoen før. Deres sikkerhedskopier forsvinder op til 14 dage senere, og statistik over mails, hvor adressen er erstattet af en kode, efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. <Link href={`mailto:${contact}`}>Skriv til os</Link>, hvis du vil have den fjernet.</Typography>
       </Section>
       <Section title="Når du besøger guiden">
         <Typography>Når nogen besøger guiden, også uden konto, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Hvilke sider det gælder, gemmes ikke.</Typography>
@@ -36,7 +38,8 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <Typography>Når du er logget ind, kan du under »Din konto« se alt, vi har gemt om dig, hente det som PDF eller JSON og bede os glemme dig. Du har også ret til at få forkerte oplysninger rettet, til at gøre indsigelse og til at bede om, at brugen begrænses. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>
       </Section>
       <Section title="Dataansvarlig">
-        <Typography>Vestigia<br />Kratvej 43<br />2760 Måløv<br />CVR-nr.: 46487982</Typography>
+        <Typography>Vestigia<br />Kratvej 43<br />2760 Måløv<br />CVR-nr.: 46487982<br /><Link href={`mailto:${contact}`}>{contact}</Link></Typography>
+        <Typography>Skriv til os, hvis du har spørgsmål om dine oplysninger eller vil bruge dine rettigheder.</Typography>
       </Section>
     </Page>
   );

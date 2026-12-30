@@ -510,12 +510,13 @@ components:
         controller:
           type: object
           description: Den dataansvarlige
-          required: [name, address, cvr]
+          required: [name, address, cvr, email]
           additionalProperties: false
           properties:
             name: { type: string }
             address: { type: string }
             cvr: { type: string }
+            email: { type: string }
         about:
           type: array
           description: Hvad oplysningerne bruges til, og hvilke rettigheder man har

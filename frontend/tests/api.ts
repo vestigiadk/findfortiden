@@ -126,7 +126,7 @@ export async function mockAccounts(page: Page, marks: Marks = { saved: {}, visit
         return { kind, monumentId: Number(id), name: m?.name, type: m?.type, url: `https://findfortiden.dk/fortidsminde/${id}`, markedAt };
       });
       return r.fulfill({ headers: { "Content-Disposition": "attachment" }, json: {
-        generatedAt: "2026-12-30T10:00:00Z", controller: { name: "Vestigia", address: "Vej 1", cvr: "1" }, about: [{ title: "Dine rettigheder", text: "Du kan klage." }],
+        generatedAt: "2026-12-30T10:00:00Z", controller: { name: "Vestigia", address: "Vej 1", cvr: "1", email: "kontakt@example.com" }, about: [{ title: "Dine rettigheder", text: "Du kan klage." }],
         account: { email: server.email, createdAt: "2026-12-30T10:00:00Z" }, marks: [...list("saved"), ...list("visited")],
         sessions: [{ lastUsedAt: "2026-12-30T10:00:00Z", current: true, remember: server.remember }], logins: [],
       } satisfies components["schemas"]["AccountData"] });

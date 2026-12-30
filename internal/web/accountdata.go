@@ -30,6 +30,7 @@ type apiController struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
 	CVR     string `json:"cvr"`
+	Email   string `json:"email"`
 }
 
 type apiAbout struct {
@@ -64,12 +65,12 @@ type apiDataMailed struct {
 
 // Oplysningerne står også på privatlivssiden, frontend/src/components/Privacy.tsx.
 var (
-	controller = apiController{"Vestigia", "Kratvej 43, 2760 Måløv", "46487982"}
+	controller = apiController{"Vestigia", "Kratvej 43, 2760 Måløv", "46487982", "kontakt@vestigia.dk"}
 	about      = []apiAbout{
 		{"Hvad vi bruger oplysningerne til", "Vi bruger dem kun til at vise dig din egen liste på dine enheder og til at logge dig ind. Grundlaget er databeskyttelsesforordningens artikel 6, stk. 1, litra b: vi leverer den konto, du har bedt om."},
 		{"Hvor de kommer fra", "Du har selv givet os dem, da du loggede ind og mærkede fortidsminder."},
 		{"Hvem der ellers har dem", "Scaleway i Frankrig driver server og database, og Lettermint i Holland sender mailen med koden. Vi giver ikke oplysningerne til andre. Når nogen besøger guiden, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Det er ikke knyttet til din konto."},
-		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Har du bedt om at blive husket, udløber et login efter 180 dage uden brug. Ellers udløber det efter et døgn."},
+		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Skriv til os, hvis du vil have den fjernet. Har du bedt om at blive husket, udløber et login efter 180 dage uden brug. Ellers udløber det efter et døgn."},
 		{"Dine rettigheder", "Du kan få oplysningerne at se, rettet, slettet og udleveret, og du kan gøre indsigelse eller bede om, at brugen begrænses. Du kan klage til Datatilsynet på datatilsynet.dk."},
 	}
 )
@@ -255,7 +256,7 @@ func (d apiData) pdf() ([]byte, error) {
 		text(a.Text)
 	}
 	heading("Dataansvarlig")
-	text(d.Controller.Name + "\n" + strings.ReplaceAll(d.Controller.Address, ", ", "\n") + "\nCVR-nr.: " + d.Controller.CVR)
+	text(d.Controller.Name + "\n" + strings.ReplaceAll(d.Controller.Address, ", ", "\n") + "\nCVR-nr.: " + d.Controller.CVR + "\n" + d.Controller.Email)
 
 	var buf bytes.Buffer
 	if err := p.Output(&buf); err != nil {
