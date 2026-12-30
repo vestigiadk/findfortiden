@@ -6,7 +6,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source, useMap } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
-import { denmark, type Position, readView, writeView } from "../geo";
+import { firstHash, denmark, type Position, readView, writeView } from "../geo";
 import { type Spot, useHovered } from "../hovered";
 import { KindIcon } from "../kinds";
 import type { LayerId } from "../layers";
@@ -89,7 +89,7 @@ export default function MapView({ layer, points, selected, spots, position, onRe
 
   return (
     <Map ref={mapRef} mapStyle={mapStyle} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
-      initialViewState={readView(window.location.hash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
+      initialViewState={readView(window.location.hash || firstHash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
       onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); setLoaded(true); report(); onReady(); }}
       onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
       onMouseEnter={() => { if (canvas.current) canvas.current.style.cursor = "pointer"; }}
