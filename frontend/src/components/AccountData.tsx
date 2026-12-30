@@ -44,7 +44,7 @@ export function AccountData({ onBack }: { onBack: () => void }) {
       <Marks title={mineLabels.gemt} none="Du har ikke gemt nogen fortidsminder." marks={data.marks.filter((m) => m.kind === "saved")} />
       <Marks title={mineLabels.besoegt} none="Du har ikke mærket nogen fortidsminder som besøgt." marks={data.marks.filter((m) => m.kind === "visited")} />
       <Section title="Browsere, der er logget ind">
-        <List>{data.sessions.map((s, i) => <li key={i}>Sidst brugt {when(s.lastUsedAt)}{s.current && " (den, du bruger nu)"}</li>)}</List>
+        <List>{data.sessions.map((s, i) => <li key={i}>Sidst brugt {when(s.lastUsedAt)}{s.current && " (den, du bruger nu)"}{s.remember && ". Du har bedt om at blive husket."}</li>)}</List>
         <Typography variant="body2" color="text.secondary">Tidspunktet opdateres højst én gang i døgnet. Vi gemmer ikke, hvilken enhed det er.</Typography>
       </Section>
       <Section title="Koder sendt til dig på mail">

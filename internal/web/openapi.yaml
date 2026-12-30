@@ -212,7 +212,9 @@ paths:
             schema:
               type: object
               required: [code]
-              properties: { code: { type: string } }
+              properties:
+                code: { type: string }
+                remember: { type: boolean, default: false, description: "Husk login, efter at browseren er lukket. Kræver, at brugeren har sagt ja" }
       responses:
         "204": { description: Logget ind }
         "400": { $ref: "#/components/responses/Problem" }
@@ -550,11 +552,12 @@ components:
           description: Browsere, der er logget ind
           items:
             type: object
-            required: [lastUsedAt, current]
+            required: [lastUsedAt, current, remember]
             additionalProperties: false
             properties:
               lastUsedAt: { type: string, format: date-time, description: "Opdateres højst én gang i døgnet" }
               current: { type: boolean, description: "Den browser, der spørger" }
+              remember: { type: boolean, description: "Om brugeren har bedt om at blive husket" }
         logins:
           type: array
           description: Koder sendt på mail inden for omkring et døgn

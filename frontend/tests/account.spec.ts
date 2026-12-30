@@ -38,6 +38,23 @@ test("steder fra browseren og kontoen bliver til én liste ved første login", a
   await accessible(page);
 });
 
+test("man bliver kun husket, hvis man selv sætter fluebenet", async ({ page }) => {
+  const server = await start(page, "/konto");
+  await signIn(page);
+  expect(server.remember).toBe(false);
+  await page.getByRole("button", { name: "Log ud" }).click();
+  await page.getByRole("textbox", { name: "Mailadresse" }).fill("gorm@example.com");
+  await page.getByRole("button", { name: "Send kode" }).click();
+  const stay = page.getByRole("checkbox", { name: /^Husk mig på denne enhed/ });
+  await expect(stay).not.toBeChecked();
+  await stay.check();
+  await accessible(page);
+  await page.getByRole("textbox", { name: "Kode" }).fill("123456");
+  await page.getByRole("button", { name: "Log ind", exact: true }).click();
+  await expect(page.getByText("Du er logget ind som")).toBeVisible();
+  expect(server.remember).toBe(true);
+});
+
 test("en forkert kode og en forkert adresse forklares", async ({ page }) => {
   await start(page, "/konto");
   await page.getByRole("textbox", { name: "Mailadresse" }).fill("gorm");

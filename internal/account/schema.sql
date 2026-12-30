@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS session (
     account_id bigint NOT NULL REFERENCES account ON DELETE CASCADE,
     used_at    timestamptz NOT NULL DEFAULT now()
 );
+-- Om brugeren har bedt om at blive husket, efter at browseren er lukket.
+ALTER TABLE session ADD COLUMN IF NOT EXISTS remember boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS session_account_idx ON session (account_id);
 
 CREATE TABLE IF NOT EXISTS mark (

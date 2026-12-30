@@ -15,12 +15,13 @@ import (
 )
 
 type fakeAccounts struct {
-	err   error
-	added account.Marks
+	err      error
+	added    account.Marks
+	remember bool
 }
 
 func (f *fakeAccounts) StartLogin(context.Context, string) (string, error) { return "token", f.err }
-func (f *fakeAccounts) FinishLogin(_ context.Context, token, code string) (string, error) {
+func (f *fakeAccounts) FinishLogin(_ context.Context, token, code string, _ bool) (string, error) {
 	if token != "token" || code != "123456" {
 		return "", account.ErrCode
 	}
@@ -33,7 +34,7 @@ func (f *fakeAccounts) check(session string) error {
 	return f.err
 }
 func (f *fakeAccounts) Get(_ context.Context, session string) (account.Account, error) {
-	return account.Account{Email: "gorm@example.com", CreatedAt: time.Now(), Marks: account.Marks{"saved": {1: time.Now()}, "visited": {}}}, f.check(session)
+	return account.Account{Email: "gorm@example.com", CreatedAt: time.Now(), Marks: account.Marks{"saved": {1: time.Now()}, "visited": {}}, Remember: f.remember}, f.check(session)
 }
 func (f *fakeAccounts) Data(ctx context.Context, session string) (account.Data, error) {
 	a, err := f.Get(ctx, session)
@@ -194,5 +195,33 @@ func TestLongPDF(t *testing.T) {
 	body, err := d.pdf()
 	if err != nil || !strings.HasPrefix(string(body), "%PDF-") {
 		t.Errorf("fik %d bytes (fejl %v)", len(body), err)
+	}
+}
+
+func TestSessionCookieLastsOnlyWhenAsked(t *testing.T) {
+	const day = 24 * 60 * 60
+	for _, c := range []struct {
+		body     string
+		remember bool
+		maxAge   int
+	}{{`{"code":"123456"}`, false, 0}, {`{"code":"123456","remember":false}`, false, 0}, {`{"code":"123456","remember":true}`, true, 180 * day}} {
+		f := &fakeAccounts{remember: c.remember}
+		for _, w := range []*httptest.ResponseRecorder{
+			accountRequest(t, f, "POST", "/api/v1/account/session", c.body, "__Host-login=token"),
+			accountRequest(t, f, "GET", "/api/v1/account", "", "__Host-session=session"),
+		} {
+			found := false
+			for _, x := range w.Result().Cookies() {
+				if x.Name == sessionCookie {
+					found = true
+					if x.MaxAge != c.maxAge || !x.Expires.IsZero() {
+						t.Errorf("%s: cookien varer %d sekunder, ventede %d", c.body, x.MaxAge, c.maxAge)
+					}
+				}
+			}
+			if !found {
+				t.Errorf("%s: ingen session", c.body)
+			}
+		}
 	}
 }

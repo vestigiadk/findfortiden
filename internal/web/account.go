@@ -17,7 +17,7 @@ import (
 // Accounts er brugernes konti. Den er nil, når konti ikke er slået til.
 type Accounts interface {
 	StartLogin(ctx context.Context, email string) (token string, err error)
-	FinishLogin(ctx context.Context, token, code string) (session string, err error)
+	FinishLogin(ctx context.Context, token, code string, remember bool) (session string, err error)
 	Get(ctx context.Context, session string) (account.Account, error)
 	Data(ctx context.Context, session string) (account.Data, error)
 	Add(ctx context.Context, session string, marks account.Marks) error
@@ -90,6 +90,7 @@ func isLocal(r *http.Request) bool {
 	return r.TLS == nil && (host == "localhost" || host == "127.0.0.1")
 }
 
+// setCookie sætter en cookie. Uden levetid forsvinder den, når browseren lukkes, og uden værdi slettes den.
 func setCookie(w http.ResponseWriter, r *http.Request, name, value string, life time.Duration) {
 	c := &http.Cookie{Name: name, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(life.Seconds())}
 	if isLocal(r) {
@@ -99,6 +100,13 @@ func setCookie(w http.ResponseWriter, r *http.Request, name, value string, life 
 		c.MaxAge = -1
 	}
 	http.SetCookie(w, c)
+}
+
+func cookieLife(remember bool) time.Duration {
+	if remember {
+		return account.SessionLifetime
+	}
+	return 0
 }
 
 func cookie(r *http.Request, name string) string {
@@ -158,7 +166,8 @@ func (s *server) accountLogin(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) accountSession(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Code string `json:"code"`
+		Code     string `json:"code"`
+		Remember bool   `json:"remember"`
 	}
 	if !readBody(w, r, maxLoginBody, &in) {
 		return
@@ -168,13 +177,13 @@ func (s *server) accountSession(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusBadRequest, "Koden er udløbet, eller du har bedt om den i en anden browser. Få en ny kode her. Hjælper det ikke, så tjek, at browseren tillader cookies.")
 		return
 	}
-	session, err := s.accounts.FinishLogin(r.Context(), token, in.Code)
+	session, err := s.accounts.FinishLogin(r.Context(), token, in.Code, in.Remember)
 	if err != nil {
 		accountFail(w, err)
 		return
 	}
 	setCookie(w, r, loginCookie, "", 0)
-	setCookie(w, r, sessionCookie, session, account.SessionLifetime)
+	setCookie(w, r, sessionCookie, session, cookieLife(in.Remember))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -191,7 +200,7 @@ func (s *server) accountGet(w http.ResponseWriter, r *http.Request) {
 			accountFail(w, err)
 			return
 		default:
-			setCookie(w, r, sessionCookie, session, account.SessionLifetime)
+			setCookie(w, r, sessionCookie, session, cookieLife(a.Remember))
 			res.Account = &apiAccount{a.Email, a.CreatedAt.UTC(), apiMarks{a.Marks["saved"], a.Marks["visited"]}}
 		}
 	}
