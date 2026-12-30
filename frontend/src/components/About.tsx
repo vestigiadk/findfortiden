@@ -28,6 +28,10 @@ export function About({ onBack }: { onBack: () => void }) {
         <Typography>
           Filteret viser de fortidsminder, som registeret udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Vi har selv tilføjet de fem vikingeborge og de to høje i Jelling som verdensarv, fordi registeret mangler dem. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Stederne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
         </Typography>
+        <Typography variant="h2">Gemt og besøgt</Typography>
+        <Typography>
+          Når du gemmer et fortidsminde eller mærker det som besøgt, bliver det kun husket i den browser, du bruger. Listen sendes ikke til vores server og følger ikke med til dine andre enheder. Den forsvinder, hvis du sletter browserens data. Safari kan også slette den, hvis der går mere end en uge, uden at du bruger guiden.
+        </Typography>
         <Typography variant="h2">Din placering</Typography>
         <Typography>Når du vælger »I nærheden«, beregner din egen enhed afstandene. Guiden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.</Typography>
         <Typography variant="h2">Data</Typography>

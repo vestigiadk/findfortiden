@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { useMemo } from "react";
 import createClient from "openapi-fetch";
 import { membersOf } from "../periods";
+import { type MineKind, useMine } from "../mine";
 import type { components, paths } from "./schema";
 
 export type Monument = components["schemas"]["Monument"];
@@ -10,7 +11,7 @@ export type TypeCount = components["schemas"]["TypeCount"];
 export type Group = components["schemas"]["Group"];
 export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
-export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean };
+export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[] };
 
 const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -28,13 +29,16 @@ const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.t
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });
 
-export const noFilters: Filters = { q: "", types: [], periods: [], worth: false };
+export const noFilters: Filters = { q: "", types: [], periods: [], worth: false, mine: [] };
 
 /**
  * Kortets punkter. Serveren søger kun på fritekst. Resten filtreres her,
  * så kortet skifter med det samme.
  */
-export function usePoints({ q, types, periods, worth }: Filters) {
+export function usePoints({ q, types, periods, worth, mine }: Filters) {
+  const marks = useMine();
+  // Kun når der filtreres på dem, skal et nyt mærke give nye punkter.
+  const marked = mine.length ? marks : undefined;
   const { data: all, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ["points", q],
     queryFn: async ({ signal }) => unwrap(await api.GET("/monuments.geojson", { params: { query: { q: q || undefined } }, signal })),
@@ -42,17 +46,17 @@ export function usePoints({ q, types, periods, worth }: Filters) {
   });
   const { data: meta, error: metaError, refetch: refetchMeta } = useMeta();
   const data = useMemo(() => {
-    if (!all || (!types.length && !periods.length && !worth)) return all;
+    if (!all || (!types.length && !periods.length && !worth && !marked)) return all;
     if (types.length && !meta) return undefined; // Grupperne kendes først, når meta er hentet.
     const wantedPeriods = new Set(periods.flatMap(membersOf));
     const chosen = new Set(types);
     const wantedTypes = new Set([...types, ...(meta?.types ?? []).filter((t) => chosen.has(t.group)).map((t) => t.name)]);
     return {
       ...all,
-      features: all.features.filter(({ properties: p }) =>
-        (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+      features: all.features.filter(({ id, properties: p }) =>
+        (!marked || mine.some((kind) => marked[kind][id])) && (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
     };
-  }, [all, meta, types, periods, worth]);
+  }, [all, meta, types, periods, worth, mine, marked]);
   const needsMeta = types.length > 0 && !meta;
   return {
     data, isPlaceholderData, error: error ?? (needsMeta ? metaError : null),

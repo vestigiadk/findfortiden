@@ -8,6 +8,7 @@ import { articleAbout, KindIcon } from "../kinds";
 import { directionsLink, osmUrl, usesMapApp } from "../maps";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
+import { MineButtons } from "./Mine";
 import { MonumentList, Notice } from "./ResultList";
 import { Visit } from "./Visit";
 import { Marks } from "./Worth";
@@ -89,6 +90,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
           <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
           <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
         </Box>
+        <Box sx={{ display: "flex", gap: 0.75, mt: 0.75, "& .MuiButton-root": { px: 1.5 } }}><MineButtons id={m.id} onMessage={setMessage} /></Box>
         {usesMapApp() && <MuiLink href={osmUrl(m)} target="_blank" rel="noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Vis på OpenStreetMap</MuiLink>}
         {m.access && <Visit access={m.access} />}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>

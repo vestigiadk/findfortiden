@@ -7,6 +7,7 @@ import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, u
 import { About } from "./components/About";
 import { Details } from "./components/Details";
 import { LayerPicker } from "./components/LayerPicker";
+import { MineFilter } from "./components/Mine";
 import { Profile } from "./components/Profile";
 import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
@@ -17,6 +18,7 @@ import { at, denmark, distance, formatCount, type Position, writeView } from "./
 import { choiceOf, historic, prehistoric } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
+import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
 import { siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
@@ -26,6 +28,9 @@ const visuallyHidden = { position: "absolute", width: "1px", height: "1px", over
 const panelWidth = 340;
 const railWidth = 56;
 const profileWidth = 132;
+
+const describeOwn = (n: number, kinds: MineKind[]) =>
+  `${formatCount(n)} ${kinds.map((k) => (k === "gemt" ? (n === 1 ? "gemt" : "gemte") : n === 1 ? "besøgt" : "besøgte")).join(" eller ")} ${n === 1 ? "fortidsminde" : "fortidsminder"}`;
 
 export function App() {
   const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
@@ -57,10 +62,10 @@ export function App() {
 
   const filters = useMemo<Filters>(() => {
     const p = new URLSearchParams(search);
-    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege") };
+    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege"), mine: mineKinds.filter((k) => p.getAll("mine").includes(k)) };
   }, [search]);
-  const { q, types, periods, worth } = filters;
-  const filtered = !!(q || types.length || periods.length || worth);
+  const { q, types, periods, worth, mine } = filters;
+  const filtered = !!(q || types.length || periods.length || worth || mine.length);
 
   const meta = useMeta();
   const chosenLayer = new URLSearchParams(search).get("kort");
@@ -71,7 +76,7 @@ export function App() {
     navigate({ pathname, search: p.toString() }, { replace: true });
   };
   const points = usePoints(filters);
-  const list = useGroups(filters, bbox, isList && !position && !!bbox);
+  const list = useGroups(filters, bbox, isList && !position && !mine.length && !!bbox);
 
   const change = useCallback((c: Partial<Filters>) => {
     const next = { ...filters, ...c };
@@ -80,6 +85,7 @@ export function App() {
     next.types.forEach((t) => p.append("type", t));
     next.periods.forEach((name) => p.append("periode", name));
     if (next.worth) p.set("vaerd-at-besoege", "1");
+    next.mine.forEach((k) => p.append("mine", k));
     if (chosenLayer) p.set("kort", chosenLayer);
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
   }, [filters, navigate, chosenLayer]);
@@ -87,21 +93,24 @@ export function App() {
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
   const back = () => navigate({ pathname: "/", search });
 
-  // En ny fritekstsøgning flytter kortet til resultaterne, så snart både kort og resultater er klar.
+  // En ny fritekstsøgning eller ens egne steder flytter kortet til resultaterne, så snart både kort og resultater er klar.
+  const marks = useMine();
+  const hasMine = mine.length > 0 || mineKinds.some((k) => countOf(marks, k));
   const [ready, setReady] = useState(false);
-  const padding = useMemo(() => (desktop ? 60 : { top: 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) }), [desktop, snap]);
-  const fitted = useRef(window.location.hash.length > 1 ? q : "");
+  const padding = useMemo(() => (desktop ? 60 : { top: hasMine ? 177 : 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) }), [desktop, snap, hasMine]);
+  const target = [q, ...mine].join("|");
+  const fitted = useRef(window.location.hash.length > 1 ? target : "");
   useEffect(() => {
-    if (!ready || !points.data || points.isPlaceholderData || fitted.current === q) return;
-    fitted.current = q;
+    if (!ready || !points.data || points.isPlaceholderData || fitted.current === target) return;
+    fitted.current = target;
     const map = mapRef.current;
-    if (!map || !q || !points.data.features.length) return;
+    if (!map || !(q || (mine.length && !position)) || !points.data.features.length) return;
     let [w, s, e, n] = [180, 90, -180, -90];
     for (const { geometry: { coordinates: [x = 0, y = 0] } } of points.data.features) {
       w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
     }
     map.fitBounds([[w, s], [e, n]], { padding, maxZoom: 14, duration: 700 });
-  }, [ready, q, points.data, points.isPlaceholderData, padding]);
+  }, [ready, q, mine, target, position, points.data, points.isPlaceholderData, padding]);
 
   const goTo = useCallback(({ kind, west, south, east, north }: Place) => {
     setPosition(undefined);
@@ -176,10 +185,20 @@ export function App() {
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const toggleGroup = (group: number) => setOpened((all) => { const next = new Set(all); if (!next.delete(group)) next.add(group); return next; });
 
+  // Ens egne steder vises altid alle sammen med de nyeste først, uanset kortets udsnit.
+  const own = useMemo(() => {
+    if (!mine.length || !points.data) return undefined;
+    const markedAt = (id: number) => mine.map((k) => marks[k][id] ?? "").reduce((a, b) => (a > b ? a : b));
+    return points.data.features
+      .map(({ properties: { group: _, ...m }, ...f }): Row => ({ ...m, ...at(f) }))
+      .sort((a, b) => markedAt(b.id).localeCompare(markedAt(a.id)));
+  }, [mine, marks, points.data]);
+
   const showAll = () => { setPosition(undefined); mapRef.current?.fitBounds(denmark, { padding: 24, duration: 700 }); };
   const total = list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
+    : mine.length ? own?.length ? describeOwn(own.length, mine) : ""
     : total === undefined ? "" : `${formatCount(total)} ${total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
 
   const results = position ? (
@@ -187,6 +206,13 @@ export function App() {
       : !nearest ? <LoadingRows />
         : nearest.length ? <RowList groups={nearest} open={opened} onToggle={toggleGroup} members={(g) => <MonumentList group={g.first.name} rows={nearest.find((n) => n.id === g.id)?.rows ?? []} />} />
           : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning.</Notice>
+  ) : mine.length ? (
+    points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
+      : !own ? <LoadingRows />
+        : own.length ? <MonumentList rows={own} />
+          : mine.some((k) => countOf(marks, k))
+            ? <Notice action="Fjern de andre filtre" onAction={() => change({ ...noFilters, mine })}>Ingen af dine steder passer til resten af din søgning.</Notice>
+            : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
   ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
     : !list.data ? <LoadingRows />
       : total === 0 ? (
@@ -209,6 +235,7 @@ export function App() {
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
   const worthButton = <WorthButton chosen={worth} count={meta.data?.worthVisiting} onMap={!desktop} onChange={(w) => change({ worth: w })} />;
+  const mineFilter = <MineFilter chosen={mine} onMap={!desktop} onChange={(m) => change({ mine: m })} />;
   const listHeader = (
     <Box component="section" aria-label="Antal og valg">
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
@@ -254,7 +281,7 @@ export function App() {
             <MuiLink component={Link} to={{ pathname: "/om", search }} variant="body2" sx={{ p: 1 }}>Om</MuiLink>
             {panel && <IconButton id="fold" aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>}
           </Box>
-          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}</Box>}
+          {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
           {isList && listHeader}
           <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
         </Box>
@@ -273,15 +300,18 @@ export function App() {
       <Box component="section" aria-label="Kort" 
         sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
           // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
+          // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
+          "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
           "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{layerPicker}</Box>
       <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
-      <Box sx={{ position: "absolute", left: 10, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", gap: 1 }}>
+      <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
         <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
           sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
           <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
           <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
         </ButtonBase>
         {worthButton}
+        {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
       </Box>
       <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
         <Box component="main" ref={scroller}>
