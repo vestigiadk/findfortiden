@@ -1,5 +1,5 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
@@ -243,7 +243,8 @@ export function App() {
       .sort((a, b) => markedAt(b.id).localeCompare(markedAt(a.id)));
   }, [mine, marks, points.data]);
 
-  const showAll = () => { setPosition(undefined); mapRef.current?.fitBounds(denmark, { padding: 24, duration: 700 }); };
+  const showDenmark = () => mapRef.current?.fitBounds(denmark, { padding: 24, duration: 700 });
+  const showAll = () => { setPosition(undefined); showDenmark(); };
   const total = list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
@@ -332,14 +333,15 @@ export function App() {
             <Typography component="h1" sx={visuallyHidden}>{siteName}</Typography>
             <IconButton id={panel ? undefined : "fold"} color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
-            <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" onClick={() => { fold(true); if (!position) near(); }}><GpsFixIcon size={22} /></IconButton>
+            <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" aria-pressed={!!position} loading={locating} onClick={near} sx={{ "&[aria-pressed=true], &[aria-pressed=true]:hover": { color: "#fff", bgcolor: "primary.main" } }}><GpsFixIcon size={22} weight={position ? "fill" : "regular"} /></IconButton>
             <SenderMark sx={{ mt: "auto", mb: 1 }} />
           </Box>
           <Box id="panel" inert={!panel} sx={{ ...face(panel), width: openWidth }}>
             <Box component="header" sx={{ display: "flex", alignItems: "center", height: headerHeight, flexShrink: 0, pl: `${20 + logoSize + 8}px`, pr: 1 }}>
-              <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
+              <Typography variant="h1" component={isList ? "h1" : "div"} sx={{ fontSize: 25, whiteSpace: "nowrap" }}>
                 <MuiLink component={Link} to={home} underline="none" color="inherit">{siteName}</MuiLink>
               </Typography>
+              <IconButton aria-label="Vis hele Danmark" title="Vis hele Danmark" onClick={showDenmark} sx={{ ml: 0.5, mr: "auto", color: "text.secondary" }}><MapTrifoldIcon size={20} /></IconButton>
               <IconButton id={panel ? "fold" : undefined} aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>
             </Box>
             {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
