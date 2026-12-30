@@ -136,6 +136,33 @@ func TestSessionCookieIsLockedDown(t *testing.T) {
 	}
 }
 
+func TestCodeWithoutCookieIsExplained(t *testing.T) {
+	w := accountRequest(t, &fakeAccounts{}, "POST", "/api/v1/account/session", `{"code":"123456"}`, "")
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "en anden browser") {
+		t.Errorf("fik %d: %s", w.Code, w.Body)
+	}
+}
+
+// Safari afviser sikre cookies uden HTTPS, også på ens egen maskine.
+func TestLocalCookiesWorkWithoutHTTPS(t *testing.T) {
+	for url, want := range map[string]string{
+		"http://127.0.0.1:8080": "login=token; ", "http://localhost:8080": "login=token; ",
+		"http://findfortiden.dk": "__Host-login=token; ", "http://127.0.0.1.example.com": "__Host-login=token; ",
+	} {
+		w := accountRequest(t, &fakeAccounts{}, "POST", url+"/api/v1/account/login", `{"email":"gorm@example.com"}`, "")
+		got := w.Header().Get("Set-Cookie")
+		if !strings.HasPrefix(got, want) || strings.Contains(got, "Secure") != strings.HasPrefix(want, "__Host-") || !strings.Contains(got, "HttpOnly") {
+			t.Errorf("%s gav %q", url, got)
+		}
+	}
+	if w := accountRequest(t, &fakeAccounts{}, "GET", "http://127.0.0.1:8080/api/v1/account", "", "session=session"); !strings.Contains(w.Body.String(), "gorm") {
+		t.Errorf("cookien blev ikke læst: %s", w.Body)
+	}
+	if w := accountRequest(t, &fakeAccounts{}, "GET", "https://findfortiden.dk/api/v1/account", "", "session=session"); strings.Contains(w.Body.String(), "gorm") {
+		t.Error("den rigtige side må kun tage imod den låste cookie")
+	}
+}
+
 func TestOtherSitesCannotChangeAccounts(t *testing.T) {
 	for _, header := range [][]string{{"Sec-Fetch-Site", "cross-site"}, {"Origin", "https://ond.example"}} {
 		w := accountRequest(t, &fakeAccounts{}, "DELETE", "/api/v1/account", "", "__Host-session=session", header...)
