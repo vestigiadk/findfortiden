@@ -87,7 +87,7 @@ func New(db Store, frontend fs.FS, tiles http.Handler, accounts Accounts) (http.
 	mux.HandleFunc("GET /healthz", healthz)
 	s.registerAPI(mux)
 	mux.HandleFunc("GET /assets/", s.asset)
-	for _, name := range []string{"favicon.svg", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "site.webmanifest", "licenses.txt"} {
+	for _, name := range []string{"favicon.svg", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "site.webmanifest", "licenses.txt", "sw.js"} {
 		mux.HandleFunc("GET /"+name, s.asset)
 	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {

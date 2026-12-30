@@ -8,13 +8,17 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { ApiError } from "./api/client";
 import { App } from "./App";
+import { startOffline } from "./offline";
 import { theme } from "./theme";
 
 const queries = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 60_000, refetchOnWindowFocus: false, retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status < 500) },
+    // Uden net svarer service workeren med det, der er gemt. Derfor skal der altid spørges.
+    queries: { networkMode: "always", refetchOnReconnect: true, staleTime: 60_000, refetchOnWindowFocus: false, retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status < 500) },
   },
 });
+
+startOffline();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
