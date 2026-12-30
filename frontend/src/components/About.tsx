@@ -18,7 +18,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Hvem står bag">
         <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", mt: 1, mb: 3 }}>
-          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 72, width: "auto" }} />
+          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 104, maxWidth: "100%", width: "auto" }} />
         </Link>
         <Typography>
           {siteName} er lavet af Vestigia, som arbejder med kulturformidling, blandt andet audioguides, plancher og interaktive museumsinstallationer. Vestigia er latin og betyder spor eller fodspor. Derfor er vores mærke et fodaftryk.
