@@ -146,7 +146,7 @@ func TestLimits(t *testing.T) {
 	if _, err := s.StartLogin(t.Context(), "thyra@example.com"); err != nil {
 		t.Errorf("en anden adresse er også spærret: %v", err)
 	}
-	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, 200) n`)
+	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, 60) n`)
 	if _, err := s.StartLogin(t.Context(), "harald@example.com"); !errors.Is(err, ErrTooMany) {
 		t.Errorf("ventede ErrTooMany for hele døgnet, fik %v", err)
 	}

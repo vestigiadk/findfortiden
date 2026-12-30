@@ -20,6 +20,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Hvem der hjælper os">
         <Typography>Guiden og databasen ligger hos Scaleway i Frankrig. Mailen med koden bliver sendt af Lettermint i Holland. De handler på vores vegne som databehandlere, og oplysningerne bliver i EU.</Typography>
+        <Typography>Når du beder om en kode, husker serveren din IP-adresse i op til en time for at begrænse misbrug. Den bliver ikke skrevet i databasen. Når nogen besøger guiden, også uden konto, gemmer Scaleway desuden IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Hvilke sider det gælder, gemmes ikke.</Typography>
       </Section>
       <Section title="Cookies">
         <Typography>Når du logger ind, sætter vi en cookie, som husker dig i op til et halvt år, efter du sidst har brugt guiden. En anden bruges i ti minutter, mens du skriver koden. De er nødvendige for at logge ind og bruges ikke til at følge dig.</Typography>

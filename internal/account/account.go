@@ -32,9 +32,9 @@ const (
 
 	maxAttempts = 5
 	// Grænserne beskytter både modtageren mod uønskede mails og os mod regningen.
-	maxPerQuarter = 3   // koder til samme adresse på et kvarter
-	maxPerDay     = 10  // koder til samme adresse på et døgn
-	maxTotal      = 200 // koder i alt på et døgn
+	maxPerQuarter = 3  // koder til samme adresse på et kvarter
+	maxPerDay     = 10 // koder til samme adresse på et døgn
+	maxTotal      = 60 // koder i alt på et døgn. Lettermints gratisplan har 300 mails om måneden.
 	maxMarks      = 80000
 )
 
