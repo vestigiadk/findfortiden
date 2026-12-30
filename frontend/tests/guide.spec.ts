@@ -169,6 +169,14 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toBeFocused();
 });
 
+test("kortet kan zoomes ud til hele Danmark", async ({ page }) => {
+  test.skip(isMobile(), "Knappen står i sidebaren.");
+  await start(page, "/fortidsminde/1");
+  await expect(page).toHaveURL(/#1[34]/);
+  await page.getByRole("button", { name: "Vis hele Danmark" }).click();
+  await expect(page).toHaveURL(/\/fortidsminde\/1#[56]\./);
+});
+
 test("Oldtid slår alle perioder før 1066 til, og de kan slås fra igen", async ({ page }) => {
   await start(page);
   await inPeriods(page, async () => {
@@ -258,6 +266,22 @@ test("nær mig følger de valgte typer", async ({ page, context }) => {
   await page.getByRole("button", { name: "I nærheden" }).click();
   await expect(page.getByRole("main").getByRole("link", { name: /Kalø/ })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /Poskær/ })).toHaveCount(0);
+});
+
+test("»I nærheden« kan slås til og fra, mens sidebaren er foldet ind", async ({ page, context }) => {
+  test.skip(isMobile(), "På mobil styres listen med panelet.");
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 56.23, longitude: 10.5 });
+  await start(page);
+  await page.getByRole("button", { name: "Fold sidebaren sammen" }).click();
+  const near = page.getByRole("region", { name: "Sidebar" }).getByTitle("I nærheden");
+  await near.click();
+  await expect(near).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/#12\.0\/56\.2300\/10\.5000/);
+  await expect(page.getByRole("button", { name: "Fold sidebaren ud" })).toBeVisible();
+  await accessible(page);
+  await near.click();
+  await expect(near).toHaveAttribute("aria-pressed", "false");
 });
 
 test("et langt typenavn skubber ikke knapperne ud af sidebaren", async ({ page }) => {
