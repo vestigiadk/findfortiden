@@ -2,19 +2,15 @@ import WebKit
 import XCTest
 
 /// Prøver appen mod findfortiden.dk. GitHub spærrer for siden mellem de to prøver, se .github/workflows/app.yml.
-/// Siden styres med JavaScript, for GitHubs maskiner tegner kortet så langsomt, at tryk på skærmen ikke når frem.
+/// Siden styres med JavaScript og uden kort, for simulatorens grafik går ned på GitHubs maskiner, når kortet tegnes.
 @MainActor
 final class OfflineTests: XCTestCase {
     private let monument = "Paaskjær Stenhus"
 
     func testGemmerEtSted() async throws {
-        let page = try await webView()
         // Lige efter start kan simulatoren være så langsom, at første kald til siden udløber. Så prøver vi igen som en bruger.
         // Prøven uden net må ikke gøre det samme, for der skal appen åbne i første forsøg.
-        try await wait(page, """
-            if (location.protocol === 'capacitor:') document.querySelector('a').click();
-            return !!document.querySelector('input');
-            """, every: 30)
+        let page = try await openWithoutMap(retry: true)
         let id = try await page.callAsyncJavaScript("""
             const all = await (await fetch('/api/v1/monuments.geojson')).json();
             return all.features.find((f) => f.properties.name === name).id;
@@ -32,7 +28,7 @@ final class OfflineTests: XCTestCase {
     }
 
     func testLaeserStedetUdenNet() async throws {
-        let page = try await webView()
+        let page = try await openWithoutMap(retry: false)
         try await wait(page, click("button", "textContent.startsWith('Gemt')"))
         try await wait(page, click("a", "textContent.includes(name)"))
         try await wait(page, "return document.querySelector('article h1')?.textContent === name")
@@ -43,6 +39,23 @@ final class OfflineTests: XCTestCase {
 
     private func click(_ tag: String, _ condition: String) -> String {
         "const found = [...document.querySelectorAll('\(tag)')].find((e) => e.\(condition)); found?.click(); return !!found"
+    }
+
+    /// Venter, til appen selv har åbnet findfortiden.dk, og henter så siden igen uden kort.
+    private func openWithoutMap(retry: Bool) async throws -> WKWebView {
+        let page = try await webView()
+        page.configuration.userContentController.addUserScript(WKUserScript(source: """
+            window.withoutMap = true;
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+              return type.startsWith('webgl') ? null : getContext.call(this, type, ...rest);
+            };
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let opened = "return location.protocol === 'https:' && !!document.querySelector('#root > *');"
+        try await wait(page, retry ? "if (location.protocol === 'capacitor:') document.querySelector('a').click(); \(opened)" : opened, every: retry ? 30 : 1)
+        page.load(URLRequest(url: URL(string: "https://findfortiden.dk/")!))
+        try await wait(page, "return !!window.withoutMap && location.protocol === 'https:' && !!document.querySelector('input')")
+        return page
     }
 
     private func webView() async throws -> WKWebView {

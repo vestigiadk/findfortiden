@@ -26,8 +26,13 @@ try {
     (await (await fetch("/api/v1/monuments.geojson")).json()).features.find((f) => f.properties.attraction).id));
   const name = await page.locator("article h1").innerText();
   await page.getByRole("button", { name: "Gem", exact: true }).click();
-  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active
+  // page.waitForFunction venter ikke på et asynkront svar, så vi spørger selv.
+  const stored = () => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active
     && (await caches.has("gemte-1")) && (await (await caches.open("gemte-1")).keys()).length === 1);
+  for (let i = 0; !(await stored()); i++) {
+    if (i === 60) throw new Error("Stedet blev ikke gemt til brug uden net.");
+    await wait(1000);
+  }
   await picture("2-gemt");
 
   online(false);
