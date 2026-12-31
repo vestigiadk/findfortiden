@@ -74,6 +74,11 @@ jobs:
       - run: npm run sync:ios
       - name: Byg til simulatoren
         run: xcodebuild build-for-testing -quiet -project ios/App/App.xcodeproj -scheme App -destination "$SIMULATOR" -derivedDataPath build
+      - name: Vent, til simulatoren er startet helt
+        run: |
+          xcrun simctl bootstatus "iPhone 17" -b
+          xcrun simctl openurl "iPhone 17" https://findfortiden.dk/om
+          sleep 45
       - name: Gem et sted
         run: xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "$SIMULATOR" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath online.xcresult -only-testing:AppTests/OfflineTests/testGemmerEtSted
       - name: Spær for findfortiden.dk

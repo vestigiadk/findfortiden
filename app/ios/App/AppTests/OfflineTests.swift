@@ -9,7 +9,12 @@ final class OfflineTests: XCTestCase {
 
     func testGemmerEtSted() async throws {
         let page = try await webView()
-        try await wait(page, "return !!document.querySelector('input')")
+        // Lige efter start kan simulatoren være så langsom, at første kald til siden udløber. Så prøver vi igen som en bruger.
+        // Prøven uden net må ikke gøre det samme, for der skal appen åbne i første forsøg.
+        try await wait(page, """
+            if (location.protocol === 'capacitor:') document.querySelector('a').click();
+            return !!document.querySelector('input');
+            """, every: 30)
         let id = try await page.callAsyncJavaScript("""
             const all = await (await fetch('/api/v1/monuments.geojson')).json();
             return all.features.find((f) => f.properties.name === name).id;
@@ -53,14 +58,14 @@ final class OfflineTests: XCTestCase {
     }
 
     /// Venter, til koden svarer true. Mens siden skifter, fejler den, og så prøver vi igen.
-    private func wait(_ page: WKWebView, _ code: String) async throws {
+    private func wait(_ page: WKWebView, _ code: String, every seconds: Int = 1) async throws {
         var last = ""
-        for _ in 0..<240 {
+        for _ in 0..<(240 / seconds) {
             do {
                 if try await page.callAsyncJavaScript(code, arguments: ["name": monument], in: nil, contentWorld: .page) as? Bool == true { return }
                 last = "svarede nej"
             } catch { last = "\(error)" }
-            try await Task.sleep(for: .seconds(1))
+            try await Task.sleep(for: .seconds(seconds))
         }
         await picture(page, "fejl")
         let text = try? await page.evaluateJavaScript("location.href + ' ' + document.body.innerText") as? String

@@ -23,7 +23,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Din placering bruges til at vise fortidsminder i nærheden af dig. Den bliver på din telefon.</string>
+	<string>Din placering bruges til at vise fortidsminder i nærheden af dig. Den præcise position bliver på din telefon.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
