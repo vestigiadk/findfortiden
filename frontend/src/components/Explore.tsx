@@ -22,7 +22,7 @@ export function Explore({ types, onType }: { types: { name: string; count: numbe
       <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
         {ideas.filter(([type]) => counts.has(type)).map(([type, title, text]) => (
           <li key={type}>
-            <ButtonBase onClick={() => onType(type)} sx={{ width: "100%", textAlign: "left", justifyContent: "flex-start", gap: 1.75, px: 2.5, py: 1.25, minHeight: 60, "&:hover": { bgcolor: "#e6ebe4" }, "&:focus-visible": { outlineOffset: -3 } }}>
+            <ButtonBase onClick={() => onType(type)} sx={{ width: "100%", textAlign: "left", justifyContent: "flex-start", gap: 1.75, px: 2.5, py: 1.25, minHeight: 60, "&:hover": { bgcolor: "background.hover" }, "&:focus-visible": { outlineOffset: -3 } }}>
               <Box sx={{ color: "primary.main", display: "flex" }}><KindIcon type={type} size={34} /></Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="h2" component="span" sx={{ fontSize: 20, display: "block" }}>{title}</Typography>

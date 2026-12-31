@@ -22,7 +22,7 @@ startOffline();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={theme} defaultMode="system" modeStorageKey="udseende">
       <CssBaseline />
       <QueryClientProvider client={queries}>
         <BrowserRouter><App /></BrowserRouter>

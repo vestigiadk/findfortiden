@@ -44,3 +44,11 @@ const byName = new Map(all.flatMap((p) => [[p.name, p], [p.label, p]]));
 export const periodOf = (name: string): Period => byName.get(name) ?? { ...undated, name, label: name };
 
 export const periodColors = all.flatMap((p) => [p.name, p.color]);
+
+// De samme farver, bare lysere, så prikkerne også kan ses på det mørke kort.
+const onDark: Record<string, string> = {
+  "Nyere tid": "#8db57a", Middelalder: "#e27d66", Vikingetid: "#6fa9e0", Jernalder: "#dd9c43", Bronzealder: "#4fbcaa", Stenalder: "#a9b2be",
+  [historicOther.name]: "#bda98f", [prehistoricOther.name]: "#c597d2", [undated.name]: "#8f979c",
+};
+export const colorOnDark = (name: string) => onDark[name] ?? onDark[undated.name]!;
+export const periodColorsOnDark = all.flatMap((p) => [p.name, colorOnDark(p.name)]);

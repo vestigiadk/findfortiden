@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { type Filters, type Place, type TypeCount, usePlaces } from "../api/client";
 import { mineLabels } from "../mine";
 import { labelOf, periodOf } from "../periods";
-import { ink } from "../theme";
 import { TypePicker } from "./TypePicker";
 import { worthLabel } from "./Worth";
 
@@ -33,7 +32,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
   const places = usePlaces(value);
   return (
     <Box component="form" role="search" onSubmit={(e) => { e.preventDefault(); onChange(text.trim()); (document.activeElement as HTMLElement | null)?.blur(); }}
-      sx={{ bgcolor: "#fff", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, "&:focus-within": { boxShadow: "0 0 0 3px #e0a400" } }}>
+      sx={{ bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, "&:focus-within": { boxShadow: "0 0 0 3px #e0a400" } }}>
       <Autocomplete<Place, false, true, true> freeSolo disablePortal disableClearable blurOnSelect="touch" options={text.trim() ? places : []} filterOptions={(all) => all}
         value={"" as unknown as Place} inputValue={text}
         onInputChange={(_, next, reason) => { if (reason === "input") setText(next); }}
@@ -53,7 +52,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
           <InputBase fullWidth ref={slotProps.input.ref} placeholder="Søg efter sted, type eller nummer"
             inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
             sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
-            startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} color="#1d2b2a" aria-hidden /></InputAdornment>}
+            startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} aria-hidden /></InputAdornment>}
             endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); onChange(""); }}><XIcon size={18} /></IconButton>} />
         )} />
     </Box>
@@ -65,7 +64,7 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
     <Box sx={{ display: "flex", gap: 1 }}>
       <TypePicker types={types} chosen={filters.types} onChange={(t) => onChange({ types: t })} />
       <Button variant={near ? "contained" : "outlined"} aria-pressed={near} onClick={onNear} loading={locating} loadingPosition="start"
-        startIcon={<GpsFixIcon size={20} aria-hidden />} sx={{ whiteSpace: "nowrap", bgcolor: near ? undefined : "#fff" }}>
+        startIcon={<GpsFixIcon size={20} aria-hidden />} sx={{ whiteSpace: "nowrap", bgcolor: near ? undefined : "background.raised" }}>
         I nærheden
       </Button>
     </Box>
@@ -75,16 +74,16 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
 /** De valgte filtre, som kan fjernes enkeltvis. */
 export function FilterTags({ filters, onChange }: { filters: Filters; onChange: (change: Partial<Filters>) => void }) {
   const tags = [
-    ...filters.mine.map((k) => ({ key: k, label: mineLabels[k], color: ink, change: { mine: filters.mine.filter((x) => x !== k) } })),
-    ...(filters.worth ? [{ key: "worth", label: worthLabel, color: ink, change: { worth: false } }] : []),
+    ...filters.mine.map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
+    ...(filters.worth ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
     ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
-    ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: ink, change: { types: filters.types.filter((x) => x !== t) } })),
+    ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: undefined, change: { types: filters.types.filter((x) => x !== t) } })),
   ];
   if (!tags.length) return null;
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, px: 2.5, pb: 1, maxHeight: 132, overflowY: "auto" }}>
       {tags.map((t) => (
-        <Box key={t.key} sx={{ display: "inline-flex", alignItems: "center", minWidth: 0, bgcolor: t.color, color: "#fff", borderRadius: 1, pl: 1.25 }}>
+        <Box key={t.key} sx={{ display: "inline-flex", alignItems: "center", minWidth: 0, bgcolor: t.color ?? "text.primary", color: t.color ? "#fff" : "background.paper", borderRadius: 1, pl: 1.25 }}>
           <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{t.label}</Typography>
           <IconButton size="small" aria-label={`Fjern ${t.label}`} onClick={() => onChange(t.change)} sx={{ color: "inherit", width: 34, height: 34 }}><XIcon size={15} /></IconButton>
         </Box>

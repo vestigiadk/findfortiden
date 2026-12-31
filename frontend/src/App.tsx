@@ -9,6 +9,7 @@ import { Account } from "./components/Account";
 import { AccountData } from "./components/AccountData";
 import { Privacy } from "./components/Privacy";
 import { About } from "./components/About";
+import { useBrowserColor } from "./components/Appearance";
 import { Details } from "./components/Details";
 import { LayerPicker } from "./components/LayerPicker";
 import { MapLinks } from "./components/MapLinks";
@@ -106,6 +107,7 @@ export function App() {
   const { q, types, periods, worth, mine } = filters;
   const filtered = !!(q || types.length || periods.length || worth || mine.length);
 
+  useBrowserColor();
   const meta = useMeta();
   const account = useAccount();
   const online = useOnline();
@@ -339,7 +341,7 @@ export function App() {
             <Typography component="h1" sx={visuallyHidden}>{siteName}</Typography>
             <IconButton id={panel ? undefined : "fold"} color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
-            <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" aria-pressed={!!position} loading={locating} onClick={near} sx={{ "&[aria-pressed=true], &[aria-pressed=true]:hover": { color: "#fff", bgcolor: "primary.main" } }}><GpsFixIcon size={22} weight={position ? "fill" : "regular"} /></IconButton>
+            <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" aria-pressed={!!position} loading={locating} onClick={near} sx={{ "&[aria-pressed=true], &[aria-pressed=true]:hover": { color: "primary.contrastText", bgcolor: "primary.main" } }}><GpsFixIcon size={22} weight={position ? "fill" : "regular"} /></IconButton>
             <SenderMark sx={{ mt: "auto", mb: 1 }} />
           </Box>
           <Box id="panel" inert={!panel} sx={{ ...face(panel), width: openWidth }}>
@@ -379,7 +381,7 @@ export function App() {
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
         <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
           <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
-            sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "#fff", border: "2px solid", borderColor: "text.primary" }}>
+            sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary" }}>
             <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
             <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
           </ButtonBase>

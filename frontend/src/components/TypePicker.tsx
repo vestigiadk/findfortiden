@@ -24,7 +24,7 @@ export function TypePicker({ types, chosen, onChange }: Props) {
     <>
       <Button ref={anchor} variant="outlined" color="inherit" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         endIcon={<CaretDownIcon size={16} aria-hidden />}
-        sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", bgcolor: "#fff", borderColor: "#8a9791", fontWeight: chosen.length ? 600 : 400, px: 1.5 }}>
+        sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", bgcolor: "background.raised", borderColor: "#8a9791", fontWeight: chosen.length ? 600 : 400, px: 1.5 }}>
         <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
       </Button>
       <Popover open={open} anchorEl={anchor.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
@@ -90,7 +90,7 @@ function Choice({ name, count, checked, mixed = false, bold = false, icon = fals
   name: string; count: number; checked: boolean; mixed?: boolean; bold?: boolean; icon?: boolean; onChange: () => void;
 }) {
   return (
-    <Box component="label" sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", cursor: "pointer", justifyContent: "flex-start", textAlign: "left", minHeight: 44, pl: 0.75, borderRadius: 1, "&:hover": { bgcolor: "#e6ebe4" } }}>
+    <Box component="label" sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", cursor: "pointer", justifyContent: "flex-start", textAlign: "left", minHeight: 44, pl: 0.75, borderRadius: 1, "&:hover": { bgcolor: "background.hover" } }}>
       <Checkbox checked={checked} indeterminate={mixed} onChange={onChange} size="small" slotProps={{ input: { "aria-label": `${name}, ${formatCount(count)}` } }} />
       {icon && <Box sx={{ display: "flex", mr: 1 }}><KindIcon type={name} size={20} /></Box>}
       <Typography variant="body2" component="span" sx={{ fontWeight: bold ? 600 : 400 }}>{name}</Typography>

@@ -2,12 +2,15 @@ import { Box, Link, Typography } from "@mui/material";
 import { useMeta } from "../api/client";
 import { formatCount } from "../geo";
 import logo from "../assets/vestigia-logo.svg";
+import logoDark from "../assets/vestigia-logo-dark.svg";
 import { siteName } from "../site";
+import { useDark } from "./Appearance";
 import { Page, Section } from "./Page";
 import { vestigiaUrl } from "./Vestigia";
 
 export function About({ onBack }: { onBack: () => void }) {
   const { data } = useMeta();
+  const dark = useDark();
   const updated = data?.updatedAt && new Intl.DateTimeFormat("da-DK", { dateStyle: "long" }).format(new Date(data.updatedAt));
   return (
     <Page title={siteName} tab="Om guiden" onBack={onBack}>
@@ -87,7 +90,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Hvem står bag">
         <Link href={vestigiaUrl} sx={{ display: "block", width: "fit-content", mt: 0.5, mb: 2 }}>
-          <Box component="img" src={logo} alt="Vestigia" sx={{ display: "block", height: 64, maxWidth: "100%", width: "auto" }} />
+          <Box component="img" src={dark ? logoDark : logo} alt="Vestigia" sx={{ display: "block", height: 64, maxWidth: "100%", width: "auto" }} />
         </Link>
         <Typography>
           Find Fortiden er bygget af Vestigia, som arbejder med kulturformidling og historiefortælling. Find os på <Link href={vestigiaUrl}>vestigia.dk</Link>.
