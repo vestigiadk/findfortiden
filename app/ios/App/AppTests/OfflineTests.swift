@@ -5,7 +5,7 @@ import XCTest
 /// Siden styres med JavaScript, for GitHubs maskiner tegner kortet så langsomt, at tryk på skærmen ikke når frem.
 @MainActor
 final class OfflineTests: XCTestCase {
-    private let monument = "Poskær Stenhus"
+    private let monument = "Paaskjær Stenhus"
 
     func testGemmerEtSted() async throws {
         let page = try await webView()
