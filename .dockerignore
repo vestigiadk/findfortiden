@@ -6,3 +6,4 @@ infra
 **/node_modules
 frontend/test-results
 internal/web/dist
+app

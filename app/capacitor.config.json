@@ -1,0 +1,7 @@
+{
+  "appId": "dk.vestigia.findfortiden",
+  "appName": "Find Fortiden",
+  "webDir": "www",
+  "server": { "url": "https://findfortiden.dk", "errorPath": "index.html" },
+  "ios": { "limitsNavigationsToAppBoundDomains": true, "contentInset": "never" }
+}
