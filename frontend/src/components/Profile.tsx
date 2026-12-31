@@ -1,4 +1,5 @@
 import { Box, ButtonBase } from "@mui/material";
+import { themeColor } from "../theme";
 import { groups, membersOf, undated } from "../periods";
 import { isChosen, stateOf, toggle, toggleGroup } from "../selection";
 
@@ -11,7 +12,7 @@ type Props = {
   onSelect: (periods: string[]) => void;
 };
 
-const paper = "#fbfcfa";
+const paper = themeColor("background-paper");
 const undatedHeight = 48;
 
 /** Perioderne som jordlag med det ældste nederst. Oldtid og historisk tid står til venstre for de perioder, de omfatter. */

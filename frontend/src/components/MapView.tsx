@@ -10,8 +10,9 @@ import { firstHash, denmark, type Position, readView, writeView } from "../geo";
 import { type Spot, useHovered } from "../hovered";
 import { KindIcon } from "../kinds";
 import type { LayerId } from "../layers";
-import { periodColors, periodOf } from "../periods";
-import { ink } from "../theme";
+import { colorOnDark, periodColors, periodColorsOnDark, periodOf } from "../periods";
+import { ink, themeColor } from "../theme";
+import { useDark } from "./Appearance";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 setWorkerUrl(workerUrl);
@@ -25,13 +26,18 @@ const mapStyle: StyleSpecification = {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a>',
     },
   },
-  layers: [{ id: "background", type: "background", paint: { "background-color": "#e4e7e2" } }, { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12, "raster-brightness-min": 0.12 } }],
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#e4e7e2" } }, { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12 } }],
 };
 
 const datafordeler = '<a href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</a>';
 const covered: [number, number, number, number] = [7.9, 54.5, 15.3, 57.85];
 
-const color = ["match", ["get", "period"], ...periodColors, "#666c71"] as unknown as string;
+const colorFrom = (colors: string[], other: string) => ["match", ["get", "period"], ...colors, other] as unknown as string;
+const look = {
+  light: { background: "#e4e7e2", dots: colorFrom(periodColors, "#666c71"), edge: "#fff", me: ink, osm: { "raster-brightness-min": 0.12, "raster-brightness-max": 1, "raster-hue-rotate": 0 }, layer: 1 },
+  // OpenStreetMap findes kun i lyst. Med mindst og størst byttet om bliver kortet vendt til mørkt, og en halv omgang i farvecirklen gør havet blåt igen.
+  dark: { background: "#1a2321", dots: colorFrom(periodColorsOnDark, "#8f979c"), edge: "#101716", me: "#fff", osm: { "raster-brightness-min": 0.9, "raster-brightness-max": 0.1, "raster-hue-rotate": 180 }, layer: 0.8 },
+};
 // Seværdigheder og steder med skilt tegnes øverst og lidt større. Farven er stadig periodens.
 const marked = ["any", ["has", "attraction"], ["has", "sign"]];
 const radius = (r: number, extra: number) => ["case", marked, r + extra, r] as unknown as number;
@@ -61,6 +67,14 @@ export default function MapView({ layer, points, selected, spots, position, onRe
   // OpenStreetMap hentes ikke, når et andet kort dækker det.
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { if (loaded) mapRef.current?.getMap().setLayoutProperty("osm", "visibility", layer ? "none" : "visible"); }, [loaded, layer, mapRef]);
+
+  const colors = look[useDark() ? "dark" : "light"];
+  useEffect(() => {
+    if (!loaded) return;
+    const map = mapRef.current?.getMap();
+    map?.setPaintProperty("background", "background-color", colors.background);
+    for (const [name, value] of Object.entries(colors.osm)) map?.setPaintProperty("osm", name as keyof typeof colors.osm, value);
+  }, [loaded, colors, mapRef]);
 
   const report = () => {
     writeView(mapRef.current);
@@ -96,23 +110,23 @@ export default function MapView({ layer, points, selected, spots, position, onRe
       onMouseLeave={() => { if (canvas.current) canvas.current.style.cursor = ""; }}>
       {layer && (
         <Source key={layer} id="layer" type="raster" tiles={[`${window.location.origin}/api/v1/tiles/${layer}/{z}/{x}/{y}`]} tileSize={512} minzoom={5} maxzoom={18} bounds={covered} attribution={datafordeler}>
-          <Layer id="layer" type="raster" beforeId="points" />
+          <Layer id="layer" type="raster" beforeId="points" paint={{ "raster-brightness-max": colors.layer }} />
         </Source>
       )}
       <Source id="monuments" type="geojson" data={data}>
         <Layer id="points" type="circle"
           layout={{ "circle-sort-key": ["case", marked as never, 2, ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1]] }}
           paint={{
-            "circle-color": color,
+            "circle-color": colors.dots,
             "circle-radius": ["interpolate", ["exponential", 1.4], ["zoom"], 5, radius(1 + grow, 0.3), 7, radius(1.7 + grow, 0.6), 10, radius(4 + grow, 1.5), 13, radius(7 + grow / 2, 2), 17, radius(11, 2)],
-            "circle-stroke-color": "#fff",
+            "circle-stroke-color": colors.edge,
             "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, grow / 3, 10, 0.75 + grow / 5, 13, 1.75],
             "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],
           }} />
       </Source>
       <Source id="me" type="geojson" data={me}>
         <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
-        <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": ink, "circle-stroke-width": 2.5 }} />
+        <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": colors.me, "circle-stroke-width": 2.5 }} />
       </Source>
       {selected && <><FixedSpots spots={spots} from={selected} /><SelectedMarker at={selected} period={selected.period} /></>}
       <HoveredMarker />
@@ -130,7 +144,7 @@ function HoveredMarker() {
   if ("kind" in m) return <SpotMarker spot={m} />;
   return (
     <Marker longitude={m.lon} latitude={m.lat} style={{ pointerEvents: "none", zIndex: 6 }}>
-      <Box data-testid="hovered" sx={{ width: 42, height: 42, borderRadius: "50%", bgcolor: periodOf(m.period).color, color: "#fff", display: "grid", placeItems: "center", border: "3px solid #fff", boxShadow: `0 0 0 3px ${ink}` }}>
+      <Box data-testid="hovered" sx={{ width: 42, height: 42, borderRadius: "50%", bgcolor: periodOf(m.period).color, color: "#fff", display: "grid", placeItems: "center", border: `3px solid ${themeColor("background-raised")}`, boxShadow: `0 0 0 3px ${themeColor("text-primary")}` }}>
         <KindIcon type={m.type} size={24} />
       </Box>
     </Marker>
@@ -148,10 +162,10 @@ function useMovingMap() {
   return map;
 }
 
-function SpotIcon({ kind, size, color = ink }: { kind: Spot["kind"]; size: number; color?: string }) {
+function SpotIcon({ kind, size, color }: { kind: Spot["kind"]; size: number; color?: string }) {
   const Icon = kind === "parking" ? CarIcon : ToiletIcon;
   return (
-    <Box sx={{ width: size, height: size, borderRadius: 1.5, bgcolor: color, color: "#fff", display: "grid", placeItems: "center", border: "2px solid #fff", boxShadow: `0 0 0 1.5px ${color}` }}>
+    <Box sx={{ width: size, height: size, borderRadius: 1.5, bgcolor: color ?? "text.primary", color: color ? "#fff" : "background.paper", display: "grid", placeItems: "center", border: `2px solid ${themeColor("background-raised")}`, boxShadow: `0 0 0 1.5px ${color ?? themeColor("text-primary")}` }}>
       <Icon size={size * 0.6} aria-hidden />
     </Box>
   );
@@ -172,13 +186,14 @@ function FixedSpots({ spots, from }: { spots: Spot[]; from: Position }) {
 /** Det valgte fortidsminde og cirklen om det. HTML som de andre markører, så det kan ligge over dem. */
 function SelectedMarker({ at, period }: { at: Position; period: string }) {
   const map = useMovingMap();
+  const dark = useDark();
   if (!map) return null;
   // Dækker kortets egen prik, som vokser med zoom.
   const size = Math.min(28, Math.max(14, 18 + (map.getZoom() - 13) * 2.5));
   return (
     <Marker longitude={at.lon} latitude={at.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
-      <Box data-testid="selected" sx={{ width: 42, height: 42, borderRadius: "50%", border: `4px solid ${ink}`, display: "grid", placeItems: "center" }}>
-        <Box sx={{ width: size, height: size, borderRadius: "50%", bgcolor: periodOf(period).color, border: "2px solid #fff" }} />
+      <Box data-testid="selected" sx={{ width: 42, height: 42, borderRadius: "50%", border: `4px solid ${themeColor("text-primary")}`, display: "grid", placeItems: "center" }}>
+        <Box sx={{ width: size, height: size, borderRadius: "50%", bgcolor: dark ? colorOnDark(periodOf(period).name) : periodOf(period).color, border: `2px solid ${themeColor("background-raised")}` }} />
       </Box>
     </Marker>
   );
@@ -201,7 +216,7 @@ function SpotMarker({ spot }: { spot: Spot }) {
       <Box data-testid="spot" data-kind={spot.kind} data-outside={outside} sx={{ position: "relative" }}>
         <SpotIcon kind={spot.kind} size={40} />
         {outside && <Box sx={{ position: "absolute", inset: 0, transform: `rotate(${Math.atan2(dy, dx)}rad)`,
-          "&::after": { content: '""', position: "absolute", left: "calc(50% + 28px)", top: "calc(50% - 9px)", borderLeft: `12px solid ${ink}`, borderTop: "9px solid transparent", borderBottom: "9px solid transparent" } }} />}
+          "&::after": { content: '""', position: "absolute", left: "calc(50% + 28px)", top: "calc(50% - 9px)", borderLeft: `12px solid ${themeColor("text-primary")}`, borderTop: "9px solid transparent", borderBottom: "9px solid transparent" } }} />}
       </Box>
     </Marker>
   );

@@ -7,7 +7,7 @@ import { formatCount, formatDistance } from "../geo";
 import { dropHovered, showsOnMap } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
-import { ink } from "../theme";
+import { themeColor } from "../theme";
 import { MineMarks } from "./Mine";
 import { Mark } from "./Worth";
 
@@ -27,15 +27,15 @@ export function RowList({ groups, open, onToggle, members }: {
   );
 }
 
-const rowStyle = { width: "100%", textAlign: "left", justifyContent: "flex-start", gap: 1.5, px: 2.5, py: 1.25, minHeight: 60, "&:hover": { bgcolor: "#e6ebe4" }, "&:focus-visible": { outlineOffset: -3 } } as const;
+const rowStyle = { width: "100%", textAlign: "left", justifyContent: "flex-start", gap: 1.5, px: 2.5, py: 1.25, minHeight: 60, "&:hover": { bgcolor: "background.hover" }, "&:focus-visible": { outlineOffset: -3 } } as const;
 
 function useDropHovered(id: number) {
   useEffect(() => () => dropHovered(id), [id]);
 }
 
-function Icon({ color, small, children }: { color: string; small?: boolean; children: ReactNode }) {
+function Icon({ color, small, children }: { color: string | undefined; small?: boolean; children: ReactNode }) {
   const size = small ? 30 : 38;
-  return <Box sx={{ width: size, height: size, flexShrink: 0, borderRadius: "50%", bgcolor: color, color: "#fff", display: "grid", placeItems: "center" }}>{children}</Box>;
+  return <Box sx={{ width: size, height: size, flexShrink: 0, borderRadius: "50%", bgcolor: color ?? "text.primary", color: color ? "#fff" : "background.paper", display: "grid", placeItems: "center" }}>{children}</Box>;
 }
 
 const Distance = ({ m }: { m?: number }) => m !== undefined && <Typography variant="body2" sx={{ whiteSpace: "nowrap" }}>{formatDistance(m)}</Typography>;
@@ -68,7 +68,7 @@ function GroupRow({ group: { id, count, types, periods, sign, first }, open, onT
   return (
     <li>
       <ButtonBase onClick={onToggle} aria-expanded={open} aria-controls={open ? `group-${id}` : undefined} {...showsOnMap(first)} sx={rowStyle}>
-        <Icon color={periods.length === 1 ? periodOf(first.period).color : ink}>{types.length === 1 ? <KindIcon type={first.type} size={22} /> : <StackIcon size={22} aria-hidden />}</Icon>
+        <Icon color={periods.length === 1 ? periodOf(first.period).color : undefined}>{types.length === 1 ? <KindIcon type={first.type} size={22} /> : <StackIcon size={22} aria-hidden />}</Icon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{first.name}, {formatCount(count)} fortidsminder</Typography>
           <Typography variant="body2" color="text.secondary">{kinds}</Typography>
@@ -77,7 +77,7 @@ function GroupRow({ group: { id, count, types, periods, sign, first }, open, onT
         <Distance m={first.distance} />
         <CaretDownIcon size={18} aria-hidden style={{ flexShrink: 0, transform: open ? "rotate(180deg)" : undefined }} />
       </ButtonBase>
-      {open && <Box id={`group-${id}`} sx={{ ml: 4.75, borderLeft: "2px solid #c9d1c6" }}>{children}</Box>}
+      {open && <Box id={`group-${id}`} sx={{ ml: 4.75, borderLeft: `2px solid ${themeColor("divider")}` }}>{children}</Box>}
     </li>
   );
 }

@@ -25,7 +25,7 @@ export function MineButtons({ id, onMessage }: { id: number; onMessage: (text: s
     const on = !!mine[kind][id];
     return (
       <Button key={kind} variant="outlined" aria-pressed={on} onClick={() => toggle(kind)} startIcon={<MineIcon kind={kind} size={20} on={on} />}
-        sx={on ? { bgcolor: "#dbe7e1", borderColor: "primary.main", "&:hover": { bgcolor: "#cfdfd7" } } : undefined}>
+        sx={on ? { bgcolor: "background.marked", borderColor: "primary.main", "&:hover": { bgcolor: "background.markedHover" } } : undefined}>
         {kind === "gemt" && !on ? "Gem" : mineLabels[kind]}
       </Button>
     );
@@ -41,7 +41,7 @@ export function MineFilter({ chosen, onMap = false, onChange }: { chosen: MineKi
     return (
       <Button key={kind} variant={on ? "contained" : "outlined"} aria-pressed={on} onClick={() => onChange(on ? chosen.filter((k) => k !== kind) : [...chosen, kind])}
         startIcon={<MineIcon kind={kind} size={20} on={on} />}
-        sx={{ flex: onMap ? undefined : 1, whiteSpace: "nowrap", bgcolor: on ? undefined : "#fff", ...(onMap && { height: 44, px: 1.5, border: "2px solid", borderColor: "text.primary", "&:hover": { bgcolor: on ? undefined : "#e6ebe4" } }) }}>
+        sx={{ flex: onMap ? undefined : 1, whiteSpace: "nowrap", bgcolor: on ? undefined : "background.raised", ...(onMap && { height: 44, px: 1.5, border: "2px solid", borderColor: "text.primary", "&:hover": { bgcolor: on ? undefined : "background.hover" } }) }}>
         {mineLabels[kind]}
         <Typography component="span" variant="body2" sx={{ ml: onMap ? 0 : "auto", pl: 1 }}>{formatCount(countOf(mine, kind))}</Typography>
       </Button>

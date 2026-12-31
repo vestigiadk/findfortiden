@@ -652,3 +652,42 @@ test("guiden siger til, når browseren ikke kan huske", async ({ page }) => {
   await toggle(page, "Gem").click();
   await expect(page.getByText("Din browser kan ikke huske det")).toBeVisible();
 });
+
+const scheme = (page: Page) => page.evaluate(() => ({ farver: document.documentElement.dataset.farver, husket: localStorage.getItem("udseende"), baggrund: getComputedStyle(document.body).backgroundColor }));
+const [lys, mork] = ["rgb(244, 246, 243)", "rgb(16, 23, 22)"];
+
+test("udseendet følger systemet, til man selv vælger", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await start(page);
+  await expect.poll(() => scheme(page)).toEqual({ farver: "dark", husket: null, baggrund: mork });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => scheme(page)).toEqual({ farver: "light", husket: null, baggrund: lys });
+
+  await page.getByRole("button", { name: "Vælg udseende. Nu: Som systemet" }).click();
+  await page.getByRole("menuitemradio", { name: "Mørkt" }).click();
+  await expect.poll(() => scheme(page)).toEqual({ farver: "dark", husket: "dark", baggrund: mork });
+  await page.reload();
+  await expect.poll(() => scheme(page)).toEqual({ farver: "dark", husket: "dark", baggrund: mork });
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#101716");
+
+  await page.getByRole("button", { name: "Vælg udseende. Nu: Mørkt" }).click();
+  await page.getByRole("menuitemradio", { name: "Som systemet" }).click();
+  await expect.poll(async () => (await scheme(page)).farver).toBe("light");
+});
+
+test("mørkt udseende kan læses på alle sider", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await start(page, "/?type=Runesten&periode=Vikingetid");
+  await expand(page);
+  await expect(page.getByRole("link", { name: /Store Jellingsten/ })).toBeVisible();
+  await accessible(page);
+  await page.getByRole("link", { name: /Store Jellingsten/ }).click();
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Gemt", exact: true })).toBeVisible();
+  await accessible(page);
+  for (const path of ["/om", "/privatliv"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await accessible(page);
+  }
+});

@@ -46,7 +46,7 @@ export function WorthButton({ chosen, count, onMap = false, onChange }: { chosen
   return (
     <Button variant={chosen ? "contained" : "outlined"} aria-pressed={chosen} onClick={() => onChange(!chosen)}
       startIcon={<StarIcon size={20} weight={chosen ? "fill" : "regular"} aria-hidden />}
-      sx={{ whiteSpace: "nowrap", bgcolor: chosen ? undefined : "#fff", ...(onMap && { height: 44, px: 1.5, border: "2px solid", borderColor: "text.primary", "&:hover": { bgcolor: chosen ? undefined : "#e6ebe4" } }) }}>
+      sx={{ whiteSpace: "nowrap", bgcolor: chosen ? undefined : "background.raised", ...(onMap && { height: 44, px: 1.5, border: "2px solid", borderColor: "text.primary", "&:hover": { bgcolor: chosen ? undefined : "background.hover" } }) }}>
       {worthLabel}
       {!onMap && !!count && <Typography component="span" variant="body2" sx={{ ml: "auto", pl: 1 }}>{formatCount(count)}</Typography>}
     </Button>
