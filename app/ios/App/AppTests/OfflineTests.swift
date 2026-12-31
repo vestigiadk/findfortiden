@@ -53,8 +53,10 @@ final class OfflineTests: XCTestCase {
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let opened = "return location.protocol === 'https:' && !!document.querySelector('#root > *');"
         try await wait(page, retry ? "if (location.protocol === 'capacitor:') document.querySelector('a').click(); \(opened)" : opened, every: retry ? 30 : 1)
+        // Den gamle side bliver stående, mens den nye hentes, og skal kunne kendes fra den.
+        try await wait(page, "return window.beforeReload = true")
         page.load(URLRequest(url: URL(string: "https://findfortiden.dk/")!))
-        try await wait(page, "return !!window.withoutMap && location.protocol === 'https:' && !!document.querySelector('input')")
+        try await wait(page, "return !window.beforeReload && !!window.withoutMap && location.protocol === 'https:' && !!document.querySelector('input')")
         return page
     }
 
