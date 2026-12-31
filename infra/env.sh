@@ -7,3 +7,5 @@ export TF_VAR_state_passphrase="$(security find-generic-password -s fortidsminde
 export TF_VAR_datafordeler_api_key="$(security find-generic-password -s datafordeler-api-key -w)"
 # Mangler nøglen, er konti slået fra.
 export TF_VAR_lettermint_token="$(security find-generic-password -s lettermint-api-key -w 2>/dev/null || true)"
+# Findes kun, mens en app-butik gennemgår appen.
+export TF_VAR_review_code="$(security find-generic-password -s findfortiden-review-code -w 2>/dev/null || true)"

@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"math/big"
 	"net/mail"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -85,11 +86,26 @@ type Mailer interface {
 type Service struct {
 	pool     *pgxpool.Pool
 	mailer   Mailer
+	review   string // den faste kode til ReviewEmail. Tom, når adgangen er slået fra.
 	mu       sync.Mutex
 	migrated bool
 }
 
 func New(pool *pgxpool.Pool, mailer Mailer) *Service { return &Service{pool: pool, mailer: mailer} }
+
+// ReviewEmail er testkontoen til app-butikkernes gennemgang. Testerne kan ikke få koden på mail.
+const ReviewEmail = "app-test@findfortiden.dk"
+
+var sixDigits = regexp.MustCompile(`^[0-9]{6}$`)
+
+// AllowReview lader ReviewEmail logge ind med en fast kode uden mail. Grænserne for koder og forsøg gælder stadig.
+func (s *Service) AllowReview(code string) error {
+	if !sixDigits.MatchString(code) {
+		return errors.New("koden til gennemgang skal være seks cifre")
+	}
+	s.review = code
+	return nil
+}
 
 // ready opretter tabellerne ved første brug. Så kan guiden starte, selv om databasen er væk.
 func (s *Service) ready(ctx context.Context) error {
@@ -150,6 +166,10 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 		return "", err
 	}
 	code := fmt.Sprintf("%06d", n)
+	review := s.review != "" && email == ReviewEmail
+	if review {
+		code = s.review
+	}
 	token = newToken()
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// Optællingen og den nye række skal hænge sammen, også ved samtidige kald.
@@ -169,6 +189,9 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 	})
 	if err != nil {
 		return "", err
+	}
+	if review {
+		return token, nil
 	}
 	if err := s.mailer.SendCode(ctx, email, code); err != nil {
 		return "", fmt.Errorf("mail: %w", err)
