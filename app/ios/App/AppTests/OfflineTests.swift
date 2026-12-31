@@ -3,7 +3,7 @@ import XCTest
 /// Prøver appen mod findfortiden.dk. GitHub spærrer for siden mellem de to prøver, se .github/workflows/app.yml.
 @MainActor
 final class OfflineTests: XCTestCase {
-    private let name = "Poskær Stenhus"
+    private let monument = "Poskær Stenhus"
     private let app = XCUIApplication()
 
     override func setUp() async throws {
@@ -36,7 +36,7 @@ final class OfflineTests: XCTestCase {
     private func openMonument() {
         let larger = app.webViews.buttons["Gør listen større"]
         if larger.waitForExistence(timeout: 5) { larger.tap() }
-        element("elementType == \(XCUIElement.ElementType.link.rawValue) AND label CONTAINS '\(name)'").tap()
+        element("elementType == \(XCUIElement.ElementType.link.rawValue) AND label CONTAINS '\(monument)'").tap()
         element("label == 'Zoom ind'")
     }
 
