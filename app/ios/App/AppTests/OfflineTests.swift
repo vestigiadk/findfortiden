@@ -1,60 +1,82 @@
+import WebKit
 import XCTest
 
 /// Prøver appen mod findfortiden.dk. GitHub spærrer for siden mellem de to prøver, se .github/workflows/app.yml.
+/// Siden styres med JavaScript, for GitHubs maskiner tegner kortet så langsomt, at tryk på skærmen ikke når frem.
 @MainActor
 final class OfflineTests: XCTestCase {
     private let monument = "Poskær Stenhus"
-    private let app = XCUIApplication()
 
-    override func setUp() async throws {
-        continueAfterFailure = false
+    func testGemmerEtSted() async throws {
+        let page = try await webView()
+        try await wait(page, "return !!document.querySelector('input')")
+        let id = try await page.callAsyncJavaScript("""
+            const all = await (await fetch('/api/v1/monuments.geojson')).json();
+            return all.features.find((f) => f.properties.name === name).id;
+            """, arguments: ["name": monument], in: nil, contentWorld: .page)
+        page.load(URLRequest(url: URL(string: "https://findfortiden.dk/fortidsminde/\(try XCTUnwrap(id))")!))
+        try await wait(page, "return document.querySelector('article h1')?.textContent === name")
+        try await wait(page, click("button", "textContent === 'Gem'"))
+        try await wait(page, """
+            return !!(await navigator.serviceWorker.getRegistration())?.active && !!(await caches.match('/'))
+              && (await caches.has('gemte-1')) && (await (await caches.open('gemte-1')).keys()).length === 1;
+            """)
+        // Giv WebKit tid til at skrive det til disken, før appen lukkes.
+        try await Task.sleep(for: .seconds(10))
+        await picture(page, "1-gemt")
     }
 
-    func testGemmerEtSted() {
-        app.launch()
-        let search = element("label == 'Søg efter fortidsminder'")
-        picture("1-forside")
-        search.tap()
-        search.typeText("poskær stenhus\n")
-        openMonument()
-        let save = element("elementType == \(XCUIElement.ElementType.button.rawValue) AND label == 'Gem'")
-        save.tap()
-        element("label == 'Gemt'")
-        // Giv guiden tid til at lægge sig i appen.
-        Thread.sleep(forTimeInterval: 20)
-        picture("2-gemt")
+    func testLaeserStedetUdenNet() async throws {
+        let page = try await webView()
+        try await wait(page, click("button", "textContent.startsWith('Gemt')"))
+        try await wait(page, click("a", "textContent.includes(name)"))
+        try await wait(page, "return document.querySelector('article h1')?.textContent === name")
+        let reached = try await page.callAsyncJavaScript("return fetch('/healthz').then(() => true, () => false)", contentWorld: .page)
+        XCTAssertEqual(reached as? Bool, false, "Der er stadig forbindelse til findfortiden.dk")
+        await picture(page, "2-uden-net")
     }
 
-    func testLaeserStedetUdenNet() {
-        app.launch()
-        element("label BEGINSWITH 'Gemt'").tap()
-        openMonument()
-        element("label == 'Fra registeret'")
-        picture("3-uden-net")
+    private func click(_ tag: String, _ condition: String) -> String {
+        "const found = [...document.querySelectorAll('\(tag)')].find((e) => e.\(condition)); found?.click(); return !!found"
     }
 
-    private func openMonument() {
-        let larger = app.webViews.buttons["Gør listen større"]
-        if larger.waitForExistence(timeout: 5) { larger.tap() }
-        element("elementType == \(XCUIElement.ElementType.link.rawValue) AND label CONTAINS '\(monument)'").tap()
-        element("label == 'Zoom ind'")
-    }
-
-    @discardableResult
-    private func element(_ format: String) -> XCUIElement {
-        let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
-        if !found.waitForExistence(timeout: 60) {
-            picture("fejl")
-            XCTFail("Fandt ikke \(format)\n\(app.debugDescription)")
+    private func webView() async throws -> WKWebView {
+        func find(_ view: UIView) -> WKWebView? {
+            (view as? WKWebView) ?? view.subviews.lazy.compactMap(find).first
         }
-        return found
+        for _ in 0..<120 {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            if let found = windows.lazy.compactMap({ find($0) }).first { return found }
+            try await Task.sleep(for: .seconds(1))
+        }
+        throw Failure("Appen viser ingen webside")
     }
 
-    private func picture(_ name: String) {
-        Thread.sleep(forTimeInterval: 3)
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    /// Venter, til koden svarer true. Mens siden skifter, fejler den, og så prøver vi igen.
+    private func wait(_ page: WKWebView, _ code: String) async throws {
+        var last = ""
+        for _ in 0..<240 {
+            do {
+                if try await page.callAsyncJavaScript(code, arguments: ["name": monument], in: nil, contentWorld: .page) as? Bool == true { return }
+                last = "svarede nej"
+            } catch { last = "\(error)" }
+            try await Task.sleep(for: .seconds(1))
+        }
+        await picture(page, "fejl")
+        let text = try? await page.evaluateJavaScript("location.href + ' ' + document.body.innerText") as? String
+        throw Failure("Ventede forgæves på: \(code)\n\(last)\n\(text ?? "")")
+    }
+
+    private func picture(_ page: WKWebView, _ name: String) async {
+        guard let image = try? await page.takeSnapshot(configuration: nil) else { return }
+        let shot = XCTAttachment(image: image)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
     }
+}
+
+private struct Failure: Error, CustomStringConvertible {
+    let description: String
+    init(_ description: String) { self.description = description }
 }

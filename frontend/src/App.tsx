@@ -375,6 +375,8 @@ export function App() {
             // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
             // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
             "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
+            // I appen går kortet op bag uret og batteriet.
+            "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)" },
             "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
         <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
