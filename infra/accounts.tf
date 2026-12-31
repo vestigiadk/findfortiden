@@ -18,9 +18,9 @@ resource "scaleway_rdb_privilege" "accounts_web" {
 
 # Konti er slået til, når der er en nøgle til at sende mails med.
 locals {
-  accounts_environment = var.lettermint_token == "" ? {} : {
+  accounts_environment = var.lettermint_token == "" ? {} : merge({
     ACCOUNTS_DATABASE_URL = replace(local.database_url.web, "/${scaleway_rdb_database.main.name}?", "/${scaleway_rdb_database.accounts.name}?")
     MAIL_TOKEN            = var.lettermint_token
     MAIL_FROM             = "log-ind@findfortiden.dk"
-  }
+  }, var.review_code == "" ? {} : { REVIEW_CODE = var.review_code })
 }

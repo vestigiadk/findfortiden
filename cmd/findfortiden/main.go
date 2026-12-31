@@ -123,6 +123,13 @@ func openAccounts(ctx context.Context) (web.Accounts, func(), error) {
 		return nil, nil, fmt.Errorf("ugyldig ACCOUNTS_DATABASE_URL: %w", err)
 	}
 	service := account.New(pool, mailer)
+	if code := os.Getenv("REVIEW_CODE"); code != "" {
+		if err := service.AllowReview(code); err != nil {
+			pool.Close()
+			return nil, nil, fmt.Errorf("REVIEW_CODE: %w", err)
+		}
+		slog.Warn("testkontoen kan logge ind med en fast kode", "adresse", account.ReviewEmail)
+	}
 	go service.PurgeHourly(ctx)
 	return service, pool.Close, nil
 }

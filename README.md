@@ -135,6 +135,7 @@ Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med e
 | --- | --- |
 | `ACCOUNTS_DATABASE_URL` | Databasen med brugere |
 | `MAIL_TOKEN`, `MAIL_FROM` | Afsendelse med [Lettermint](https://docs.lettermint.co/) |
+| `REVIEW_CODE` | Fast kode på seks cifre til testkontoen `app-test@findfortiden.dk`. Kun mens Apple eller Google gennemgår appen, for de kan ikke få koden på mail |
 | `ACCOUNTS_MAIL=log` | Skriver koden i loggen i stedet for at sende den. Kun til udvikling |
 
 Lettermint er valgt, fordi de sletter mails og modtageradresser efter 28 dage. Scaleways mailtjeneste gemmer dem, så længe maildomænet er aktivt, og kan ikke slette dem på anmodning ([opgjort 30. december 2026](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)). Beder nogen om at få deres adresse fjernet fra Lettermints spærreliste, gøres det i deres kontrolpanel.

@@ -50,6 +50,22 @@ Når alt oprettes fra bunden, skal der ligge et image i registryet, før contain
 3. Kør `./import.sh`, så tabellerne bliver oprettet.
 4. Kør `plan` og `apply` igen. Webserverens læseadgang gælder først de nye tabeller, når rettigheden er synkroniseret.
 
+## Når Apple eller Google gennemgår appen
+
+De kan ikke få engangskoden på mail. Giv dem derfor testkontoen `app-test@findfortiden.dk` og en fast kode på seks tilfældige cifre, som du lægger i nøgleringen:
+
+```sh
+security add-generic-password -U -a findfortiden -s findfortiden-review-code -w
+```
+
+Kør så `source env.sh`, `plan` og `apply`. Når gennemgangen er slut, slås adgangen fra igen:
+
+```sh
+security delete-generic-password -s findfortiden-review-code
+```
+
+Kør `source env.sh`, `plan` og `apply` igen.
+
 ## Opdatering af data
 
 ```sh

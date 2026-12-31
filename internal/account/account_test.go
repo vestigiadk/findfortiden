@@ -88,6 +88,45 @@ func TestLogin(t *testing.T) {
 	}
 }
 
+func TestReview(t *testing.T) {
+	s, o := testService(t)
+	for _, code := range []string{"", "12345", "1234567", "abcdef"} {
+		if s.AllowReview(code) == nil {
+			t.Errorf("koden %q blev godtaget", code)
+		}
+	}
+	try := func(email, code string) error {
+		t.Helper()
+		token, err := s.StartLogin(t.Context(), email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.FinishLogin(t.Context(), token, code, false)
+		return err
+	}
+	// Slået fra er testkontoen som alle andre: koden er tilfældig og sendes på mail.
+	if err := try(ReviewEmail, "").Error(); err != ErrCode.Error() || o.to != ReviewEmail {
+		t.Errorf("uden fast kode: fejl %q, mail til %q", err, o.to)
+	}
+	if err := s.AllowReview("402917"); err != nil {
+		t.Fatal(err)
+	}
+	*o = outbox{}
+	if err := try(" App-Test@findfortiden.dk", "402917"); err != nil || o.to != "" {
+		t.Errorf("fast kode: fejl %v, mail til %q", err, o.to)
+	}
+	if err := try(ReviewEmail, "402918"); !errors.Is(err, ErrCode) {
+		t.Errorf("forkert kode gav %v", err)
+	}
+	if _, err := s.StartLogin(t.Context(), ReviewEmail); !errors.Is(err, ErrTooMany) {
+		t.Errorf("grænsen for koder gælder ikke testkontoen: %v", err)
+	}
+	// Den faste kode åbner ikke andres konti.
+	if err := try("gorm@example.com", "402917"); o.code != "402917" && !errors.Is(err, ErrCode) || o.to != "gorm@example.com" {
+		t.Errorf("anden konto: fejl %v, mail til %q", err, o.to)
+	}
+}
+
 func TestCodeCannotBeGuessed(t *testing.T) {
 	s, o := testService(t)
 	token, err := s.StartLogin(t.Context(), "gorm@example.com")

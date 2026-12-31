@@ -5,6 +5,13 @@ variable "lettermint_token" {
   default     = ""
 }
 
+variable "review_code" {
+  description = "Fast kode til testkontoen, mens Apple eller Google gennemgår appen. Tom slår adgangen fra."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "datafordeler_api_key" {
   description = "Nøgle til kortene fra Datafordeleren. Uden den viser guiden kun OpenStreetMap."
   type        = string
