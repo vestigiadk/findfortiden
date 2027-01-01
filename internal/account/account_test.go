@@ -118,9 +118,26 @@ func TestReview(t *testing.T) {
 	if err := try(ReviewEmail, "402918"); !errors.Is(err, ErrCode) {
 		t.Errorf("forkert kode gav %v", err)
 	}
-	if _, err := s.StartLogin(t.Context(), ReviewEmail); !errors.Is(err, ErrTooMany) {
-		t.Errorf("grænsen for koder gælder ikke testkontoen: %v", err)
+	// Testkontoen har sin egen grænse og bruger ikke af de mails, andre kan få.
+	for n := 3; n < maxReviewPerQuarter; n++ {
+		if _, err := s.StartLogin(t.Context(), ReviewEmail); err != nil {
+			t.Fatalf("kode nr. %d: %v", n+1, err)
+		}
 	}
+	if _, err := s.StartLogin(t.Context(), ReviewEmail); !errors.Is(err, ErrTooMany) {
+		t.Errorf("testkontoen har ingen grænse for koder: %v", err)
+	}
+	exec(t, s, `UPDATE login SET created_at = created_at - interval '20 minutes'`)
+	for n := maxReviewPerQuarter; n < maxReviewPerDay; n++ {
+		if _, err := s.StartLogin(t.Context(), ReviewEmail); err != nil {
+			t.Fatalf("kode nr. %d: %v", n+1, err)
+		}
+	}
+	exec(t, s, `UPDATE login SET created_at = created_at - interval '20 minutes'`)
+	if _, err := s.StartLogin(t.Context(), ReviewEmail); !errors.Is(err, ErrTooMany) {
+		t.Errorf("testkontoen har ingen grænse pr. døgn: %v", err)
+	}
+	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT decode(md5(n::text), 'hex'), '', 'x' || n || '@example.com' FROM generate_series(1, 59) n`)
 	// Den faste kode åbner ikke andres konti.
 	if err := try("gorm@example.com", "402917"); o.code != "402917" && !errors.Is(err, ErrCode) || o.to != "gorm@example.com" {
 		t.Errorf("anden konto: fejl %v, mail til %q", err, o.to)
