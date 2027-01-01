@@ -202,9 +202,13 @@ func TestLimits(t *testing.T) {
 	if _, err := s.StartLogin(t.Context(), "thyra@example.com"); err != nil {
 		t.Errorf("en anden adresse er også spærret: %v", err)
 	}
+	exec(t, s, `INSERT INTO login (token_hash, code_hash, email, created_at) SELECT int4send(-n), '', 'sigrid@example.com', now() - interval '2 hours' FROM generate_series(1, 10) n`)
+	if _, err := s.StartLogin(t.Context(), "sigrid@example.com"); !errors.Is(err, ErrTooManyToday) {
+		t.Errorf("ventede ErrTooManyToday, fik %v", err)
+	}
 	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, 60) n`)
-	if _, err := s.StartLogin(t.Context(), "harald@example.com"); !errors.Is(err, ErrTooMany) {
-		t.Errorf("ventede ErrTooMany for hele døgnet, fik %v", err)
+	if _, err := s.StartLogin(t.Context(), "harald@example.com"); !errors.Is(err, ErrQuota) {
+		t.Errorf("ventede ErrQuota, fik %v", err)
 	}
 	exec(t, s, `UPDATE login SET created_at = now() - interval '25 hours'`)
 	if _, err := s.StartLogin(t.Context(), "gorm@example.com"); err != nil {

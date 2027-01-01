@@ -133,6 +133,10 @@ func accountFail(w http.ResponseWriter, err error) {
 		problem(w, http.StatusBadRequest, "Skriv en hel mailadresse, for eksempel navn@eksempel.dk.")
 	case errors.Is(err, account.ErrCode):
 		problem(w, http.StatusBadRequest, "Koden er forkert eller udløbet. Tjek den nyeste mail, eller få en ny kode.")
+	case errors.Is(err, account.ErrQuota):
+		problem(w, http.StatusTooManyRequests, "Vi kan ikke sende flere koder lige nu. Prøv igen i morgen. Guiden virker også uden konto.")
+	case errors.Is(err, account.ErrTooManyToday):
+		problem(w, http.StatusTooManyRequests, "Der er sendt for mange koder til adressen i dag. Prøv igen i morgen.")
 	case errors.Is(err, account.ErrTooMany):
 		problem(w, http.StatusTooManyRequests, "Der er sendt for mange koder. Vent et kvarter, og prøv igen.")
 	case errors.Is(err, account.ErrSession):

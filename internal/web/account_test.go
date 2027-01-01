@@ -86,6 +86,8 @@ func TestAccountFollowsContract(t *testing.T) {
 		{"POST", "/api/v1/account/login", `ikke json`, "", nil, 400},
 		{"POST", "/api/v1/account/login", `{"email":"` + strings.Repeat("a", 2000) + `"}`, "", nil, 400},
 		{"POST", "/api/v1/account/login", `{"email":"gorm@example.com"}`, "", account.ErrTooMany, 429},
+		{"POST", "/api/v1/account/login", `{"email":"gorm@example.com"}`, "", account.ErrTooManyToday, 429},
+		{"POST", "/api/v1/account/login", `{"email":"gorm@example.com"}`, "", account.ErrQuota, 429},
 		{"POST", "/api/v1/account/login", `{"email":"gorm@example.com"}`, "", errors.New("hemmelig detalje"), 500},
 		{"POST", "/api/v1/account/session", `{"code":"123456"}`, "__Host-login=token", nil, 204},
 		{"POST", "/api/v1/account/session", `{"code":"123456"}`, "", nil, 400},
