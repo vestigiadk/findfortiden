@@ -19,4 +19,4 @@ Til iPhone kræver det Xcode: `npm ci && npm run sync:ios`, og åbn så `ios/App
 
 ## Google Play
 
-`gh workflow run googleplay.yml` bygger Android-appen fra `main` som `find-fortiden-googleplay` (`.aab`), signeret med vores upload-nøgle. Læg filen op i Play Console. Nøglen ligger som `UPLOAD_KEY` og `UPLOAD_PASSWORD` i miljøet `googleplay` på GitHub, som kun `main` har adgang til. Google signerer selv den app, folk henter, så går upload-nøglen tabt, kan den erstattes i Play Console.
+`gh workflow run googleplay.yml` bygger Android-appen fra `main` som `find-fortiden-googleplay` (`.aab`), signeret med vores upload-nøgle, og lægger den i den interne test. GitHub får adgang uden en nøgle, se `gcp/googleplay.tf` i `vestigiadk/infra`. Kontoen må kun udgive til test; udgivelse til alle sker i Play Console. Upload-nøglen ligger som `UPLOAD_KEY` og `UPLOAD_PASSWORD` i miljøet `googleplay` på GitHub, som kun `main` har adgang til. Google signerer selv den app, folk henter, så går upload-nøglen tabt, kan den erstattes i Play Console.
