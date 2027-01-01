@@ -38,6 +38,18 @@ test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("et mellemrum bliver stående, når man holder en pause mellem to ord", async ({ page }) => {
+  await start(page);
+  const input = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  await input.pressSequentially("store ");
+  await expect(page).toHaveURL(/q=store/);
+  await input.pressSequentially("jelling");
+  await expect(input).toHaveValue("store jelling");
+  await expect(page).toHaveURL(/q=store\+jelling/);
+  await page.getByRole("button", { name: "Ryd søgning" }).click();
+  await expect(input).toHaveValue("");
+});
+
 /** Åbner perioderne på mobil, kører handlingen og lukker igen. */
 async function inPeriods(page: Page, act: () => Promise<void>) {
   if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();

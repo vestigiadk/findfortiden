@@ -23,7 +23,8 @@ export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
 /** Søger på fortidsminder, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
 export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  // Søgningen er uden mellemrum i enderne. Er det den eneste forskel, er brugeren midt i at skrive næste ord.
+  useEffect(() => setText((now) => (now.trim() === value ? now : value)), [value]);
   useEffect(() => {
     if (text.trim() === value) return;
     const timer = setTimeout(() => onChange(text.trim()), 300);
