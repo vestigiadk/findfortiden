@@ -63,10 +63,12 @@ export default function MapView({ layer, points, selected, spots, position, onRe
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (!loaded || !map) return;
-    for (const { id, type, paint } of baseLayers[mode]) {
+    // På et luftfoto kan kun lys skrift med mørk kant læses.
+    for (const { id, type, paint } of baseLayers[layer === "luftfoto" ? "dark" : mode]) {
       for (const [name, value] of Object.entries(paint ?? {})) map.setPaintProperty(id, name as never, value as never);
-      // Vores eget kort hentes ikke, når et andet kort dækker det.
-      if (type !== "background") map.setLayoutProperty(id, "visibility", layer ? "none" : "visible");
+      // Af vores eget kort er det kun navnene, der ligger oven på et andet kort. De gamle kort har deres egne.
+      const shown = !layer || (layer !== "1800-tallet" && type === "symbol" && id !== firstName);
+      if (type !== "background") map.setLayoutProperty(id, "visibility", shown ? "visible" : "none");
     }
     if (layer) map.setPaintProperty("background", "background-color", ground[mode]);
   }, [loaded, layer, mode, mapRef]);
@@ -126,8 +128,9 @@ export default function MapView({ layer, points, selected, spots, position, onRe
       {selected && <><FixedSpots spots={spots} from={selected} /><SelectedMarker at={selected} period={selected.period} /></>}
       <HoveredMarker />
       <NavigationControl position="top-right" showCompass={false} />
-      <ScaleControl position="bottom-left" />
-      <AttributionControl position="bottom-right" compact={false} />
+      {/* Med et andet kort når kildeangivelsen helt ud under målestokken på en telefon. */}
+      <ScaleControl position="bottom-left" style={{ marginBottom: layer ? 32 : 10 }} />
+      <AttributionControl position="bottom-right" compact={false} style={{ fontSize: 11 }} />
     </Map>
   );
 }
