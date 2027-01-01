@@ -20,7 +20,10 @@ async function open() {
 
 try {
   let page = await open();
-  await page.locator("canvas.maplibregl-canvas").waitFor();
+  // Emulatoren kan være startet, før den er på nettet. Så prøver vi igen som en bruger.
+  const map = page.locator("canvas.maplibregl-canvas");
+  for (let i = 0; i < 3 && !(await map.waitFor({ timeout: 30_000 }).then(() => true, () => false)); i++) await page.getByText("Prøv igen").click({ timeout: 5_000 }).catch(() => {});
+  await map.waitFor();
   await picture("1-forside");
   await page.goto("https://findfortiden.dk/fortidsminde/" + await page.evaluate(async () =>
     (await (await fetch("/api/v1/monuments.geojson")).json()).features.find((f) => f.properties.attraction).id));
