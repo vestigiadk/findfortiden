@@ -9,7 +9,10 @@ import { type Choices, isChosen, stateOf, toggle, toggleGroup } from "../selecti
 type Group = Choices & { count: number; types: TypeCount[] };
 
 export function groupTypes(types: TypeCount[]): Group[] {
-  const groups = Object.entries(Object.groupBy(types, (t) => t.group)).map(([name, ts = []]) =>
+  // Object.groupBy findes først i Safari 17.4.
+  const byGroup = new Map<string, TypeCount[]>();
+  for (const t of types) byGroup.set(t.group, [...(byGroup.get(t.group) ?? []), t]);
+  const groups = [...byGroup].map(([name, ts]) =>
     ({ name, types: ts, members: ts.map((t) => t.name), count: ts.reduce((sum, t) => sum + t.count, 0) }));
   return groups.sort((a, b) => Number(a.name === "Andet") - Number(b.name === "Andet") || b.count - a.count);
 }

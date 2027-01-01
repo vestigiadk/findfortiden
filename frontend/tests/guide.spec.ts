@@ -411,6 +411,21 @@ for (const { device, userAgent, touch, directions, parking } of [
   });
 }
 
+test("ældre iPhones får Apples kort og kan vælge typer", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) Safari/604.1" });
+    delete (window as { Iterator?: unknown }).Iterator;
+    delete (Object as { groupBy?: unknown }).groupBy;
+  });
+  const { errors } = await start(page, "/fortidsminde/1");
+  await expect(page.getByRole("link", { name: "Find vej" })).toHaveAttribute("href", "https://maps.apple.com/?daddr=55.75600,9.42000");
+  await expect(page.getByRole("link", { name: "Parkering 180 m væk" })).toHaveAttribute("href", "https://maps.apple.com/?ll=55.75700,9.42000&q=Parkering");
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await page.getByRole("button", { name: "Type", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Vælg typer" }).getByText("Grave og gravhøje")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("typen forklares med et link til Lex, når der er en artikel", async ({ page }) => {
   await start(page, "/fortidsminde/1");
   const links = page.getByRole("link", { name: /^Læs om .* på Lex$/ });
