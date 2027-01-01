@@ -7,8 +7,11 @@ import { type Account as AccountInfo, accountQuery, deleteAccount, enterCode, lo
 import { ApiError } from "../api/client";
 import { formatCount } from "../geo";
 import { countOf, useMine } from "../mine";
+import { contact, siteName } from "../site";
 import { Page, Section } from "./Page";
 import { LoadingRows, Notice } from "./ResultList";
+
+const remains = "Vores sikkerhedskopier overskrives efter syv dage, og vores mailleverandør sletter din adresse efter 28 dage.";
 
 const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : "Der er ingen forbindelse. Prøv igen, når du har net.");
 
@@ -31,7 +34,7 @@ export function Account({ onBack }: { onBack: () => void }) {
   if (enabled !== false && data === undefined) return <Page title="Din konto" onBack={onBack}><Section><Box sx={{ mx: -2.5 }}><LoadingRows /></Box></Section></Page>;
   return <Page title="Din konto" onBack={onBack}>{data ? <SignedIn account={data} onForgotten={() => setForgotten(true)} />
     : forgotten ? <Section><Alert severity="success">Vi har glemt dig. Din konto og alle dine steder er slettet.</Alert></Section>
-      : <Section><SignIn /></Section>}</Page>;
+      : <><Section><SignIn /></Section><Deletion /></>}</Page>;
 }
 
 // På en telefon kan siden blive hentet igen, mens man finder koden i sin mail.
@@ -96,6 +99,16 @@ function SignIn() {
   );
 }
 
+/** Også uden login skal man kunne se, hvordan man bliver slettet. Google Play linker hertil. */
+function Deletion() {
+  return (
+    <Section title="Slet din konto">
+      <Typography>Vil du have din konto på {siteName} slettet? Log ind, og vælg »Glem mig« nederst på siden. Har du ikke adgang til din mail længere, så skriv til <MuiLink href={`mailto:${contact}`}>{contact}</MuiLink>.</Typography>
+      <Typography>Vi sletter din mailadresse, dine gemte og besøgte steder og dine login med det samme. {remains}</Typography>
+    </Section>
+  );
+}
+
 function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten: () => void }) {
   const { search } = useLocation();
   const client = useQueryClient();
@@ -120,7 +133,7 @@ function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten:
         <Button variant="outlined" component={Link} to={{ pathname: "/konto/data", search }} startIcon={<ListMagnifyingGlassIcon size={20} aria-hidden />}>Se dine data</Button>
       </Section>
       <Section title="Glem mig">
-        <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. Vores sikkerhedskopier overskrives efter syv dage, og vores mailleverandør sletter din adresse efter 28 dage. <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Læs mere</MuiLink></Typography>
+        <Typography>Vi sletter din mailadresse, dine steder og dine login med det samme, og det kan ikke fortrydes. Dine andre enheder rydder deres egen kopi af listen, næste gang du åbner guiden på dem. {remains} <MuiLink component={Link} to={{ pathname: "/privatliv", search }}>Læs mere</MuiLink></Typography>
         {error && confirming && <Alert severity="error">{error}</Alert>}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {confirming ? <>

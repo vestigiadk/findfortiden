@@ -249,3 +249,13 @@ test("en side, der åbnes direkte, henter ikke kortet, før man går til det", a
   await expect(page).toHaveURL(/\/#13\.0\/56\.2000/);
   await expect(page).toHaveTitle("Find Fortiden – Danmarks fortidsminder");
 });
+
+test("man kan se, hvordan kontoen slettes, uden at være logget ind", async ({ page }) => {
+  await start(page, "/konto");
+  await expect(page.getByRole("heading", { name: "Slet din konto" })).toBeVisible();
+  await expect(page.getByText(/Vil du have din konto på Find Fortiden slettet\? Log ind, og vælg »Glem mig«/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "kontakt@vestigia.dk" })).toBeVisible();
+  await accessible(page);
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: "Slet din konto" })).toHaveCount(0);
+});
