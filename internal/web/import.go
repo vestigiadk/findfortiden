@@ -38,7 +38,7 @@ func NewImport(run func(context.Context, []wfs.Monument) (int, error)) http.Hand
 		n, err := run(r.Context(), ms)
 		if err != nil {
 			slog.Error("import", "fejl", err)
-			if r.Method == http.MethodPut && errors.Is(err, store.ErrTooFew) {
+			if r.Method == http.MethodPut && (errors.Is(err, store.ErrTooFew) || errors.Is(err, wfs.ErrIncomplete)) {
 				http.Error(w, "Datasættet blev afvist: "+err.Error(), http.StatusBadRequest)
 				return
 			}

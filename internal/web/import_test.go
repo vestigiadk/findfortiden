@@ -82,6 +82,10 @@ func TestImportUpload(t *testing.T) {
 	if w := upload(data.Bytes()); w.Code != 400 {
 		t.Errorf("for få poster gav %d", w.Code)
 	}
+	result = fmt.Errorf("%w: uden navne", wfs.ErrIncomplete)
+	if w := upload(data.Bytes()); w.Code != 400 || !strings.Contains(w.Body.String(), "uden navne") {
+		t.Errorf("et ufuldstændigt datasæt gav %d: %s", w.Code, w.Body)
+	}
 	// En planlagt opgave kan sende en krop med; POST henter altid fra kilden.
 	result = nil
 	if w := send(h, "POST", "/import", strings.NewReader("{}")); w.Code != 200 || got != nil {

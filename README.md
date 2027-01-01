@@ -29,7 +29,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 
 ## Sådan hænger det sammen
 
-- **`import`** opretter skemaet, henter alle poster fra WFS'en og udskifter datasættet i én transaktion. Et svar med under 30.000 poster eller under 90 procent af de nuværende afvises, så de gamle data bliver stående.
+- **`import`** opretter skemaet, henter alle poster fra WFS'en og udskifter datasættet i én transaktion. Et svar med under 30.000 poster eller under 90 procent af de nuværende afvises, så de gamle data bliver stående. Det samme gør et svar, hvor et felt mangler i over 10 procent af posterne, eller hvor der er for få seværdigheder eller artikler (`internal/wfs/check.go`).
 - **`serve-import`** kører samme import ved `POST /import`, så en planlagt opgave kan starte den. Endepunktet har ingen adgangskontrol og må kun køre i en privat container.
 - **`fetch`** henter datasættet uden at bruge databasen og skriver det til stdout som gzippet JSON med én post pr. linje. Filen kan sendes til `PUT /import`, når containeren ikke selv kan nå styrelsen. Den kontrolleres på samme måde som en almindelig import.
 - **Kortpunkter** gemmes som færdig, gzippet GeoJSON ved hver import, så kortet ikke skal beregnes ved hvert besøg.
