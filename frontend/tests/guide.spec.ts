@@ -157,6 +157,22 @@ test("fejl kan prøves igen", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Store Jellingsten/ })).toBeVisible();
 });
 
+test("kan kortet ikke hentes, virker resten af guiden", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/assets/MapView-*.js", (r) => r.abort());
+  await page.goto("/");
+  await expect(page.getByText("Kortet kunne ikke hentes.")).toBeVisible();
+  await accessible(page);
+  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("poskær");
+  await expand(page);
+  await page.getByRole("link", { name: /Poskær Stenhus/ }).click();
+  await expect(page.getByRole("heading", { name: "Poskær Stenhus" })).toBeVisible();
+  await page.unroute("**/assets/MapView-*.js");
+  if (isMobile()) await page.goto("/");
+  else await page.getByRole("button", { name: "Hent siden igen" }).click();
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+});
+
 test("forside og om-side er tilgængelige", async ({ page }) => {
   await start(page);
   await expand(page);

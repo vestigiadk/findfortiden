@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { ApiError } from "./api/client";
 import { App } from "./App";
+import { Boundary } from "./components/Boundary";
 import { startOffline } from "./offline";
 import { theme } from "./theme";
 
@@ -25,7 +26,7 @@ createRoot(document.getElementById("root")!).render(
     <ThemeProvider theme={theme} defaultMode="system" modeStorageKey="udseende">
       <CssBaseline />
       <QueryClientProvider client={queries}>
-        <BrowserRouter><App /></BrowserRouter>
+        <Boundary message="Der opstod en fejl i guiden."><BrowserRouter><App /></BrowserRouter></Boundary>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
