@@ -27,7 +27,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Data">
         <Typography>
-          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er en prototype og ikke en officiel tjeneste.
+          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er ikke en officiel tjeneste.
         </Typography>
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen. Det samme er samlingen i listen af fortidsminder med samme navn, som ligger tæt på hinanden.
