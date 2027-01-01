@@ -9,6 +9,7 @@ import { Account } from "./components/Account";
 import { AccountData } from "./components/AccountData";
 import { Privacy } from "./components/Privacy";
 import { About } from "./components/About";
+import { Boundary } from "./components/Boundary";
 import { useBrowserColor } from "./components/Appearance";
 import { Details } from "./components/Details";
 import { LayerPicker } from "./components/LayerPicker";
@@ -307,7 +308,8 @@ export function App() {
   const content = isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
-    <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
+    // Uden kortet viser listen hele landet.
+    <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
   );
   const mapButtons = (
     <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
