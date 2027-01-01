@@ -50,5 +50,6 @@ export default defineConfig({
   // Browsertestene kører her og må ikke nå en rigtig server.
   preview: { proxy: {} },
   optimizeDeps: { exclude: ["maplibre-gl"] },
-  build: { outDir, emptyOutDir: true, assetsInlineLimit: 0, license: { fileName: "licenses.txt" }, chunkSizeWarningLimit: 1200 },
+  // Vites egne grænser, men fra iOS 16.0 som appen. Ellers kan kortets fil ikke læses før iOS 16.4.
+  build: { target: ["chrome111", "edge111", "firefox114", "safari16.0", "ios16.0"], outDir, emptyOutDir: true, assetsInlineLimit: 0, license: { fileName: "licenses.txt" }, chunkSizeWarningLimit: 1200 },
 });
