@@ -64,17 +64,17 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Parkering, toiletter og kørestol">
         <Typography>
-          Oplysningerne kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og fra GeoFA, hvor kommuner og Naturstyrelsen registrerer friluftsfaciliteter. Data fra GeoFA: <Link href="https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/">@geodanmark</Link> (CC BY 4.0). Er kilderne uenige om et toilet, viser guiden den dårligste vurdering. Kørestolsadgang er kun vurderet for ganske få fortidsminder.
+          Oplysningerne kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (<Link href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</Link>) og fra GeoFA, hvor kommuner og Naturstyrelsen registrerer friluftsfaciliteter. Data fra GeoFA: <Link href="https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/">@geodanmark</Link> (<Link href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</Link>). Er kilderne uenige om et toilet, viser guiden den dårligste vurdering. Kørestolsadgang er kun vurderet for ganske få fortidsminder.
         </Typography>
       </Section>
       <Section title="Byer, øer og kommuner">
         <Typography>
-          Når du søger, foreslår guiden også byer, øer og kommuner. Listen kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL) og ligger på Find Fortidens egen server, så dine søgninger ikke sendes videre til andre.
+          Når du søger, foreslår guiden også byer, øer og kommuner. Listen kommer fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (<Link href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</Link>) og ligger på Find Fortidens egen server, så dine søgninger ikke sendes videre til andre.
         </Typography>
       </Section>
       <Section title="Kortdata">
         <Typography>
-          Kortet er tegnet til Find Fortiden ud fra data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL), som <Link href="https://protomaps.com/">Protomaps</Link> gør klar til brug. Terræn, luftfoto og målebordsblade er fra <Link href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</Link> (CC BY 4.0). Alle kort kommer fra vores egne servere, så din adresse ikke sendes videre.
+          Kortet er tegnet til Find Fortiden ud fra data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (<Link href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</Link>), som <Link href="https://protomaps.com/">Protomaps</Link> gør klar til brug. Terræn, luftfoto og målebordsblade er fra <Link href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</Link> (<Link href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</Link>). Alle kort kommer fra vores egne servere, så din adresse ikke sendes videre.
         </Typography>
       </Section>
       <Section title="Kildekode">
@@ -82,7 +82,7 @@ export function About({ onBack }: { onBack: () => void }) {
           Koden til findfortiden.dk er åben for alle og ligger på <Link href="https://github.com/vestigiadk/findfortiden">GitHub</Link>. Du er meget velkommen til at læse den, foreslå forbedringer eller rette fejl. På forhånd tak.
         </Typography>
         <Typography>
-          Koden er udgivet under EU's egen open source-licens, <Link href="https://eupl.eu/1.2/da/">EUPL 1.2</Link>. Du må bruge, ændre og dele den, også kommercielt. Deler du en ændret udgave eller driver en tjeneste med den, skal din kode være åben på samme måde. Licensen gælder ikke Vestigias navn og logo, Find Fortidens monogram eller data fra kilderne ovenfor.
+          Koden er udgivet under EU's egen open source-licens, <Link href="https://eupl.eu/1.2/da/">EUPL 1.2</Link>. Du må bruge, ændre og dele den, også kommercielt. Deler du en ændret udgave eller driver en tjeneste med den, skal din kode være åben på samme måde. Licensen gælder ikke Vestigias navn og logo, Find Fortidens logo eller data fra kilderne ovenfor.
         </Typography>
         <Typography>
           Her er <Link href="/licenses.txt">licenserne</Link> for de biblioteker og skrifttyper, guiden bruger.
