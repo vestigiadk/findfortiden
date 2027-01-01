@@ -1,7 +1,6 @@
 import { Link, Typography } from "@mui/material";
+import { contact } from "../site";
 import { Page, Section } from "./Page";
-
-const contact = "kontakt@vestigia.dk";
 
 /** De samme oplysninger står i brugerens egne data, internal/web/accountdata.go. */
 export function Privacy({ onBack }: { onBack: () => void }) {
