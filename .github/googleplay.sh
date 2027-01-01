@@ -8,9 +8,8 @@ call() { curl --silent --show-error --fail-with-body --max-time 300 --oauth2-bea
 edit=$(call --json '{}' "$app/edits" | jq -er .id)
 code=$(call -H 'Content-Type: application/octet-stream' --data-binary "@$1" "$upload/edits/$edit/bundles?uploadType=media" | jq -er .versionCode)
 
-# Googles navn for den interne test er »qa«.
 release() {
-  call -X PUT --json "{\"track\":\"qa\",\"releases\":[{\"versionCodes\":[\"$code\"],\"status\":\"$1\"}]}" "$app/edits/$edit/tracks/qa" &&
+  call -X PUT --json "{\"track\":\"internal\",\"releases\":[{\"versionCodes\":[\"$code\"],\"status\":\"$1\"}]}" "$app/edits/$edit/tracks/internal" &&
     call -X POST -H 'Content-Length: 0' "$app/edits/$edit:commit"
 }
 if answer=$(release completed); then
