@@ -96,11 +96,10 @@ export const ground = { light: light.land, dark: dark.land };
 export const firstName = "vejnavn";
 
 const credit = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a>';
-// Filerne laves og lægges op med infra/kort.sh. De ændres aldrig, så en ny udgave får en ny dato.
-const files = import.meta.env.DEV ? `${window.location.origin}/kort` : "https://findfortiden-kort.s3.fr-par.scw.cloud";
+// Filerne laves og lægges op med infra/kort.sh. De ændres aldrig, så en ny udgave får en ny dato, se tiles.ts.
 /** Alt om kilden står her og ikke i filen, så krediteringen også vises, når kortet ikke kan hentes. */
 const tiles = (name: string, maxzoom: number, bounds: [number, number, number, number]) =>
-  ({ type: "vector" as const, tiles: [`pmtiles://${files}/${name}-20270101.pmtiles/{z}/{x}/{y}`], minzoom: 0, maxzoom, bounds, attribution: credit });
+  ({ type: "vector" as const, tiles: [`kort://${name}/{z}/{x}/{y}`], minzoom: 0, maxzoom, bounds, attribution: credit });
 
 export const mapStyle = (mode: "light" | "dark"): StyleSpecification => ({
   version: 8,

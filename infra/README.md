@@ -82,7 +82,7 @@ Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem
 ./kort.sh
 ```
 
-Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Skift derefter datoen i `frontend/src/mapStyle.ts`. Lad de gamle filer ligge nogle uger, for åbne faner bruger dem stadig.
+Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Skift derefter datoen i `frontend/src/tiles.ts`. Lad de gamle filer ligge nogle uger, for åbne faner bruger dem stadig.
 
 ## Pris
 

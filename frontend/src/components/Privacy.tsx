@@ -32,7 +32,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Cookies og din browser">
         <Typography>Vi bruger kun cookies, når du logger ind. Den ene bruges i ti minutter, mens du skriver koden. Den anden holder dig logget ind og forsvinder, når du lukker browseren. Sætter du flueben ved »Husk mig på denne enhed«, bliver den liggende i op til et halvt år, efter du sidst har brugt guiden. Du kan altid fjerne den ved at logge ud. Vi bruger ikke cookies til at følge dig.</Typography>
-        <Typography>De steder, du gemmer eller mærker som besøgt, huskes i din browser. Det samme gør dit valg af lyst eller mørkt udseende. Når du gemmer et sted, lægger vi også selve guiden og oplysningerne om dine gemte steder der, så du kan bruge dem uden net. Guiden og oplysningerne bliver fjernet igen, når du ikke har flere gemte steder, eller når du logger ud.</Typography>
+        <Typography>De steder, du gemmer eller mærker som besøgt, huskes i din browser. Det samme gør dit valg af lyst eller mørkt udseende. Når du gemmer et sted, lægger vi også selve guiden, oplysningerne om dine gemte steder og kortet omkring dem der, så du kan bruge dem uden net. Det hele bliver fjernet igen, når du ikke har flere gemte steder, eller når du logger ud.</Typography>
       </Section>
       <Section title="Dine rettigheder">
         <Typography>Når du er logget ind, kan du under »Din konto« se alt, vi har gemt om dig, hente det som PDF eller JSON og bede os glemme dig. Du har også ret til at få forkerte oplysninger rettet, til at gøre indsigelse og til at bede om, at brugen begrænses. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>

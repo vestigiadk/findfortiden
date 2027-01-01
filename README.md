@@ -37,7 +37,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **`serve`** er webserveren. Den leverer API'et og den byggede frontend, som er indlejret i programmet. Serveren indsætter titel og beskrivelse for hvert fortidsminde, så delte links kan vises med indhold.
 - **Frontenden** ligger i `frontend/` og er skrevet i React og TypeScript med MUI, Phosphor-ikoner og MapLibre GL JS. Typerne i `src/api/schema.ts` laves ud fra API-kontrakten med `npm run api-types`.
 - **»I nærheden«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
-- **Uden net** virker selve guiden, »I nærheden«, listen over gemte steder og detaljerne om dem. En service worker (`frontend/src/sw.js`, styret af `frontend/src/offline.ts`) slås først til, når man gemmer et sted, og alt fjernes igen, når der ikke er flere gemte steder. Kortbaggrunden er ikke med endnu.
+- **Uden net** virker selve guiden, »I nærheden«, listen over gemte steder og detaljerne om dem. En service worker (`frontend/src/sw.js`, styret af `frontend/src/offline.ts`) slås først til, når man gemmer et sted, og alt fjernes igen, når der ikke er flere gemte steder. Kortet omkring de 50 senest gemte steder og et groft kort over hele landet er med (`frontend/src/tiles.ts`). Det fylder 2-5 MB pr. sted. Terræn, luftfoto og gamle kort kræver net.
 - **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
 
 | Miljøvariabel | Betydning |

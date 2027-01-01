@@ -272,7 +272,7 @@ export function App() {
             : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
   ) : list.error && !online && points.data ? (
     countOf(marks, "gemt")
-      ? <Notice action="Vis dine gemte steder" onAction={() => change({ ...noFilters, mine: ["gemt"] })}>Du er uden net. Dine gemte steder og »I nærheden« virker stadig.</Notice>
+      ? <Notice action="Vis dine gemte steder" onAction={() => change({ ...noFilters, mine: ["gemt"] })}>Du er uden net. Dine gemte steder, kortet omkring dem og »I nærheden« virker stadig.</Notice>
       : <Notice>Du er uden net. »I nærheden« virker stadig.</Notice>
   ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
     : !list.data ? <LoadingRows />

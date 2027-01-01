@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { readMine, subscribeMine } from "./mine";
+import { keepMap, type Place } from "./tiles";
 
 // Samme navne som i sw.js.
 const savedCache = "gemte-1";
 const dataCache = "data-1";
 const week = 7 * 24 * 3600 * 1000;
+/** Kortet fylder 2-5 MB pr. sted, så kun de senest gemte får det med. */
+const maxPlacesOnMap = 50;
 
 type Native = { Capacitor?: { isNativePlatform?: () => boolean } };
 /** Appen er en skal om guiden og skal kunne åbnes uden net, også før man har gemt noget. */
@@ -51,6 +54,11 @@ async function update() {
     }
   };
   await Promise.all([next(), next(), next(), next()]);
+
+  const latest = Object.entries(readMine().gemt).sort(([, a], [, b]) => Date.parse(b) - Date.parse(a)).slice(0, maxPlacesOnMap);
+  const places = await Promise.all(latest.map(async ([id]): Promise<Place | undefined> => (await cache.match(pathOf(id)))?.json()));
+  // Ændrer de gemte steder sig imens, begynder vi forfra med det samme.
+  await keepMap(places.filter((p) => p !== undefined), () => again);
 }
 
 let running = false, again = false;

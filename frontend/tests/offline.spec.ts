@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import { expect, type Page, test as base } from "@playwright/test";
 import { monuments } from "./api";
+import { answerMap } from "./kortfil";
 
 const dist = join(import.meta.dirname, "../../internal/web/dist");
 const types: Record<string, string> = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html" };
@@ -20,7 +21,7 @@ function answer(path: string): unknown {
 /** En rigtig server, så den kan slukkes. Faste svar i browseren når ikke forbi en service worker. */
 const test = base.extend<{ site: { url: string; stop: () => Promise<void> } }>({
   site: async ({ context }, use) => {
-    await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", (r) => r.abort());
+    await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", answerMap);
     const server: Server = createServer(async (req, res) => {
       const path = new URL(req.url!, "http://x").pathname;
       if (path.startsWith("/api/")) {
@@ -46,6 +47,11 @@ const kept = (page: Page) => page.evaluate(async () => {
   const names = await caches.keys();
   return { active, details: names.includes("gemte-1") ? (await (await caches.open("gemte-1")).keys()).map((r) => new URL(r.url).pathname) : [], caches: names.length };
 });
+/** Fliserne i lageret, f.eks. »danmark/15/17240/10215«. */
+const keptTiles = (page: Page) => page.evaluate(async () => {
+  const name = (await caches.keys()).find((n) => n.startsWith("kort-"));
+  return name ? (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname.replace("/kort/", "")) : [];
+});
 const nothing = { active: false, details: [], caches: 0 };
 
 test("et gemt sted kan læses uden net, og resten forklares", async ({ page, context, site }) => {
@@ -54,7 +60,7 @@ test("et gemt sted kan læses uden net, og resten forklares", async ({ page, con
   expect(await kept(page)).toEqual(nothing);
   await page.getByRole("button", { name: "Gem", exact: true }).click();
   await expect(page.getByText(/Husket i denne browser, også uden net/)).toBeVisible();
-  await expect.poll(() => kept(page)).toEqual({ active: true, details: ["/api/v1/monuments/1"], caches: 3 });
+  await expect.poll(() => kept(page)).toEqual({ active: true, details: ["/api/v1/monuments/1"], caches: 4 });
 
   await site.stop();
   await context.setOffline(true);
@@ -69,6 +75,40 @@ test("et gemt sted kan læses uden net, og resten forklares", async ({ page, con
   await page.goto(site.url);
   await page.getByRole("button", { name: "Vis dine gemte steder" }).click({ timeout: 15_000 });
   await expect(page.getByRole("link", { name: /Store Jellingsten/ })).toBeAttached();
+});
+
+test("kortet omkring et gemt sted virker uden net", async ({ page, context, site }) => {
+  await page.goto(`${site.url}/fortidsminde/1`);
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  // 25 fliser helt tæt på er de sidste, der hentes.
+  await expect.poll(async () => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).length).toBe(25);
+  const first = await keptTiles(page);
+  expect(first).toContain("omkring/0/0/0");
+
+  await site.stop();
+  const asked: string[] = [];
+  await context.unroute("https://findfortiden-kort.s3.fr-par.scw.cloud/**");
+  await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", (r) => { asked.push(r.request().url()); return r.abort(); });
+  await page.setViewportSize({ width: 390, height: 760 });
+  // Med stedet i adressen flyver kortet ikke hen over resten af landet først.
+  await page.goto("about:blank");
+  await page.goto(`${site.url}/fortidsminde/1#15/55.756/9.42`);
+  await expect(page.getByRole("heading", { level: 1, name: "Store Jellingsten" })).toBeVisible();
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  await page.waitForTimeout(3000); // Alle fliser skal nå at blive spurgt efter.
+  expect(asked).toEqual([]);
+});
+
+test("kortet følger med de gemte steder", async ({ page, site }) => {
+  const near = async () => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).sort();
+  const save = async (id: number, from: string) => { await page.goto(`${site.url}/fortidsminde/${id}`); await page.getByRole("button", { name: from, exact: true }).click(); };
+  await save(1, "Gem");
+  await expect.poll(async () => (await near()).length).toBe(25);
+  const first = await near();
+  await save(3, "Gem");
+  await expect.poll(async () => (await near()).length).toBeGreaterThan(25);
+  await save(3, "Gemt");
+  await expect.poll(near).toEqual(first);
 });
 
 test("alt fjernes fra browseren, når det sidste sted ikke er gemt længere", async ({ page, site }) => {

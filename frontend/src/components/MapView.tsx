@@ -3,7 +3,6 @@ import { CarIcon, ToiletIcon } from "@phosphor-icons/react";
 import type { FeatureCollection, Point } from "geojson";
 import { addProtocol, type MapLayerMouseEvent, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { Protocol } from "pmtiles";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source, useMap } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
@@ -14,13 +13,13 @@ import { KindIcon } from "../kinds";
 import type { LayerId } from "../layers";
 import { colorOnDark, periodColors, periodColorsOnDark, periodOf } from "../periods";
 import { ink, themeColor } from "../theme";
+import { loadTile } from "../tiles";
 import { useDark } from "./Appearance";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 setWorkerUrl(workerUrl);
 
-const pmtiles = new Protocol();
-addProtocol("pmtiles", pmtiles.tile);
+addProtocol("kort", loadTile);
 
 const datafordeler = '<a href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</a>';
 const covered: [number, number, number, number] = [7.9, 54.5, 15.3, 57.85];

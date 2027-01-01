@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Henter nye kortfliser for Danmark og nabolandene og lægger dem i bucketen. Brug: ./kort.sh [ÅÅÅÅMMDD]
-# Filerne får datoen i navnet og ændres aldrig. Skift datoen i frontend/src/mapStyle.ts for at tage dem i brug.
+# Filerne får datoen i navnet og ændres aldrig. Skift datoen i frontend/src/tiles.ts for at tage dem i brug.
 set -euo pipefail
 cd "$(dirname "$0")"
 date="${1:-$(date -u -v-1d +%Y%m%d 2>/dev/null || date -u -d yesterday +%Y%m%d)}"
