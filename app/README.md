@@ -16,3 +16,7 @@ Til iPhone kræver det Xcode: `npm ci && npm run sync:ios`, og åbn så `ios/App
 ## TestFlight
 
 `gh workflow run testflight.yml` bygger iPhone-appen fra `main`, signerer den og sender den til TestFlight. Nøglen til App Store Connect ligger som `ASC_KEY`, `ASC_KEY_ID` og `ASC_ISSUER_ID` i miljøet `appstore` på GitHub, som kun `main` har adgang til.
+
+## Google Play
+
+`gh workflow run googleplay.yml` bygger Android-appen fra `main` som `find-fortiden-googleplay` (`.aab`), signeret med vores upload-nøgle. Læg filen op i Play Console. Nøglen ligger som `UPLOAD_KEY` og `UPLOAD_PASSWORD` i miljøet `googleplay` på GitHub, som kun `main` har adgang til. Google signerer selv den app, folk henter, så går upload-nøglen tabt, kan den erstattes i Play Console.

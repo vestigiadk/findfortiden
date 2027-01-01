@@ -50,21 +50,15 @@ Når alt oprettes fra bunden, skal der ligge et image i registryet, før contain
 3. Kør `./import.sh`, så tabellerne bliver oprettet.
 4. Kør `plan` og `apply` igen. Webserverens læseadgang gælder først de nye tabeller, når rettigheden er synkroniseret.
 
-## Når Apple eller Google gennemgår appen
+## Testkonto til Apple og Google
 
-De kan ikke få engangskoden på mail. Giv dem derfor testkontoen `app-test@findfortiden.dk` og en fast kode på seks tilfældige cifre, som du lægger i nøgleringen:
-
-```sh
-security add-generic-password -U -a findfortiden -s findfortiden-review-code -w
-```
-
-Kør så `source env.sh`, `plan` og `apply`. Når gennemgangen er slut, slås adgangen fra igen:
+App-butikkernes testere kan ikke få engangskoden på mail, og Google kræver et login, der altid virker. Testkontoen `app-test@findfortiden.dk` har derfor en fast kode på seks tilfældige cifre. Den virker ikke til andre konti. Koden ligger i nøgleringen og skal også stå i Play Console og App Store Connect:
 
 ```sh
-security delete-generic-password -s findfortiden-review-code
+printf 'add-generic-password -U -a findfortiden -s findfortiden-review-code -w %06d\n' "$(jot -r 1 0 999999)" | security -i
 ```
 
-Kør `source env.sh`, `plan` og `apply` igen.
+Kør så `source env.sh`, `plan` og `apply`. Fjern koden fra nøgleringen, og kør de samme kommandoer igen for at slå adgangen fra.
 
 ## Opdatering af data
 

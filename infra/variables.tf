@@ -6,7 +6,7 @@ variable "lettermint_token" {
 }
 
 variable "review_code" {
-  description = "Fast kode til testkontoen, mens Apple eller Google gennemgår appen. Tom slår adgangen fra."
+  description = "Fast kode til Apples og Googles testkonto. Tom slår adgangen fra."
   type        = string
   sensitive   = true
   default     = ""

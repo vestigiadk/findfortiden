@@ -38,6 +38,10 @@ const (
 	maxPerDay     = 10 // koder til samme adresse på et døgn
 	maxTotal      = 60 // koder i alt på et døgn. Lettermints gratisplan har 300 mails om måneden.
 	maxMarks      = 80000
+	// Testkontoens adresse er kendt, så andre kunne bruge koderne op og låse testerne ude. Den får derfor flere.
+	// Med fem forsøg pr. kode er der højst 200 gæt om dagen blandt en million koder, og kontoen har ingen persondata.
+	maxReviewPerQuarter = 20
+	maxReviewPerDay     = 40
 )
 
 var (
@@ -98,13 +102,22 @@ const ReviewEmail = "app-test@findfortiden.dk"
 
 var sixDigits = regexp.MustCompile(`^[0-9]{6}$`)
 
-// AllowReview lader ReviewEmail logge ind med en fast kode uden mail. Grænserne for koder og forsøg gælder stadig.
+// AllowReview lader ReviewEmail logge ind med en fast kode uden mail. Der er stadig grænser for koder og forsøg,
+// og har en tester valgt »Glem mig«, oprettes kontoen igen ved næste login.
 func (s *Service) AllowReview(code string) error {
 	if !sixDigits.MatchString(code) {
 		return errors.New("koden til gennemgang skal være seks cifre")
 	}
 	s.review = code
 	return nil
+}
+
+// freeEmail er den adresse, der ikke bliver sendt mail til, og som derfor ikke tæller med i maxTotal.
+func (s *Service) freeEmail() string {
+	if s.review == "" {
+		return ""
+	}
+	return ReviewEmail
 }
 
 // ready opretter tabellerne ved første brug. Så kan guiden starte, selv om databasen er væk.
@@ -178,10 +191,14 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 		}
 		var quarter, day, total int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE email = $1 AND created_at > now() - interval '15 minutes'),
-			count(*) FILTER (WHERE email = $1), count(*) FROM login WHERE created_at > now() - interval '1 day'`, email).Scan(&quarter, &day, &total); err != nil {
+			count(*) FILTER (WHERE email = $1), count(*) FILTER (WHERE email <> $2) FROM login WHERE created_at > now() - interval '1 day'`, email, s.freeEmail()).Scan(&quarter, &day, &total); err != nil {
 			return err
 		}
-		if quarter >= maxPerQuarter || day >= maxPerDay || total >= maxTotal {
+		full := quarter >= maxPerQuarter || day >= maxPerDay || total >= maxTotal
+		if review {
+			full = quarter >= maxReviewPerQuarter || day >= maxReviewPerDay
+		}
+		if full {
 			return ErrTooMany
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO login (token_hash, code_hash, email) VALUES ($1, $2, $3)`, hashToken(token), hashCode(token, code), email)
