@@ -3,5 +3,6 @@
   "appName": "Find Fortiden",
   "webDir": "www",
   "server": { "url": "https://findfortiden.dk", "errorPath": "index.html" },
+  "android": { "includePlugins": [] },
   "ios": { "limitsNavigationsToAppBoundDomains": true, "contentInset": "never" }
 }

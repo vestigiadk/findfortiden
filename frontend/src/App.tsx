@@ -26,6 +26,7 @@ import { at, denmark, distance, formatCount, type Position, writeView } from "./
 import { choiceOf, historic, prehistoric } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
+import { locate, type LocateProblem, locateProblems } from "./locate";
 import { useOnline } from "./offline";
 import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
 import { frontTitle, siteName } from "./site";
@@ -148,9 +149,13 @@ export function App() {
 
   // En ny fritekstsøgning eller ens egne steder flytter kortet til resultaterne, så snart både kort og resultater er klar.
   const marks = useMine();
-  const hasMine = mine.length > 0 || mineKinds.some((k) => countOf(marks, k));
   const [ready, setReady] = useState(false);
-  const padding = useMemo(() => (desktop ? 60 : { top: hasMine ? 177 : 125, right: 30, left: 30, bottom: 30 + (snap === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight) }), [desktop, snap, hasMine]);
+  // Den del af kortet, der kan ses. På mobil dækker knapperne toppen og det halvt åbne panel bunden.
+  const controls = useRef<HTMLDivElement>(null);
+  const paddingAt = useCallback((at: Snap) => (desktop ? { top: 60, right: 60, bottom: 60, left: 60 } : {
+    top: (controls.current?.getBoundingClientRect().bottom ?? 114) + 11, right: 30, left: 30,
+    bottom: 30 + (at === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight),
+  }), [desktop]);
   const target = [q, ...mine].join("|");
   const fitted = useRef(window.location.hash.length > 1 ? target : "");
   useEffect(() => {
@@ -162,33 +167,32 @@ export function App() {
     for (const { geometry: { coordinates: [x = 0, y = 0] } } of points.data.features) {
       w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
     }
-    map.fitBounds([[w, s], [e, n]], { padding, maxZoom: 14, duration: 700 });
-  }, [ready, q, mine, target, position, points.data, points.isPlaceholderData, padding]);
+    map.fitBounds([[w, s], [e, n]], { padding: paddingAt(snap), maxZoom: 14, duration: 700 });
+  }, [ready, q, mine, target, position, points.data, points.isPlaceholderData, paddingAt, snap]);
 
   const goTo = useCallback(({ kind, west, south, east, north }: Place) => {
     setPosition(undefined);
     change({ q: "" });
-    mapRef.current?.fitBounds([[west, south], [east, north]], { padding, maxZoom: kind === "city" ? 11 : kind === "town" ? 12 : 13, duration: 700 });
-  }, [change, padding]);
+    mapRef.current?.fitBounds([[west, south], [east, north]], { padding: paddingAt(snap), maxZoom: kind === "city" ? 11 : kind === "town" ? 12 : 13, duration: 700 });
+  }, [change, paddingAt, snap]);
   const places = usePlaces(q);
 
   // Et klik på et link fjerner kortudsnittet fra adressen. Sæt det ind igen.
   useEffect(() => writeView(mapRef.current), [pathname, search]);
 
   const selected = useMonument(id ?? 0, id !== undefined).data;
-  const showOnMap = useCallback((lon: number, lat: number, zoom = 14, up = 0) => {
-    const map = mapRef.current;
-    map?.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), zoom), duration: 700, offset: [0, up] });
-  }, []);
-  // På mobil dækker det halvt åbne panel den nederste del af kortet.
-  const halfOffset = desktop ? 0 : -Math.round((window.innerHeight * 0.55 - peekHeight) / 2);
+  const showOnMap = useCallback((lon: number, lat: number, zoom: number, at: Snap = "half") => {
+    const { top, bottom } = paddingAt(at);
+    mapRef.current?.easeTo({ center: [lon, lat], zoom, duration: 700, offset: [0, Math.round((top - bottom) / 2)] });
+  }, [paddingAt]);
+  const atLeast = (zoom: number) => Math.max(mapRef.current?.getZoom() ?? 0, zoom);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
     if (id === undefined) return;
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
   }, [id, guidePath]);
-  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, 14, halfOffset); }, [ready, selected, showOnMap, halfOffset]);
+  useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, atLeast(14)); }, [ready, selected, showOnMap]);
   const spots = useMemo<Spot[]>(() => {
     if (!selected?.access) return [];
     const { parking, toilet, wheelchairToilet } = selected.access;
@@ -197,24 +201,19 @@ export function App() {
 
   const near = () => {
     if (position) { setPosition(undefined); return; }
-    if (!navigator.geolocation) { setProblem("Din browser kan ikke finde din placering."); return; }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const p = { lon: coords.longitude, lat: coords.latitude };
+    locate().then(
+      (p) => {
         setLocating(false);
         setPosition(p);
         setSnap("half");
         back();
-        mapRef.current?.easeTo({ center: [p.lon, p.lat], zoom: 12, duration: 700, offset: [0, halfOffset] });
+        showOnMap(p.lon, p.lat, 12);
       },
-      (e) => {
+      (why: LocateProblem) => {
         setLocating(false);
-        setProblem(e.code === e.PERMISSION_DENIED
-          ? "Du har ikke givet adgang til din placering. Slå den til i browserens indstillinger for siden."
-          : "Din placering kunne ikke findes. Prøv igen, eller søg efter et sted.");
+        setProblem(locateProblems[why]);
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   };
   const nearest = useMemo(() => {
@@ -305,7 +304,7 @@ export function App() {
       <FilterTags filters={filters} onChange={change} />
     </Box>
   );
-  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, 15); }} /> : results;
+  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); }} /> : results;
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     <Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense>
@@ -379,9 +378,11 @@ export function App() {
             "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
             // I appen går kortet op bag uret og batteriet.
             "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)" },
+            // Samme bredde og kant som knapperne nedenunder, og luft ned til dem.
+            "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 24 } },
             "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
-        <Box sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
+        <Box ref={controls} sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
           <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
             sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary" }}>
             <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>

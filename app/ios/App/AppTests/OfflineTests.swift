@@ -15,6 +15,8 @@ final class OfflineTests: XCTestCase {
             const all = await (await fetch('/api/v1/monuments.geojson')).json();
             return all.features.find((f) => f.properties.name === name).id;
             """, arguments: ["name": monument], in: nil, contentWorld: .page)
+        // Siden skal kunne spørge appen om placeringen. Ellers spørger browseren én gang til.
+        try await wait(page, "return !!(await Capacitor.Plugins.Geolocation.checkPermissions()).location")
         page.load(URLRequest(url: URL(string: "https://findfortiden.dk/fortidsminde/\(try XCTUnwrap(id))")!))
         try await wait(page, "return document.querySelector('article h1')?.textContent === name")
         try await wait(page, click("button", "textContent === 'Gem'"))

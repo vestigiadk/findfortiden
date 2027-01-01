@@ -91,6 +91,20 @@ test("afvist placering forklares", async ({ page, context }) => {
   await expect(page.getByRole("alert")).toContainText("ikke givet adgang");
 });
 
+test("iPhone-appen finder selv placeringen, så man kun bliver spurgt én gang", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = () => { throw new Error("Browseren blev spurgt"); };
+    let asked = 0;
+    const getCurrentPosition = () => asked++ ? Promise.resolve({ coords: { latitude: 56.23, longitude: 10.5 } }) : Promise.reject(Object.assign(new Error("denied"), { code: "OS-PLUG-GLOC-0003" }));
+    Object.assign(window, { Capacitor: { isNativePlatform: () => true, Plugins: { Geolocation: { getCurrentPosition } } } });
+  });
+  await start(page);
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await expect(page.getByText("Slå den til i telefonens indstillinger")).toBeVisible();
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await expect(page.getByText("Nærmest dig")).toBeVisible();
+});
+
 test("tomme resultater og manglende fortidsminder giver en vej videre", async ({ page }) => {
   await start(page, "/?q=findesikke");
   await expand(page);
@@ -266,6 +280,27 @@ test("nær mig følger de valgte typer", async ({ page, context }) => {
   await page.getByRole("button", { name: "I nærheden" }).click();
   await expect(page.getByRole("main").getByRole("link", { name: /Kalø/ })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /Poskær/ })).toHaveCount(0);
+});
+
+test("ens egen placering står frit mellem knapperne og panelet", async ({ page, context }) => {
+  test.skip(!isMobile(), "Kun på mobil dækker noget for kortet.");
+  const me = { latitude: 56.23, longitude: 10.5 };
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(me);
+  await page.addInitScript(() => localStorage.setItem("mine-fortidsminder", '{"gemt":{},"besoegt":{"3":"2026-12-30T10:00:00Z"}}'));
+  await start(page);
+  const visited = (await page.getByRole("button", { name: /^Besøgt/ }).boundingBox())!;
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await expect(page).toHaveURL(/#12\.0\//);
+  await expect.poll(async () => (await page.getByRole("button", { name: "Gør listen større" }).boundingBox())!.y).toBeLessThan(385);
+  const panel = (await page.getByRole("button", { name: "Gør listen større" }).boundingBox())!;
+  const map = (await page.locator(".maplibregl-map").boundingBox())!;
+  // Kortets midte står i adressen. Regn ud, hvor langt nede på skærmen placeringen er.
+  const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const center = Number(page.url().split("/").at(-2));
+  const y = map.y + map.height / 2 + ((mercator(center) - mercator(me.latitude)) * 512 * 2 ** 12) / (2 * Math.PI);
+  expect(y).toBeGreaterThan(visited.y + visited.height + 20);
+  expect(y).toBeLessThan(panel.y - 20);
 });
 
 test("»I nærheden« kan slås til og fra, mens sidebaren er foldet ind", async ({ page, context }) => {
