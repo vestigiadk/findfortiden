@@ -87,7 +87,7 @@ resource "scaleway_container_domain" "findfortiden" {
 }
 
 # Serverless Jobs kan ikke nå et Private Network. Importen kører derfor som en
-# container, der vækkes over HTTP af en cron-trigger.
+# container, der vækkes over HTTP, når import.sh sender data.
 resource "scaleway_container" "import" {
   name                   = "import"
   namespace_id           = scaleway_container_namespace.main.id
@@ -119,20 +119,5 @@ resource "scaleway_container" "import" {
 
   lifecycle {
     ignore_changes = [image]
-  }
-}
-
-resource "scaleway_container_trigger" "nightly_import" {
-  name         = "natlig-import"
-  container_id = scaleway_container.import.id
-
-  destination_config {
-    http_path   = "/import"
-    http_method = "post"
-  }
-
-  cron {
-    schedule = "15 3 * * *"
-    timezone = "Europe/Copenhagen"
   }
 }
