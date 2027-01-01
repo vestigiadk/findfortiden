@@ -213,6 +213,12 @@ func importAll(ctx context.Context, db *store.Store, ms []wfs.Monument, source s
 			return 0, err
 		}
 	}
+	// En anden kilde er til udvikling og kan være et lille udsnit.
+	if source == wfs.DefaultURL {
+		if err := wfs.Check(ms, minMarked, minLinked); err != nil {
+			return 0, err
+		}
+	}
 	if err := db.Replace(ctx, ms, minCount); err != nil {
 		return 0, err
 	}
