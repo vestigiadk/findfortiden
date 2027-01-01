@@ -1,0 +1,38 @@
+# Sender iPhone-appen til TestFlight. Startes i hånden, og kun fra main: Nøglen til Apple ligger i miljøet appstore.
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: testflight
+jobs:
+  send:
+    runs-on: macos-26
+    environment: appstore
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run sync:ios
+      # Signeres først, når den sendes. Ellers beder Xcode om en udviklerprofil, og den kræver en tilmeldt telefon.
+      - name: Pak appen
+        run: xcodebuild archive -quiet -project ios/App/App.xcodeproj -scheme App -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/app.xcarchive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }}
+      - name: Signér og send
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY" > "$key")
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" -exportPath "$RUNNER_TEMP/ud" -exportOptionsPlist ios/testflight.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

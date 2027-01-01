@@ -12,3 +12,7 @@ cd android && ./gradlew assembleDebug
 ```
 
 Til iPhone kræver det Xcode: `npm ci && npm run sync:ios`, og åbn så `ios/App/App.xcodeproj`.
+
+## TestFlight
+
+`gh workflow run testflight.yml` bygger iPhone-appen fra `main`, signerer den og sender den til TestFlight. Nøglen til App Store Connect ligger som `ASC_KEY`, `ASC_KEY_ID` og `ASC_ISSUER_ID` i miljøet `appstore` på GitHub, som kun `main` har adgang til.
