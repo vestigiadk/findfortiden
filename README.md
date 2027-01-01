@@ -127,7 +127,7 @@ Serveren henter kortene, så nøglen ikke kommer ud i browseren, og gemmer de se
 Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med en engangskode på mail, så der er ingen adgangskoder. Koden står i `internal/account` og `frontend/src/account.ts`.
 
 - **Egen database.** Brugerne ligger ikke sammen med fortidsminderne, så importen har ikke adgang til dem, og webserveren kan stadig kun læse fortidsminderne. Tabellerne oprettes ved første brug.
-- **Koden** virker i 10 minutter, kun én gang, kun i den browser, der bad om den, og højst til fem forsøg. Der sendes højst 3 koder på et kvarter og 10 på et døgn til samme adresse og højst 60 i alt på et døgn. Samme forbindelse kan få 10 i timen. Lettermints gratisplan har et loft på 300 mails om måneden.
+- **Koden** virker i 10 minutter, kun én gang, kun i den browser, der bad om den, og højst til fem forsøg. Der sendes højst 3 koder på et kvarter og 10 på et døgn til samme adresse og højst 60 i alt på et døgn. Samme forbindelse kan få 10 i timen. Lettermints gratisplan har et loft på 300 mails om måneden. Loggen advarer, når tre fjerdedele af døgnets koder er brugt, og melder fejl, når ingen kan logge ind.
 - **Databasen** har kun hashværdier af koder og sessioner. En session udløber efter et døgn uden brug, og cookien forsvinder, når browseren lukkes. Har brugeren sat flueben ved »Husk mig på denne enhed«, varer begge 180 dage. Fluebenet er samtykket til cookien og må ikke være sat på forhånd.
 - **Uden net** lægges ændringer i kø i browseren og sendes, når der er forbindelse igen.
 

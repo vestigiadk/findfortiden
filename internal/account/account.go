@@ -47,9 +47,12 @@ const (
 var (
 	ErrEmail   = errors.New("ugyldig mailadresse")
 	ErrTooMany = errors.New("for mange koder")
-	ErrCode    = errors.New("forkert eller udløbet kode")
-	ErrSession = errors.New("ikke logget ind")
-	ErrFull    = errors.New("for mange mærker")
+	// De to næste er også ErrTooMany, men et kvarters ventetid hjælper ikke.
+	ErrTooManyToday = fmt.Errorf("%w til adressen på et døgn", ErrTooMany)
+	ErrQuota        = fmt.Errorf("%w i alt på et døgn", ErrTooMany)
+	ErrCode         = errors.New("forkert eller udløbet kode")
+	ErrSession      = errors.New("ikke logget ind")
+	ErrFull         = errors.New("for mange mærker")
 )
 
 // Marks er tidspunktet for hvert mærke, først efter slags (saved, visited) og så efter fortidsmindets id.
@@ -194,12 +197,21 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 			count(*) FILTER (WHERE email = $1), count(*) FILTER (WHERE email <> $2) FROM login WHERE created_at > now() - interval '1 day'`, email, s.freeEmail()).Scan(&quarter, &day, &total); err != nil {
 			return err
 		}
-		full := quarter >= maxPerQuarter || day >= maxPerDay || total >= maxTotal
+		perQuarter, perDay := maxPerQuarter, maxPerDay
 		if review {
-			full = quarter >= maxReviewPerQuarter || day >= maxReviewPerDay
+			perQuarter, perDay = maxReviewPerQuarter, maxReviewPerDay
 		}
-		if full {
+		switch {
+		case day >= perDay:
+			return ErrTooManyToday
+		case quarter >= perQuarter:
 			return ErrTooMany
+		case !review && total >= maxTotal:
+			// Ingen kan logge ind, før de ældste koder er et døgn gamle.
+			slog.Error("loftet over koder er nået, så ingen kan logge ind", "koder", total)
+			return ErrQuota
+		case !review && total+1 == maxTotal*3/4:
+			slog.Warn("tre fjerdedele af døgnets koder er brugt", "koder", total+1, "loft", maxTotal)
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO login (token_hash, code_hash, email) VALUES ($1, $2, $3)`, hashToken(token), hashCode(token, code), email)
 		return err
