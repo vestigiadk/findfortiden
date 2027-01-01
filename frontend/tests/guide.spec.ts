@@ -583,7 +583,7 @@ test("kortet kan skiftes, og valget følger med i links", async ({ page }) => {
   await expect(page.getByRole("link", { name: "OpenStreetMaps bidragydere" })).toBeVisible();
 });
 
-test("kortvælgeren er skjult, når serveren kun har OpenStreetMap", async ({ page }) => {
+test("kortvælgeren er skjult, når serveren kun har vores eget kort", async ({ page }) => {
   await mockApi(page);
   await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [], periods: [], worthVisiting: 0, mapLayers: false } }));
   await page.goto("/?kort=terraen");

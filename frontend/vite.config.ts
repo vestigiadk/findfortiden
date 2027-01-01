@@ -7,6 +7,8 @@ import { defineConfig, type Plugin } from "vite";
 
 const backend = process.env.BACKEND ?? "http://127.0.0.1:8080";
 
+const mapTiles = "https://findfortiden-kort.s3.fr-par.scw.cloud";
+
 const outDir = "../internal/web/dist";
 
 /** Laver /sw.js med listen over de filer, guiden skal bruge uden net. */
@@ -40,7 +42,11 @@ const precompress: Plugin = {
 
 export default defineConfig({
   plugins: [react(), serviceWorker, precompress],
-  server: { port: 5173, proxy: { "/api": backend } },
+  server: { port: 5173, proxy: {
+    "/api": backend,
+    // Bucketen svarer kun findfortiden.dk, så ved udvikling går kortet gennem Vite.
+    "/kort": { target: mapTiles, changeOrigin: true, rewrite: (path) => path.replace("/kort", "") },
+  } },
   // Browsertestene kører her og må ikke nå en rigtig server.
   preview: { proxy: {} },
   optimizeDeps: { exclude: ["maplibre-gl"] },

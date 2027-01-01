@@ -1,13 +1,15 @@
 import { Box } from "@mui/material";
 import { CarIcon, ToiletIcon } from "@phosphor-icons/react";
 import type { FeatureCollection, Point } from "geojson";
-import { type MapLayerMouseEvent, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { addProtocol, type MapLayerMouseEvent, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { Protocol } from "pmtiles";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import Map, { AttributionControl, Layer, type MapRef, Marker, NavigationControl, ScaleControl, Source, useMap } from "@vis.gl/react-maplibre";
 import type { Points } from "../api/client";
 import { firstHash, denmark, type Position, readView, writeView } from "../geo";
 import { type Spot, useHovered } from "../hovered";
+import { baseLayers, firstName, ground, mapStyle } from "../mapStyle";
 import { KindIcon } from "../kinds";
 import type { LayerId } from "../layers";
 import { colorOnDark, periodColors, periodColorsOnDark, periodOf } from "../periods";
@@ -17,26 +19,16 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 setWorkerUrl(workerUrl);
 
-// Kortet er dæmpet, så periodernes farver står tydeligt.
-const mapStyle: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</a>',
-    },
-  },
-  layers: [{ id: "background", type: "background", paint: { "background-color": "#e4e7e2" } }, { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-contrast": -0.12 } }],
-};
+const pmtiles = new Protocol();
+addProtocol("pmtiles", pmtiles.tile);
 
 const datafordeler = '<a href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</a>';
 const covered: [number, number, number, number] = [7.9, 54.5, 15.3, 57.85];
 
 const colorFrom = (colors: string[], other: string) => ["match", ["get", "period"], ...colors, other] as unknown as string;
 const look = {
-  light: { background: "#e4e7e2", dots: colorFrom(periodColors, "#666c71"), edge: "#fff", me: ink, osm: { "raster-brightness-min": 0.12, "raster-brightness-max": 1, "raster-hue-rotate": 0 }, layer: 1 },
-  // OpenStreetMap findes kun i lyst. Med mindst og størst byttet om bliver kortet vendt til mørkt, og en halv omgang i farvecirklen gør havet blåt igen.
-  dark: { background: "#1a2321", dots: colorFrom(periodColorsOnDark, "#8f979c"), edge: "#101716", me: "#fff", osm: { "raster-brightness-min": 0.9, "raster-brightness-max": 0.1, "raster-hue-rotate": 180 }, layer: 0.8 },
+  light: { dots: colorFrom(periodColors, "#666c71"), edge: "#fff", me: ink, layer: 1 },
+  dark: { dots: colorFrom(periodColorsOnDark, "#8f979c"), edge: "#101716", me: "#fff", layer: 0.8 },
 };
 // Seværdigheder og steder med skilt tegnes øverst og lidt større. Farven er stadig periodens.
 const marked = ["any", ["has", "attraction"], ["has", "sign"]];
@@ -64,17 +56,21 @@ export default function MapView({ layer, points, selected, spots, position, onRe
   const me = useMemo(() => pointAt(position), [position]);
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  // OpenStreetMap hentes ikke, når et andet kort dækker det.
+  const mode = useDark() ? "dark" : "light";
+  const colors = look[mode];
+  // Stilen skiftes lag for lag. En helt ny ville tage fortidsminderne med sig og få kortet til at blinke.
+  const [style] = useState(() => mapStyle(mode));
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { if (loaded) mapRef.current?.getMap().setLayoutProperty("osm", "visibility", layer ? "none" : "visible"); }, [loaded, layer, mapRef]);
-
-  const colors = look[useDark() ? "dark" : "light"];
   useEffect(() => {
-    if (!loaded) return;
     const map = mapRef.current?.getMap();
-    map?.setPaintProperty("background", "background-color", colors.background);
-    for (const [name, value] of Object.entries(colors.osm)) map?.setPaintProperty("osm", name as keyof typeof colors.osm, value);
-  }, [loaded, colors, mapRef]);
+    if (!loaded || !map) return;
+    for (const { id, type, paint } of baseLayers[mode]) {
+      for (const [name, value] of Object.entries(paint ?? {})) map.setPaintProperty(id, name as never, value as never);
+      // Vores eget kort hentes ikke, når et andet kort dækker det.
+      if (type !== "background") map.setLayoutProperty(id, "visibility", layer ? "none" : "visible");
+    }
+    if (layer) map.setPaintProperty("background", "background-color", ground[mode]);
+  }, [loaded, layer, mode, mapRef]);
 
   const report = () => {
     writeView(mapRef.current);
@@ -102,7 +98,7 @@ export default function MapView({ layer, points, selected, spots, position, onRe
   };
 
   return (
-    <Map ref={mapRef} mapStyle={mapStyle} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
+    <Map ref={mapRef} mapStyle={style} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
       initialViewState={readView(window.location.hash || firstHash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
       onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); setLoaded(true); report(); onReady(); }}
       onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
@@ -114,7 +110,7 @@ export default function MapView({ layer, points, selected, spots, position, onRe
         </Source>
       )}
       <Source id="monuments" type="geojson" data={data}>
-        <Layer id="points" type="circle"
+        <Layer id="points" type="circle" beforeId={firstName}
           layout={{ "circle-sort-key": ["case", marked as never, 2, ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1]] }}
           paint={{
             "circle-color": colors.dots,
