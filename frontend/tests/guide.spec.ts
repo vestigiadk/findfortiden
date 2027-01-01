@@ -574,13 +574,19 @@ test("kortet kan skiftes, og valget følger med i links", async ({ page }) => {
   await expect(page).toHaveURL(/type=Runesten&kort=terraen/);
   await expect.poll(() => tiles.some((t) => /\/tiles\/terraen\/\d+\/\d+\/\d+$/.test(t))).toBe(true);
   await expect(page.getByRole("link", { name: "Danmarks Meteorologiske Institut, Kort og Grunddata" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kort", exact: true }).getByRole("link", { name: "OpenStreetMap", exact: true })).toBeVisible(); // Navnene er stadig derfra.
+  await page.getByRole("button", { name: "Vælg kort. Nu vises Terræn" }).click();
+  await page.getByRole("menuitemradio", { name: /1800-tallet/ }).click();
+  await expect(page.getByRole("region", { name: "Kort", exact: true }).getByRole("link", { name: "OpenStreetMap", exact: true })).toHaveCount(0); // De gamle kort har egne navne.
+  await page.getByRole("button", { name: "Vælg kort. Nu vises 1800-tallet" }).click();
+  await page.getByRole("menuitemradio", { name: /Terræn/ }).click();
   if (isMobile()) await page.getByRole("button", { name: "Gør listen større" }).click();
   await page.getByRole("link", { name: /Store Jellingsten/ }).click();
   await expect(page).toHaveURL(/fortidsminde\/1\?.*kort=terraen/);
   await page.getByRole("button", { name: "Vælg kort. Nu vises Terræn" }).click();
   await page.getByRole("menuitemradio", { name: /Veje, byer/ }).click();
   await expect(page).not.toHaveURL(/kort=/);
-  await expect(page.getByRole("link", { name: "OpenStreetMaps bidragydere" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kort", exact: true }).getByRole("link", { name: "OpenStreetMap", exact: true })).toBeVisible();
 });
 
 test("kortvælgeren er skjult, når serveren kun har vores eget kort", async ({ page }) => {
