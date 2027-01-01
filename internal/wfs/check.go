@@ -8,8 +8,8 @@ import (
 var ErrIncomplete = errors.New("datasættet er ufuldstændigt")
 
 // Check afviser et datasæt, hvor en kilde tydeligvis har ændret form, eller som er hentet med en ældre udgave
-// af programmet. Et omdøbt felt giver ingen fejl, når svaret læses, men er tomt i alle poster. Enkelte poster
-// med mangler er i orden. minMarked er antallet med en seværdighed eller et skilt og minLinked med en artikel.
+// af programmet. Et omdøbt felt giver ingen fejl, når svaret læses, men er tomt i alle poster. Op til
+// 10 procent af posterne må have mangler. minMarked er antallet med en seværdighed eller et skilt og minLinked med en artikel.
 func Check(ms []Monument, minMarked, minLinked int) error {
 	fields := []struct {
 		name string
@@ -26,7 +26,7 @@ func Check(ms []Monument, minMarked, minLinked int) error {
 		{"oplysninger om faciliteter", func(m Monument) bool { return m.Access != nil }},
 	}
 	for _, f := range fields {
-		if n := count(ms, f.ok); n*2 <= len(ms) {
+		if n := count(ms, f.ok); n*10 < len(ms)*9 {
 			return fmt.Errorf("%w: kun %d af %d har %s", ErrIncomplete, n, len(ms), f.name)
 		}
 	}

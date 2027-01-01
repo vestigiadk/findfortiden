@@ -20,7 +20,7 @@ func TestCheck(t *testing.T) {
 	}
 	for name, change := range map[string]func(int, *Monument){
 		"som det skal være":   func(int, *Monument) {},
-		"enkelte uden navn":   func(i int, m *Monument) { m.Name = map[bool]string{true: "Høj"}[i > 1] },
+		"enkelte uden navn":   func(i int, m *Monument) { m.Name = map[bool]string{true: "Høj"}[i > 0] },
 		"et forkert sted":     func(i int, m *Monument) { m.X += float64(i/9) * 1e6 },
 		"flere seværdigheder": func(_ int, m *Monument) { m.Attraction = "local" },
 	} {
@@ -32,6 +32,7 @@ func TestCheck(t *testing.T) {
 		"navnefeltet er omdøbt":   func(_ int, m *Monument) { m.Name = "" },
 		"typefeltet er omdøbt":    func(_ int, m *Monument) { m.Type = "" },
 		"dateringen er omdøbt":    func(_ int, m *Monument) { m.Dating = "" },
+		"to ud af ti uden navn":   func(i int, m *Monument) { m.Name = map[bool]string{true: "Høj"}[i > 1] },
 		"akserne er byttet om":    func(_ int, m *Monument) { m.X, m.Y = m.Y, m.X },
 		"uden faciliteter":        func(_ int, m *Monument) { m.Access = nil },
 		"hentet med gammel fetch": func(_ int, m *Monument) { m.Attraction, m.Sign = "", false },
