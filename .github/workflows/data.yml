@@ -1,0 +1,17 @@
+# Fejler, når data på findfortiden.dk ikke er opdateret længe. Importen kører hver uge uden for GitHub, se infra/README.md.
+name: Data
+on:
+  schedule:
+    - cron: "20 7 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  age:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          updated=$(curl --silent --show-error --fail --retry 3 --max-time 30 https://findfortiden.dk/api/v1/meta | jq -er .updatedAt)
+          days=$(( ($(date +%s) - $(date -d "$updated" +%s)) / 86400 ))
+          echo "Data er fra $updated, $days dage siden."
+          (( days <= 10 )) || { echo "::error::Data er $days dage gamle. Se, om den ugentlige import kører."; exit 1; }

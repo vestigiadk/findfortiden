@@ -76,7 +76,15 @@ key="$(tofu output -raw upload_secret_key)" &&
 unset key
 ```
 
-Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren. Scaleway kunne ikke nå `kulturarv.slks.dk` den 29. december 2026, så den natlige trigger fejler, indtil det er løst. En fejlet import ændrer ikke de nuværende data.
+Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren, for Scaleway kan ikke nå `kulturarv.slks.dk`. En fejlet import ændrer ikke de nuværende data.
+
+Indtil det er løst, kører scriptet hver uge fra cron på en maskine uden for Scaleway. Den skal have Go, en klon af repoet og en fil med sin egen nøgle fra `tofu output -raw weekly_secret_key`, som kun brugeren kan læse:
+
+```cron
+15 2 * * 1 cd ~/findfortiden && { git pull -q --ff-only && PATH=$HOME/.local/go/bin:$PATH IMPORT_KEY_FILE=$HOME/.config/findfortiden-import-key infra/import.sh; } >>$HOME/findfortiden-import.log 2>&1
+```
+
+`.github/workflows/data.yml` fejler, når data på siden er over 10 dage gamle. Nøglen udløber 29. december 2027.
 
 ## Opdatering af kortet
 

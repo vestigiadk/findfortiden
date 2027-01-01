@@ -27,3 +27,9 @@ output "deploy_secret_key" {
   value       = scaleway_iam_api_key.deploy.secret_key
   sensitive   = true
 }
+
+output "weekly_secret_key" {
+  description = "Lægges på maskinen med den ugentlige import, se README.md."
+  value       = scaleway_iam_api_key.weekly.secret_key
+  sensitive   = true
+}
