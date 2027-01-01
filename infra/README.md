@@ -41,6 +41,8 @@ tofu plan -out=prod.tfplan
 tofu apply prod.tfplan
 ```
 
+`env.sh`, `import.sh` og `kort.sh` stopper, hvis mappen mangler commits fra `main` på GitHub. Kør `source env.sh` igen, hvis der er gået tid, før du kører `plan`.
+
 OpenTofu styrer alt undtagen, hvilken version containerne kører. Det gør CI, se nedenfor. Webserveren er offentlig, og import-containeren er privat.
 
 Når alt oprettes fra bunden, skal der ligge et image i registryet, før containerne kan oprettes:

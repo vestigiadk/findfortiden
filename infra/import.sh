@@ -3,6 +3,7 @@
 # import-container. Nødvendigt, fordi Scaleway ikke kan nå kulturarv.slks.dk.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+infra/opdateret.sh
 
 url=${IMPORT_URL:-https://fortidsminder129e64cc-import.functions.fnc.fr-par.scw.cloud}
 key=$(security find-generic-password -s fortidsminder-upload -w)

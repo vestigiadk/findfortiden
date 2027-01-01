@@ -1,5 +1,6 @@
 # Indlæses med: source env.sh
 # Henter nøgler fra scw's konfiguration og nøglefrasen fra macOS' nøglering.
+./opdateret.sh || return 1
 export SCW_PROFILE=fortidsminder
 export AWS_ACCESS_KEY_ID="$(scw config get access-key)"
 export AWS_SECRET_ACCESS_KEY="$(scw config get secret-key)"

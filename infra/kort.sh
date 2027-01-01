@@ -3,6 +3,7 @@
 # Filerne får datoen i navnet og ændres aldrig. Skift datoen i frontend/src/tiles.ts for at tage dem i brug.
 set -euo pipefail
 cd "$(dirname "$0")"
+./opdateret.sh
 date="${1:-$(date -u -v-1d +%Y%m%d 2>/dev/null || date -u -d yesterday +%Y%m%d)}"
 [[ "$date" =~ ^[0-9]{8}$ ]] || { echo "Datoen skal skrives ÅÅÅÅMMDD" >&2; exit 1; }
 source="https://build.protomaps.com/$date.pmtiles"
