@@ -29,7 +29,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <Section title="Når du besøger guiden">
         <Typography>Når nogen besøger guiden, også uden konto, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Hvilke sider det gælder, gemmes ikke.</Typography>
         <Typography>Beder du om en kode til at logge ind, husker serveren også din IP-adresse i op til en time for at begrænse misbrug. Den bliver ikke skrevet i databasen.</Typography>
-        <Typography>Din browser henter kortet direkte hos OpenStreetMap, som drives af en britisk fond. De kan derfor se din IP-adresse og det udsnit af kortet, du kigger på. Fonden fortæller selv om det i <Link href="https://osmfoundation.org/wiki/Privacy_Policy">sin privatlivspolitik</Link>. Terræn, luftfoto og gamle kort går gennem vores egen server.</Typography>
+        <Typography>Alle kort kommer fra vores egne servere hos Scaleway. Hverken OpenStreetMap eller Datafordeleren, som data kommer fra, får din IP-adresse eller ved, hvad du kigger på.</Typography>
       </Section>
       <Section title="Cookies og din browser">
         <Typography>Vi bruger kun cookies, når du logger ind. Den ene bruges i ti minutter, mens du skriver koden. Den anden holder dig logget ind og forsvinder, når du lukker browseren. Sætter du flueben ved »Husk mig på denne enhed«, bliver den liggende i op til et halvt år, efter du sidst har brugt guiden. Du kan altid fjerne den ved at logge ud. Vi bruger ikke cookies til at følge dig.</Typography>

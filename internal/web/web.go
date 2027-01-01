@@ -121,13 +121,12 @@ func redirectHost(h http.Handler) http.Handler {
 }
 
 func secure(h http.Handler) http.Handler {
-	const csp = "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; " +
-		"connect-src 'self' https://tile.openstreetmap.org; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; " +
+	const csp = "default-src 'self'; img-src 'self' data: blob:; " +
+		"connect-src 'self' https://findfortiden-kort.s3.fr-par.scw.cloud; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; " +
 		"object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", csp)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		// OpenStreetMaps tile-servere kræver, at Referer sendes med.
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		// Prototypen skal ikke i søgemaskiner. Bloker ikke også i robots.txt: så ser de ikke denne header.
 		w.Header().Set("X-Robots-Tag", "noindex")

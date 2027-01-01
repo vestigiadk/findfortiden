@@ -37,7 +37,7 @@ TEST_DATABASE_URL=postgres://fortidsminder@127.0.0.1:5433/fortidsminder_test go 
 - **`serve`** er webserveren. Den leverer API'et og den byggede frontend, som er indlejret i programmet. Serveren indsætter titel og beskrivelse for hvert fortidsminde, så delte links kan vises med indhold.
 - **Frontenden** ligger i `frontend/` og er skrevet i React og TypeScript med MUI, Phosphor-ikoner og MapLibre GL JS. Typerne i `src/api/schema.ts` laves ud fra API-kontrakten med `npm run api-types`.
 - **»I nærheden«** beregner afstandene i browseren. Den præcise placering sendes ikke til serveren.
-- **Uden net** virker selve guiden, »I nærheden«, listen over gemte steder og detaljerne om dem. En service worker (`frontend/src/sw.js`, styret af `frontend/src/offline.ts`) slås først til, når man gemmer et sted, og alt fjernes igen, når der ikke er flere gemte steder. Kortbaggrunden er ikke med, for OpenStreetMap tillader ikke, at man henter kortfelter på forhånd.
+- **Uden net** virker selve guiden, »I nærheden«, listen over gemte steder og detaljerne om dem. En service worker (`frontend/src/sw.js`, styret af `frontend/src/offline.ts`) slås først til, når man gemmer et sted, og alt fjernes igen, når der ikke er flere gemte steder. Kortbaggrunden er ikke med endnu.
 - **Database:** PostgreSQL med PostGIS og `pg_trgm`. CI tester mod PostgreSQL 17 og PostGIS 3.5, som Scaleway tilbyder.
 
 | Miljøvariabel | Betydning |
@@ -110,9 +110,9 @@ Filen er © OpenStreetMaps bidragydere og udgivet under [ODbL](https://www.opens
 
 Registeret angiver kun museets navn, og nogle af navnene er forældede. `internal/museum/museums.csv` oversætter dem til det navn, museet selv bruger, og til dets websted. Listen vedligeholdes i hånden og kræver ingen ny import. Importen advarer i loggen, hvis registeret nævner et museum, der mangler i listen.
 
-### OpenStreetMap
+### Kortet
 
-Kortgrundlaget er OpenStreetMap, som altid skal krediteres synligt på kortet. OSMF's egne tile-servere har en [brugspolitik](https://operations.osmfoundation.org/policies/tiles/), der blandt andet forbyder masse- og offlinedownload. Prototypen bruger dem direkte. Før guiden får rigtig trafik, bør kortet hostes selv, for eksempel som PMTiles.
+Kortet er vores eget. Farver, veje og navne bestemmes i `frontend/src/mapStyle.ts`, og browseren tegner det selv ud fra vektorfliser. Data er fra OpenStreetMap, som altid skal krediteres synligt på kortet, og fliserne er et udtræk af [Protomaps' daglige udgave](https://docs.protomaps.com/basemaps/downloads). De ligger som [PMTiles](https://docs.protomaps.com/pmtiles/) i en bucket hos Scaleway og opdateres med `infra/kort.sh`.
 
 ### Datafordeleren
 

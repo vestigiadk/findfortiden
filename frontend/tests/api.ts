@@ -58,11 +58,11 @@ const places: components["schemas"]["Place"][] = [
   { name: "Kalø Vig", kind: "suburb", municipality: "Syddjurs Kommune", west: 10.45, south: 56.27, east: 10.45, north: 56.27 },
 ];
 
-/** Svarer som API'et med få fortidsminder. Kortfliser hentes aldrig fra OpenStreetMap. */
+/** Svarer som API'et med få fortidsminder. Kortet hentes aldrig. */
 export async function mockApi(page: Page, extra: Monument[] = []) {
   const all = [...monuments, ...extra];
   const seen: string[] = [];
-  await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await page.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", (r) => r.abort());
   await page.route("**/api/v1/**", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.includes("/tiles/")) return route.abort();

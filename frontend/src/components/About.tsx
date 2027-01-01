@@ -54,7 +54,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Din placering">
         <Typography>
-          Når du filtrerer på fortidsminder »i nærheden«, beregner din egen enhed afstandene. Siden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så listen og OpenStreetMap modtager det kortudsnit, du ser.
+          Når du filtrerer på fortidsminder »i nærheden«, beregner din egen enhed afstandene. Siden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så vores servere modtager det kortudsnit, du ser.
         </Typography>
       </Section>
       <Section title="Artikler">
@@ -74,7 +74,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Kortdata">
         <Typography>
-          Kortet bygger på data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link>. Terræn, luftfoto og målebordsblade er fra <Link href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</Link> (CC BY 4.0). De går gennem guidens egen server, så din adresse ikke sendes videre.
+          Kortet er tegnet til Find Fortiden ud fra data fra <Link href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragydere</Link> (ODbL), som <Link href="https://protomaps.com/">Protomaps</Link> gør klar til brug. Terræn, luftfoto og målebordsblade er fra <Link href="https://datafordeler.dk/vejledning/brugervilkaar/dmikg-geografiske-data/">Danmarks Meteorologiske Institut, Kort og Grunddata</Link> (CC BY 4.0). Alle kort kommer fra vores egne servere, så din adresse ikke sendes videre.
         </Typography>
       </Section>
       <Section title="Kildekode">

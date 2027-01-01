@@ -20,7 +20,7 @@ function answer(path: string): unknown {
 /** En rigtig server, så den kan slukkes. Faste svar i browseren når ikke forbi en service worker. */
 const test = base.extend<{ site: { url: string; stop: () => Promise<void> } }>({
   site: async ({ context }, use) => {
-    await context.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+    await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", (r) => r.abort());
     const server: Server = createServer(async (req, res) => {
       const path = new URL(req.url!, "http://x").pathname;
       if (path.startsWith("/api/")) {

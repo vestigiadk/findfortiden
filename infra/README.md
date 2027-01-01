@@ -82,9 +82,19 @@ unset key
 
 Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren. Scaleway kunne ikke nå `kulturarv.slks.dk` den 29. december 2026, så den natlige trigger fejler, indtil det er løst. En fejlet import ændrer ikke de nuværende data.
 
+## Opdatering af kortet
+
+```sh
+./kort.sh
+```
+
+Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Skift derefter datoen i `frontend/src/mapStyle.ts`. Lad de gamle filer ligge nogle uger, for åbne faner bruger dem stadig.
+
 ## Pris
 
 Databasen koster penge hele døgnet, også uden trafik. `DB-DEV-S` i `fr-par` stod 29. december 2026 til 0,0136 EUR pr. time for noden og 0,0020 EUR pr. time for administration i Scaleways offentlige priskatalog, i alt ca. 11,40 EUR pr. måned (730 timer) før eventuel lagring, backup og moms.
+
+Kortfilerne fylder ca. 0,8 GB pr. udgave og koster omkring 1 cent om måneden at opbevare. Trafik ud af bucketen er gratis op til 75 GB om måneden og koster derefter 0,01 EUR pr. GB. Et besøg henter omkring 4 MB kort.
 
 ## Udrulning fra GitHub Actions
 
