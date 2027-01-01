@@ -2,7 +2,7 @@
 // BUILD og SHELL. Slås først til, når man har gemt et sted, se offline.ts.
 const shell = `skal-${BUILD}`;
 const data = "data-1"; // Kortets punkter og typerne. Skift tallet, hvis svarene ændrer form.
-const saved = "gemte-1"; // Detaljerne om gemte steder. Fyldes af offline.ts.
+const saved = "gemte-1"; // Detaljerne om gemte steder. Fyldes af offline.ts ligesom kortet, der ligger i »kort-…«.
 const dataPaths = ["/api/v1/meta", "/api/v1/monuments.geojson"];
 const patience = 4000; // Ude i landskabet er dårlig forbindelse værre end ingen.
 
@@ -17,7 +17,7 @@ self.addEventListener("install", (e) => e.waitUntil(fillAll()));
 self.addEventListener("message", (e) => e.waitUntil(fillAll().catch(() => undefined).then(() => e.ports[0].postMessage("fyldt"))));
 
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const name of await caches.keys()) if (![shell, data, saved].includes(name)) await caches.delete(name);
+  for (const name of await caches.keys()) if (![shell, data, saved].includes(name) && !name.startsWith("kort-")) await caches.delete(name);
   await self.clients.claim();
 })()));
 
