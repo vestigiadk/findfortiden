@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId "dk.vestigia.findfortiden"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
+        versionCode = (project.findProperty('versionCode') ?: '1').toInteger()
         versionName "1.0"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
