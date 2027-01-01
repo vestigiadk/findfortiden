@@ -38,6 +38,37 @@ test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("et mellemrum bliver stående, når man holder en pause mellem to ord", async ({ page }) => {
+  await start(page);
+  const input = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  await input.pressSequentially("store ");
+  await expect(page).toHaveURL(/q=store/);
+  await input.pressSequentially("jelling");
+  await expect(input).toHaveValue("store jelling");
+  await expect(page).toHaveURL(/q=store\+jelling/);
+  await page.getByRole("button", { name: "Ryd søgning" }).click();
+  await expect(input).toHaveValue("");
+});
+
+test("et bogstav, der skrives, mens søgningen sendes, går ikke tabt", async ({ page }) => {
+  await start(page);
+  const input = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  // Skriver »j«, efter at adressen er skiftet til »store«, men før siden er tegnet om.
+  await input.evaluate((el: HTMLInputElement) => {
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (state, unused, url) => {
+      replace(state, unused, url);
+      if (!String(url).endsWith("q=store")) return;
+      history.replaceState = replace;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, "store j");
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+  });
+  await input.fill("store");
+  await expect(page).toHaveURL(/q=store\+j(#|$)/);
+  await expect(input).toHaveValue("store j");
+});
+
 /** Åbner perioderne på mobil, kører handlingen og lukker igen. */
 async function inPeriods(page: Page, act: () => Promise<void>) {
   if (isMobile()) await page.getByRole("button", { name: /^Perioder/ }).click();

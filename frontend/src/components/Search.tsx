@@ -1,6 +1,6 @@
 import { Autocomplete, Box, Button, IconButton, InputAdornment, InputBase, Typography } from "@mui/material";
 import { GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Filters, type Place, type TypeCount, usePlaces } from "../api/client";
 import { mineLabels } from "../mine";
 import { labelOf, periodOf } from "../periods";
@@ -23,15 +23,26 @@ export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
 /** Søger på fortidsminder, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
 export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  // Feltets egne søgninger, som endnu ikke er kommet tilbage som value. Brugeren kan have skrevet videre imens,
+  // så kun en søgning, der kommer udefra, må ændre teksten.
+  const sent = useRef<string[]>([]);
+  const send = useCallback((q: string) => {
+    if (q !== value) sent.current.push(q);
+    onChange(q);
+  }, [value, onChange]);
+  useEffect(() => {
+    const own = sent.current.indexOf(value);
+    sent.current = own < 0 ? [] : sent.current.slice(own + 1);
+    if (own < 0) setText(value);
+  }, [value]);
   useEffect(() => {
     if (text.trim() === value) return;
-    const timer = setTimeout(() => onChange(text.trim()), 300);
+    const timer = setTimeout(() => send(text.trim()), 300);
     return () => clearTimeout(timer);
-  }, [text, value, onChange]);
+  }, [text, value, send]);
   const places = usePlaces(value);
   return (
-    <Box component="form" role="search" onSubmit={(e) => { e.preventDefault(); onChange(text.trim()); (document.activeElement as HTMLElement | null)?.blur(); }}
+    <Box component="form" role="search" onSubmit={(e) => { e.preventDefault(); send(text.trim()); (document.activeElement as HTMLElement | null)?.blur(); }}
       sx={{ bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, "&:focus-within": { boxShadow: "0 0 0 3px #e0a400" } }}>
       <Autocomplete<Place, false, true, true> freeSolo disablePortal disableClearable blurOnSelect="touch" options={text.trim() ? places : []} filterOptions={(all) => all}
         value={"" as unknown as Place} inputValue={text}
@@ -53,7 +64,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
             inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
             sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
             startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} aria-hidden /></InputAdornment>}
-            endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); onChange(""); }}><XIcon size={18} /></IconButton>} />
+            endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); send(""); }}><XIcon size={18} /></IconButton>} />
         )} />
     </Box>
   );
