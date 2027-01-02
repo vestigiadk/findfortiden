@@ -78,7 +78,7 @@ unset key
 
 Det henter data fra Slots- og Kulturstyrelsen på din egen maskine og sender dem til import-containeren, for Scaleway kan ikke nå `kulturarv.slks.dk`. En fejlet import ændrer ikke de nuværende data.
 
-GitHub Actions kan nå styrelsen og kører scriptet hver mandag med `.github/workflows/import.yml`. Start det i hånden med `gh workflow run import.yml`. Workflowet har sin egen nøgle, som ligger i miljøet `import`, som kun `main` kan bruge. Nøglen udløber 29. december 2027. Efter en udskiftning lægges den i GitHub sådan:
+GitHub Actions kører scriptet hver mandag med `.github/workflows/import.yml`. Styrelsen kan nås fra GitHubs maskiner hos Azure, men ikke fra dem hos Amazon, så workflowet prøver op til fire gange på hver sin maskine. Start det i hånden med `gh workflow run import.yml`. Workflowet har sin egen nøgle, som ligger i miljøet `import`, som kun `main` kan bruge. Nøglen udløber 29. december 2027. Efter en udskiftning lægges den i GitHub sådan:
 
 ```sh
 key="$(tofu output -raw github_import_secret_key)" &&
