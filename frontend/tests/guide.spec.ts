@@ -897,3 +897,31 @@ test("tilbage til listen viser det samme udsnit og det samme sted i listen", asy
   // Listen er det samme trin i historikken, så browserens tilbageknap åbner ikke stedet igen.
   expect(await page.evaluate(() => (history.state as { idx: number }).idx)).toBe(0);
 });
+
+for (const [name, width, height] of [["en liggende telefon", 844, 390], ["en lille liggende telefon", 640, 360], ["en stående tablet", 820, 1180]] as const) {
+  test(`${name} viser listen ved siden af kortet`, async ({ page }) => {
+    test.skip(!isMobile(), "Det er telefoner og tablets, det handler om.");
+    await page.setViewportSize({ width, height });
+    const { errors } = await start(page, "/?type=Rundh%C3%B8j");
+    await expect(page.getByRole("button", { name: "Gør listen større" })).toHaveCount(0);
+    const map = (await page.locator(".maplibregl-map").boundingBox())!;
+    expect(map.width).toBeGreaterThanOrEqual(320);
+    expect(map.height).toBe(height);
+    await expect(page.getByRole("link", { name: /Poskær Stenhus/ })).toBeVisible();
+    await accessible(page);
+    // Ingen knapper på kortet må ligge oven i hinanden eller uden for det.
+    const boxes = await Promise.all([page.getByRole("button", { name: "Menu" }), page.getByRole("button", { name: /Vælg kort/ }), page.locator(".maplibregl-ctrl-group")].map(async (l) => (await l.boundingBox())!));
+    const inOrder = boxes.sort((a, b) => a.x - b.x);
+    expect(inOrder[0]!.x).toBeGreaterThan(map.x);
+    inOrder.slice(1).forEach((b, i) => expect(b.x).toBeGreaterThanOrEqual(inOrder[i]!.x + inOrder[i]!.width));
+    await page.getByRole("button", { name: "Perioder" }).click();
+    await page.getByRole("button", { name: /^Stenalder/ }).click();
+    await page.getByRole("button", { name: "Luk" }).click();
+    await expect(page).toHaveURL(/periode=Stenalder/);
+    await page.getByRole("link", { name: /Poskær Stenhus/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Poskær Stenhus" })).toBeVisible();
+    await page.getByRole("button", { name: "Tilbage til listen" }).click();
+    await expect(page.getByRole("link", { name: /Poskær Stenhus/ })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

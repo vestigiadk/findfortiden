@@ -9,6 +9,8 @@ type Props = {
   /** Det, der fremhæves: valgene eller perioden for det åbne fortidsminde. */
   shown: string[];
   compact?: boolean;
+  /** Der er ikke plads til årstallene ved siden af gruppernes navne. */
+  low?: boolean;
   onSelect: (periods: string[]) => void;
 };
 
@@ -16,7 +18,7 @@ const paper = themeColor("background-paper");
 const undatedHeight = 48;
 
 /** Perioderne som jordlag med det ældste nederst. Oldtid og historisk tid står til venstre for de perioder, de omfatter. */
-export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
+export function Profile({ chosen, shown, compact = false, low = false, onSelect }: Props) {
   const lit = new Set(shown.flatMap(membersOf));
   const layer = (member: string, color: string, pressed: boolean | "mixed", next: string[]) => {
     const on = !shown.length || lit.has(member);
@@ -41,7 +43,7 @@ export function Profile({ chosen, shown, compact = false, onSelect }: Props) {
             <ButtonBase {...strip} sx={{ ...strip.sx, width: compact ? 30 : 44, flexShrink: 0 }}>
               <Box sx={{ writingMode: "vertical-rl", rotate: "180deg", whiteSpace: "nowrap", lineHeight: 1 }}>
                 <Box component="span" sx={{ fontFamily: "Grenze, Georgia, serif", fontWeight: 600, fontSize: compact ? 17 : 20 }}>{g.name}</Box>
-                <Box component="span" sx={{ fontSize: compact ? 12 : 13, ml: 0, mt: 1 }}> {g.years}</Box>
+                {!low && <Box component="span" sx={{ fontSize: compact ? 12 : 13, ml: 0, mt: 1 }}> {g.years}</Box>}
               </Box>
             </ButtonBase>
             <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>

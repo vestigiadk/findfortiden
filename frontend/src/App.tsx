@@ -1,4 +1,4 @@
-import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery } from "@mui/material";
 import { ArrowLeftIcon, CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -37,21 +37,31 @@ import { frontTitle, siteName } from "./site";
 const MapView = lazy(() => import("./components/MapView"));
 
 const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
-const panelWidth = 340;
+/** Små vinduer med plads til listen ved siden af kortet: en stående tablet og en liggende telefon. De får ikke perioderne i en søjle. */
+const low = "(max-height: 499.95px)";
+const narrow = `(min-width: 700px) and (max-width: 899.95px), (min-width: 560px) and (orientation: landscape) and ${low}`;
+const wideEnough = "(min-width: 900px)";
 const railWidth = 56;
-const profileWidth = 132;
 const headerHeight = 56;
 const logoSize = 32;
 const slideTime = 280;
 /** Så langt går kortet ned bag panelet på mobil. Lidt mindre end det sammenfoldede panel, hvis hjørner er runde. */
 const mapBottom = 64;
+/** Plads til uret, hjemmestregen og kameraet. Som kant flytter den også det, der er placeret indeni. */
+const edges = { boxSizing: "content-box", borderStyle: "solid", borderColor: "background.paper", borderWidth: "env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)" } as const;
 const shadow = "2px 0 10px rgb(29 43 42 / 0.28)";
 
 const describeOwn = (n: number, kinds: MineKind[]) =>
   `${formatCount(n)} ${kinds.map((k) => (k === "gemt" ? (n === 1 ? "gemt" : "gemte") : n === 1 ? "besøgt" : "besøgte")).join(" eller ")} ${n === 1 ? "fortidsminde" : "fortidsminder"}`;
 
 export function App() {
-  const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
+  const isNarrow = useMediaQuery(narrow, { noSsr: true });
+  const isLow = useMediaQuery(low, { noSsr: true }) && isNarrow;
+  const isWide = useMediaQuery(wideEnough, { noSsr: true }) && !isNarrow;
+  /** Listen står ved siden af kortet. Ellers ligger den i panelet nederst. */
+  const desktop = isWide || isNarrow;
+  const panelWidth = isNarrow ? 320 : 340;
+  const profileWidth = isNarrow ? 0 : 132;
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const isPage = pathname === "/om" || pathname === "/konto" || pathname === "/konto/data" || pathname === "/privatliv";
@@ -365,7 +375,7 @@ export function App() {
       </>;
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
-  const worthButton = <WorthButton chosen={worth} count={meta.data?.worthVisiting} onMap={!desktop} onChange={(w) => change({ worth: w })} />;
+  const worthButton = <WorthButton chosen={worth} count={meta.data?.worthVisiting} onMap={!isWide} onChange={(w) => change({ worth: w })} />;
   const mineFilter = <MineFilter chosen={mine} onMap={!desktop} onChange={(m) => change({ mine: m })} />;
   const listHeader = (
     <Box component="section" aria-label="Antal og valg">
@@ -388,15 +398,41 @@ export function App() {
       </> : <Button onClick={back} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>}
     </Box>
   );
-  const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
+  const profile = <Profile compact={isWide || isLow} low={isLow} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
+  const periodButton = (
+    <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
+      sx={{ height: 44, flexShrink: 0, borderRadius: 1.5, overflow: "hidden", bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary" }}>
+      <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, historicOther, ...prehistoric, prehistoricOther].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
+      <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
+    </ButtonBase>
+  );
+  const periodDrawer = (
+    <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264, boxSizing: "content-box", pt: "env(safe-area-inset-top)", pl: "env(safe-area-inset-left)" } } }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>
+        <Typography variant="h2">Vælg periode</Typography>
+        <IconButton aria-label="Luk" onClick={() => setDrawer(false)}><XIcon size={22} /></IconButton>
+      </Box>
+      <Box sx={{ flex: 1, minHeight: 0 }}>{profile}</Box>
+    </Drawer>
+  );
+  // Ved siden af kortet. Er vinduet lavt, ruller det med listen, så der er plads til den.
+  const searchSection = isList && <>
+    <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, pt: isLow ? 0.5 : 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}>
+      <SearchField value={q} onChange={setQuery} onPlace={goTo} />
+      {filterBar}
+      {isNarrow ? <Box sx={{ display: "flex", gap: 1 }}>{periodButton}{worthButton}</Box> : worthButton}
+      <Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box>
+    </Box>
+    {listHeader}
+  </>;
   const map = (
     // Uden kortet viser listen hele landet.
-    <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position && (here ?? position)} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
+    <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position && (here ?? position)} overlaid={!desktop} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
   );
   const mapButtons = (
-    <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
-      {meta.data?.mapLayers && <LayerPicker chosen={layer} compact={!desktop} onChange={setLayer} />}
-      {desktop && <MapLinks />}
+    <Box sx={{ position: "absolute", top: `calc(${desktop ? 10 : 70}px + env(safe-area-inset-top))`, right: `calc(${isWide ? 52 : isNarrow ? 64 : 10}px + env(safe-area-inset-right))`, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
+      {meta.data?.mapLayers && <LayerPicker chosen={layer} compact={!isWide} onChange={setLayer} />}
+      {isWide ? <MapLinks /> : isNarrow && <GuideMenu onDenmark={showDenmark} />}
     </Box>
   );
   const alerts = <>
@@ -419,7 +455,7 @@ export function App() {
   if (seen === undefined) { /* Ikke åbnet endnu. */ } else if (desktop) {
     guide = (
       <Box sx={{ height: "100dvh", position: "relative", overflow: "hidden" }}>
-        <Box role={panel ? undefined : "region"} aria-label={panel ? undefined : "Sidebar"} sx={{ position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 2, width: panel ? openWidth : railWidth, overflow: sliding ? "clip" : undefined, bgcolor: "background.paper", color: "text.primary", boxShadow: shadow, transition: slide("width") }}>
+        <Box role={panel ? undefined : "region"} aria-label={panel ? undefined : "Sidebar"} sx={{ position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 2, ...edges, width: panel ? openWidth : railWidth, overflow: sliding ? "clip" : undefined, bgcolor: "background.paper", color: "text.primary", boxShadow: shadow, transition: slide("width") }}>
           <Box inert={panel} sx={{ ...face(!panel), width: railWidth, alignItems: "center", gap: 1, pt: `${headerHeight}px` }}>
             <Typography component="h1" sx={visuallyHidden}>{siteName}</Typography>
             <IconButton id={panel ? undefined : "fold"} color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
@@ -435,19 +471,19 @@ export function App() {
               <IconButton aria-label="Vis hele Danmark" title="Vis hele Danmark" onClick={showDenmark} sx={{ ml: 0.5, mr: "auto", color: "text.secondary" }}><MapTrifoldIcon size={20} /></IconButton>
               <IconButton id={panel ? "fold" : undefined} aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>
             </Box>
-            {!isDetails && <Box component="section" aria-label="Søgning" sx={{ px: 2.5, pb: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} />{filterBar}{worthButton}<Box sx={{ display: "flex", gap: 1, "&:empty": { display: "none" } }}>{mineFilter}</Box></Box>}
-            {isList && listHeader}
-            <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{content}</Box>
-            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.5 }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
+            {!isLow && searchSection}
+            <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{isLow && searchSection}{content}</Box>
+            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.5, display: isLow ? "none" : undefined }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
           </Box>
           {/* Logoet bliver stående, mens resten glider. Ved siden af navnet er det kun pynt for skærmlæsere og tastatur. */}
           <Link to={home} title={panel ? undefined : siteName} aria-label={siteName} aria-hidden={panel || undefined} tabIndex={panel ? -1 : undefined} style={{ position: "absolute", top: (headerHeight - logoSize) / 2, left: panel ? 20 : (railWidth - logoSize) / 2, borderRadius: "50%", transition: slide("left") }}><Logo size={logoSize} /></Link>
         </Box>
-        {!(wide && settled) && <Box sx={{ position: "absolute", top: 0, bottom: 0, left: panel ? panelWidth : railWidth, zIndex: 1, width: profileWidth, boxShadow: shadow, transition: slide("left") }}>{profile}</Box>}
-        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ position: "absolute", top: 0, bottom: 0, right: 0, left: mapLeft, zIndex: 0 }}>
+        {isWide && !(wide && settled) && <Box sx={{ position: "absolute", top: 0, bottom: 0, ...edges, left: panel ? panelWidth : railWidth, zIndex: 1, width: profileWidth, boxShadow: shadow, transition: slide("left") }}>{profile}</Box>}
+        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ position: "absolute", top: 0, bottom: 0, right: 0, left: `calc(${mapLeft}px + env(safe-area-inset-left))`, zIndex: 0, "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-right": { bottom: "env(safe-area-inset-bottom)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-left": { bottom: "env(safe-area-inset-bottom)" }, ...(isNarrow && { "& .maplibregl-ctrl-group button": { width: 44, height: 44 } }) }}>
           {map}
           {mapButtons}
         </Box>
+        {isNarrow && periodDrawer}
         {alerts}
       </Box>
     );
@@ -467,11 +503,7 @@ export function App() {
             "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? `${peek - mapBottom}px` : `calc(55dvh - ${mapBottom}px - env(safe-area-inset-bottom))` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 10, zIndex: 21, display: "flex", gap: 1 }}><Box sx={{ flex: 1, minWidth: 0 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box><GuideMenu height={50} onDenmark={showDenmark} /></Box>
         <Box ref={controls} sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
-          <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
-            sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary" }}>
-            <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, historicOther, ...prehistoric, prehistoricOther].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
-          </ButtonBase>
+          {periodButton}
           {worthButton}
           {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
         </Box>
@@ -479,13 +511,7 @@ export function App() {
           {content}
           <Sender sx={{ mx: "auto", mt: 1.5, mb: 2.5, minHeight: 44 }} />
         </Sheet>
-        <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>
-            <Typography variant="h2">Vælg periode</Typography>
-            <IconButton aria-label="Luk" onClick={() => setDrawer(false)}><XIcon size={22} /></IconButton>
-          </Box>
-          <Box sx={{ flex: 1, minHeight: 0 }}>{profile}</Box>
-        </Drawer>
+        {periodDrawer}
         {alerts}
       </Box>
     );

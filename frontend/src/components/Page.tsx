@@ -23,7 +23,7 @@ export function Page({ title, tab = title, back = "Tilbage til kortet", onBack, 
   // Så skærmlæsere begynder på siden, og piletasterne ruller den.
   useEffect(() => main.current?.focus(), []);
   return (
-    <Box sx={{ position: "fixed", inset: 0, zIndex: 40, display: "flex", bgcolor: "background.paper" }}>
+    <Box sx={{ position: "fixed", inset: 0, zIndex: 40, display: "flex", pl: "env(safe-area-inset-left)", pr: "env(safe-area-inset-right)", bgcolor: "background.paper" }}>
       {/* De samme jordlag som i guiden. */}
       <Box aria-hidden sx={{ display: { xs: "none", md: "flex" }, flexDirection: "column", width: 20, flexShrink: 0 }}>
         {[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}
