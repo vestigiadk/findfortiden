@@ -1,0 +1,23 @@
+# Henter data fra styrelsen og sender dem til import-containeren hos Scaleway, som ikke selv kan nå styrelsen.
+name: Import
+on:
+  schedule:
+    - cron: "15 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: import
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: import
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+        env:
+          KEY: ${{ secrets.SCW_IMPORT_SECRET_KEY }}

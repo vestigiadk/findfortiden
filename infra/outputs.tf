@@ -28,8 +28,8 @@ output "deploy_secret_key" {
   sensitive   = true
 }
 
-output "weekly_secret_key" {
-  description = "Lægges på maskinen med den ugentlige import, se README.md."
-  value       = scaleway_iam_api_key.weekly.secret_key
+output "github_import_secret_key" {
+  description = "Lægges i GitHubs miljø import som SCW_IMPORT_SECRET_KEY, se README.md."
+  value       = scaleway_iam_api_key.github_import.secret_key
   sensitive   = true
 }

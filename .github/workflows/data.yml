@@ -1,4 +1,4 @@
-# Fejler, når data på findfortiden.dk ikke er opdateret længe. Importen kører hver uge uden for GitHub, se infra/README.md.
+# Fejler, når data på findfortiden.dk ikke er opdateret længe. Importen kører hver uge med import.yml.
 name: Data
 on:
   schedule:
