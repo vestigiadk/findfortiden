@@ -48,8 +48,10 @@ const logoSize = 32;
 const slideTime = 280;
 /** Så langt går kortet ned bag panelet på mobil. Lidt mindre end det sammenfoldede panel, hvis hjørner er runde. */
 const mapBottom = 64;
-/** Plads til uret, hjemmestregen og kameraet. Som kant flytter den også det, der er placeret indeni. */
-const edges = { boxSizing: "content-box", borderStyle: "solid", borderColor: "background.paper", borderWidth: "env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)" } as const;
+/** Plads til uret og kameraet. Som kant flytter den også det, der er placeret indeni. */
+const edges = { boxSizing: "content-box", borderStyle: "solid", borderColor: "background.paper", borderWidth: "env(safe-area-inset-top) 0 0 env(safe-area-inset-left)" } as const;
+/** Samme bredde og kant som de andre knapper på kortet. */
+const zoomButtons = { "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 44 } } } as const;
 const shadow = "2px 0 10px rgb(29 43 42 / 0.28)";
 
 const describeOwn = (n: number, kinds: MineKind[]) =>
@@ -383,7 +385,7 @@ export function App() {
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
         <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{short}</Typography>
       </Box>
-      <FilterTags filters={filters} oneLine={!desktop} onChange={change} />
+      <FilterTags filters={filters} oneLine={!desktop} brief={isLow} onChange={change} />
     </Box>
   );
   const zoomIn = (lon: number, lat: number) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); };
@@ -433,7 +435,7 @@ export function App() {
     <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position && (here ?? position)} overlaid={!desktop} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
   );
   const mapButtons = (
-    <Box sx={{ position: "absolute", top: `calc(${desktop ? 10 : 70}px + env(safe-area-inset-top))`, right: `calc(${isWide ? 52 : isNarrow ? 64 : 10}px + env(safe-area-inset-right))`, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
+    <Box sx={{ position: "absolute", top: `calc(${desktop ? 10 : 70}px + env(safe-area-inset-top))`, right: `calc(${isWide ? 52 : isNarrow ? 62 : 10}px + env(safe-area-inset-right))`, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
       {meta.data?.mapLayers && <LayerPicker chosen={layer} compact={!isWide} onChange={setLayer} />}
       {isWide ? <MapLinks /> : isNarrow && <GuideMenu onDenmark={showDenmark} />}
     </Box>
@@ -464,7 +466,7 @@ export function App() {
             <IconButton id={panel ? undefined : "fold"} color="inherit" aria-label="Fold sidebaren ud" title="Fold sidebaren ud" aria-expanded={false} onClick={() => fold(true)}><CaretLineRightIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="Søg" title="Søg" onClick={() => { fold(true, "#panel input"); if (isDetails) back(); }}><MagnifyingGlassIcon size={22} /></IconButton>
             <IconButton color="inherit" aria-label="I nærheden" title="I nærheden" aria-pressed={!!position} loading={locating} onClick={near} sx={{ "&[aria-pressed=true], &[aria-pressed=true]:hover": { color: "primary.contrastText", bgcolor: "primary.main" } }}><GpsFixIcon size={22} weight={position ? "fill" : "regular"} /></IconButton>
-            <SenderMark sx={{ mt: "auto", mb: 1 }} />
+            <SenderMark sx={{ mt: "auto", mb: "calc(8px + env(safe-area-inset-bottom))" }} />
           </Box>
           <Box id="panel" inert={!panel} sx={{ ...face(panel), width: openWidth }}>
             <Box component="header" sx={{ display: "flex", alignItems: "center", height: headerHeight, flexShrink: 0, pl: `${20 + logoSize + 8}px`, pr: 1 }}>
@@ -475,14 +477,14 @@ export function App() {
               <IconButton id={panel ? "fold" : undefined} aria-label="Fold sidebaren sammen" title="Fold sidebaren sammen" aria-expanded onClick={() => fold(false)} sx={{ color: "text.primary" }}><CaretLineLeftIcon size={22} /></IconButton>
             </Box>
             {!isLow && searchSection}
-            <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined }}>{isLow && searchSection}{content}</Box>
-            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", py: 0.5, display: isLow ? "none" : undefined }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
+            <Box component="main" ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollPaddingTop: isDetails ? "56px" : undefined, pb: isLow ? "env(safe-area-inset-bottom)" : undefined }}>{isLow && searchSection}{content}</Box>
+            <Box component="footer" sx={{ borderTop: 1, borderColor: "divider", pt: 0.5, pb: "calc(4px + env(safe-area-inset-bottom))", display: isLow ? "none" : undefined }}><Sender small sx={{ mx: "auto", mt: 0 }} /></Box>
           </Box>
           {/* Logoet bliver stående, mens resten glider. Ved siden af navnet er det kun pynt for skærmlæsere og tastatur. */}
           <Link to={home} title={panel ? undefined : siteName} aria-label={siteName} aria-hidden={panel || undefined} tabIndex={panel ? -1 : undefined} style={{ position: "absolute", top: (headerHeight - logoSize) / 2, left: panel ? 20 : (railWidth - logoSize) / 2, borderRadius: "50%", transition: slide("left") }}><Logo size={logoSize} /></Link>
         </Box>
         {isWide && !(wide && settled) && <Box sx={{ position: "absolute", top: 0, bottom: 0, ...edges, left: panel ? panelWidth : railWidth, zIndex: 1, width: profileWidth, boxShadow: shadow, transition: slide("left") }}>{profile}</Box>}
-        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ position: "absolute", top: 0, bottom: 0, right: 0, left: `calc(${mapLeft}px + env(safe-area-inset-left))`, zIndex: 0, "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-right": { bottom: "env(safe-area-inset-bottom)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-left": { bottom: "env(safe-area-inset-bottom)" }, ...(isNarrow && { "& .maplibregl-ctrl-group button": { width: 44, height: 44 } }) }}>
+        <Box component="section" role={panel ? undefined : "main"} aria-label="Kort" sx={{ position: "absolute", top: 0, bottom: 0, right: 0, left: `calc(${mapLeft}px + env(safe-area-inset-left))`, zIndex: 0, "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-right": { bottom: "env(safe-area-inset-bottom)", right: "env(safe-area-inset-right)" }, "& .maplibregl-ctrl-bottom-left": { bottom: "env(safe-area-inset-bottom)" }, ...(isNarrow && zoomButtons) }}>
           {map}
           {mapButtons}
         </Box>
@@ -501,8 +503,7 @@ export function App() {
             "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
             // I appen går kortet op bag uret og batteriet.
             "& .maplibregl-ctrl-top-right": { top: "calc(112px + env(safe-area-inset-top))" },
-            // Samme bredde og kant som knapperne nedenunder, og luft ned til dem.
-            "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 44 } },
+            ...zoomButtons,
             "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? `${peek - mapBottom}px` : `calc(55dvh - ${mapBottom}px - env(safe-area-inset-bottom))` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 10, zIndex: 21, display: "flex", gap: 1 }}><Box sx={{ flex: 1, minWidth: 0 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box><GuideMenu height={50} onDenmark={showDenmark} /></Box>
         <Box ref={controls} sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
