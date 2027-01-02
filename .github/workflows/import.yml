@@ -1,4 +1,6 @@
 # Henter data fra styrelsen og sender dem til import-containeren hos Scaleway, som ikke selv kan nå styrelsen.
+# GitHubs maskiner hos Azure kan nå styrelsen, men dem hos Amazon kan ikke, og vi kan ikke vælge. Derfor prøver
+# workflowet igen på en ny maskine, op til fire gange. En gentaget import er ufarlig.
 name: Import
 on:
   schedule:
@@ -9,15 +11,52 @@ permissions:
 concurrency:
   group: import
 jobs:
-  import:
+  forsoeg1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: import
+    outputs:
+      import: ${{ steps.import.outcome }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - &import
+        id: import
+        continue-on-error: true
+        run: IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+        env:
+          KEY: ${{ secrets.SCW_IMPORT_SECRET_KEY }}
+  forsoeg2:
+    needs: forsoeg1
+    if: needs.forsoeg1.outputs.import != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: import
+    outputs:
+      import: ${{ steps.import.outcome }}
+    steps: [*checkout, *go, *import]
+  forsoeg3:
+    needs: forsoeg2
+    if: needs.forsoeg2.outputs.import != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: import
+    outputs:
+      import: ${{ steps.import.outcome }}
+    steps: [*checkout, *go, *import]
+  forsoeg4:
+    needs: forsoeg3
+    if: needs.forsoeg3.outputs.import != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: import
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
+      - *checkout
+      - *go
       - run: IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
         env:
           KEY: ${{ secrets.SCW_IMPORT_SECRET_KEY }}
