@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/vestigiadk/findfortiden/internal/kind"
 	"github.com/vestigiadk/findfortiden/internal/period"
 	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
@@ -83,6 +84,21 @@ func Normalize(s string) string {
 	return strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(s), " ")), "å", "aa")
 }
 
+// searchText er den tekst, en søgning ser på.
+func searchText(m wfs.Monument, period string) string {
+	parts := []string{m.Name, m.Type, m.Dating, period, m.SiteNo, m.ProtectionID, kind.Words(m.Type)}
+	if strings.Contains(m.Name, "-") {
+		parts = append(parts, strings.ReplaceAll(m.Name, "-", "")) // Så »jellingstenen« finder Jelling-stenen.
+	}
+	if m.Attraction == "world" {
+		parts = append(parts, "verdensarv")
+		if m.Type == "Borg/Voldsted" { // Ringborgene er de eneste voldsteder på listen.
+			parts = append(parts, "vikingeborge ringborge")
+		}
+	}
+	return Normalize(strings.Join(parts, " "))
+}
+
 // Replace udskifter hele datasættet i én transaktion, så læsere enten ser det
 // gamle eller det nye. Et datasæt under minCount eller under 90 procent af det
 // nuværende afvises, så et ufuldstændigt svar ikke tømmer guiden.
@@ -111,7 +127,7 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 	_, err = tx.CopyFrom(ctx, pgx.Identifier{"incoming"}, cols, pgx.CopyFromSlice(len(ms), func(i int) ([]any, error) {
 		m := ms[i]
 		p := period.Of(m.Dating)
-		search := Normalize(strings.Join([]string{m.Name, m.Type, m.Dating, p, m.SiteNo, m.ProtectionID}, " "))
+		search := searchText(m, p)
 		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.Attraction, m.Sign, m.X, m.Y}, nil
 	}))
 	if err != nil {
@@ -222,9 +238,28 @@ const worthVisiting = `(m.attraction <> '' OR m.sign)`
 const monuments = `(SELECT '' AS attraction, false AS sign, NULL::integer AS group_id) AS missing,
 	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign, group_id FROM monument) AS m`
 
+// nameLacks er 0, når alle søgeordene står i navnet, og ellers 1. Den bruger kun
+// argumenter, der står bagest, så den kan føjes til en forespørgsel med where.
+func (f Filter) nameLacks(args []any) (string, []any) {
+	words := strings.Fields(strings.ReplaceAll(Normalize(f.Query), "-", ""))
+	if len(words) == 0 {
+		return "0", args
+	}
+	conds := make([]string, len(words))
+	for i, w := range words {
+		args = append(args, w)
+		conds[i] = fmt.Sprintf(`strpos(replace(replace(lower(name COLLATE "da-x-icu"), 'å', 'aa'), '-', ''), $%d) > 0`, len(args))
+	}
+	return "CASE WHEN " + strings.Join(conds, " AND ") + " THEN 0 ELSE 1 END", args
+}
+
+// ranked fortæller, om de vigtigste seværdigheder skal stå først.
+func (f Filter) ranked() bool { return f.WorthVisiting || f.Query != "" }
+
 // Search returnerer én side af resultaterne og det samlede antal. Navnene står i
-// dansk rækkefølge: æ, ø og å efter z, og aa som å. Blandt steder, der er værd at
-// besøge, kommer de vigtigste seværdigheder først.
+// dansk rækkefølge: æ, ø og å efter z, og aa som å. I en søgning kommer de, der
+// hedder det, man søger efter, først. I den og blandt steder, der er værd at besøge,
+// står de vigtigste seværdigheder øverst.
 func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monument, int, error) {
 	where, args := f.where()
 	var total int
@@ -232,8 +267,9 @@ func (s *Store) Search(ctx context.Context, f Filter, limit, offset int) ([]Monu
 		return nil, 0, err
 	}
 	first := ""
-	if f.WorthVisiting {
-		first = rank + `, `
+	if f.ranked() {
+		first, args = f.nameLacks(args)
+		first += ` + 0, ` + rank + `, ` // Et tal for sig selv ville være et kolonnenummer.
 	}
 	n := len(args)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT %s FROM %s%s ORDER BY %sname COLLATE "da-x-icu", id LIMIT $%d OFFSET $%d`, columns, monuments, where, first, n+1, n+2), append(args, limit, offset)...)
@@ -264,12 +300,13 @@ func (s *Store) Groups(ctx context.Context, f Filter, limit, offset int) (gs []G
 		return nil, 0, 0, err
 	}
 	first := ""
-	if f.WorthVisiting {
-		first = "rank, "
+	lacks, args := f.nameLacks(args)
+	if f.ranked() {
+		first = "lacks, rank, "
 	}
 	n := len(args)
 	rows, err := s.pool.Query(ctx, `WITH page AS (
-			SELECT `+groupOf+` AS group_id, name, min(`+rank+`) AS rank, count(*)::int AS count,
+			SELECT `+groupOf+` AS group_id, name, `+lacks+` AS lacks, min(`+rank+`) AS rank, count(*)::int AS count,
 			       (array_agg(id ORDER BY `+rank+`, id))[1] AS first, array_agg(DISTINCT type) AS types,
 			       array_agg(DISTINCT period) AS periods, bool_or(m.sign) AS any_sign
 			FROM `+monuments+where+` GROUP BY 1, 2

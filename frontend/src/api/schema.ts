@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Søg i fortidsminder, sorteret efter navn */
+        /** Søg i fortidsminder, sorteret efter navn. Ved fritekst står træf i navnet og de vigtigste seværdigheder først */
         get: operations["searchMonuments"];
         put?: never;
         post?: never;

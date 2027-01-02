@@ -1,0 +1,56 @@
+package kind
+
+// words er ord, folk søger med, men som registeret ikke bruger: andre navne for typen
+// og dens flertal. En søgning finder dele af ord, så »gravhøje« dækker også »gravhøj«.
+var words = map[string]string{
+	"Rundhøj":    "rundhøje gravhøje kæmpehøje oldtidshøje",
+	"Langhøj":    "langhøje gravhøje kæmpehøje",
+	"Gravrøse":   "gravrøser stenrøser",
+	"Tuegrav":    "tuegrave",
+	"Stenkiste":  "stenkister hellekister",
+	"Gravsten":   "gravstene",
+	"Krigergrav": "krigergrave soldatergrave",
+	// Registeret skelner sjældent. Kun 12 af de 171 megalitgrave er ført som dysse eller jættestue.
+	"Megalitgrav (uspecificeret type)": "megalitgrave stendysser jættestuer storstensgrave gravkamre gravkammer",
+	"Dysse":                            "stendysser megalitgrave storstensgrave gravkamre gravkammer",
+	"Jættestue":                        "jættestuer megalitgrave storstensgrave gravkamre gravkammer",
+	"Skibssætning":                     "skibssætninger",
+	"Stensætning":                      "stensætninger",
+	"Runesten":                         "runestene runeindskrifter",
+	"Bautasten":                        "bautastene",
+	"Sagnsten":                         "sagnstene",
+	"Helleristning/billedsten":         "helleristninger billedstene",
+	"Genforeningssten":                 "genforeningsstene",
+	"Mindesmærke":                      "mindesmærker mindesten",
+	"Milepæl/-sten":                    "milepæle milestene",
+	"Kilometersten":                    "kilometerstene",
+	"Skelsten":                         "skelstene",
+	"Borg/Voldsted":                    "borge voldsteder borgruiner middelalderborge",
+	"Herregårdsanlæg/Slot":             "herregårde slotte",
+	"Skanse":                           "skanser",
+	"Befæstning":                       "befæstninger",
+	"Fæstningsanlæg":                   "fæstninger",
+	"Forsvarsvold":                     "forsvarsvolde",
+	"Batteri":                          "kanonbatterier",
+	"Kirke":                            "kirker",
+	"Ødekirke":                         "ødekirker kirkeruiner",
+	"Klosteranlæg":                     "klostre klosterruiner",
+	"Kapel":                            "kapeller",
+	"Helligkilde":                      "helligkilder hellige kilder",
+	"Hulvej":                           "hulveje",
+	"Vej":                              "veje",
+	"Vadested":                         "vadesteder",
+	"Bro":                              "broer",
+	"Vandmølle":                        "vandmøller",
+	"Vindmølle":                        "vindmøller",
+	"Brønd":                            "brønde",
+	"Dyrefold":                         "dyrefolde fårefolde",
+	"Dige":                             "diger",
+	"Skaldynge":                        "skaldynger køkkenmøddinger",
+	"Varf":                             "varfer værfter",
+	"Tingsted":                         "tingsteder",
+	"Rettersted":                       "rettersteder galgebakker",
+}
+
+// Words returnerer de almindelige ord for en anlægstype.
+func Words(kind string) string { return words[kind] }
