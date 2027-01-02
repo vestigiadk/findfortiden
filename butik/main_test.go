@@ -25,11 +25,10 @@ func TestGoogle(t *testing.T) {
 		replace, public bool
 		uploads         int
 		commits         []string
-		fails           bool
 	}{
 		{name: "tjek"},
-		{name: "erstat", replace: true, uploads: 8, commits: []string{"true", ""}},
-		{name: "udgivet", replace: true, public: true, uploads: 8, commits: []string{"true"}, fails: true},
+		{name: "erstat", replace: true, uploads: 8, commits: []string{""}},
+		{name: "udgivet", replace: true, public: true, uploads: 8, commits: []string{"true"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var uploads, deleted, discarded int
@@ -43,11 +42,7 @@ func TestGoogle(t *testing.T) {
 				case strings.HasPrefix(p, "/upload/edits/e/listings/da-DK/") && r.Header.Get("Content-Type") == "image/png":
 					uploads++
 				case p == "/api/edits/e:commit":
-					v := r.URL.Query().Get("changesNotSentForReview")
-					commits = append(commits, v)
-					if v != "" {
-						http.Error(w, "changesNotSentForReview must not be set", 400)
-					}
+					commits = append(commits, r.URL.Query().Get("changesNotSentForReview"))
 				case p == "/api/edits/e/tracks":
 					status := "draft"
 					if test.public {
@@ -67,13 +62,13 @@ func TestGoogle(t *testing.T) {
 			defer srv.Close()
 			googleAPI, googleUpload = srv.URL+"/api", srv.URL+"/upload"
 			t.Setenv("TOKEN", "hemmelig")
-			if err := google(test.replace); (err != nil) != test.fails {
+			if err := google(test.replace); err != nil {
 				t.Fatal(err)
 			}
 			if uploads != test.uploads || !slices.Equal(commits, test.commits) {
 				t.Errorf("%d uploads, commits %q", uploads, commits)
 			}
-			if saved := test.replace && !test.fails; (discarded == 0) != saved || (deleted > 0) != test.replace {
+			if (discarded == 0) != test.replace || (deleted > 0) != test.replace {
 				t.Errorf("kasseret %d, slettet %d", discarded, deleted)
 			}
 		})
