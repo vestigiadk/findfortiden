@@ -1,6 +1,6 @@
 import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
 import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, NavigationArrowIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { describeDating } from "../datings";
 import { at, distance } from "../geo";
@@ -16,6 +16,9 @@ import { Visit } from "./Visit";
 import { Marks } from "./Worth";
 
 const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
+
+/** Kun ord, der ikke kan stå på en linje, skal deles. Registeret skriver navne som »Lille Hareskov//Afd. 126«. */
+const longWord = (name: string) => name.split(/[\s/-]+/).some((w) => w.length > 15);
 
 export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack står vejen tilbage og knapperne ved siden af den uden for indholdet. */ onBack?: () => void; onShow: (lon: number, lat: number) => void }) {
   const { data: m, error, refetch } = useMonument(id);
@@ -66,7 +69,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
     <Box component="article" sx={{ pb: 4 }}>
       {back}
       <Box sx={{ px: 2.5 }}>
-        <Typography variant="h1" ref={heading} tabIndex={-1} sx={{ "&:focus": { outline: "none" }, hyphens: "auto", overflowWrap: "anywhere" }}>{m.name}</Typography>
+        <Typography variant="h1" ref={heading} tabIndex={-1} sx={{ "&:focus": { outline: "none" }, hyphens: longWord(m.name) ? "auto" : "manual", overflowWrap: "anywhere" }}>{(m.name.match(/[^/]+\/*|\/+/g) ?? []).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 2 }}>
           <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}><KindIcon type={m.type} size={30} /></Box>
           <Box>

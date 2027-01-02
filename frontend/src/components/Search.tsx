@@ -82,11 +82,11 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
   );
 }
 
-/** De valgte filtre, som kan fjernes enkeltvis. På én linje ruller de sidelæns. */
-export function FilterTags({ filters, oneLine = false, onChange }: { filters: Filters; oneLine?: boolean; onChange: (change: Partial<Filters>) => void }) {
+/** De valgte filtre, som kan fjernes enkeltvis. På én linje ruller de sidelæns. Med brief er de, der også har en knap, ikke med. */
+export function FilterTags({ filters, oneLine = false, brief = false, onChange }: { filters: Filters; oneLine?: boolean; brief?: boolean; onChange: (change: Partial<Filters>) => void }) {
   const tags = [
-    ...filters.mine.map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
-    ...(filters.worth ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
+    ...(brief ? [] : filters.mine).map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
+    ...(filters.worth && !brief ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
     ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
     ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: undefined, change: { types: filters.types.filter((x) => x !== t) } })),
   ];

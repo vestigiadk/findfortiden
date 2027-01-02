@@ -914,6 +914,10 @@ for (const [name, width, height] of [["en liggende telefon", 844, 390], ["en lil
     const inOrder = boxes.sort((a, b) => a.x - b.x);
     expect(inOrder[0]!.x).toBeGreaterThan(map.x);
     inOrder.slice(1).forEach((b, i) => expect(b.x).toBeGreaterThanOrEqual(inOrder[i]!.x + inOrder[i]!.width));
+    // Knappen viser selv, at filteret er slået til. På en lav skærm skal det ikke også stå under den.
+    await page.getByRole("button", { name: /^Værd at besøge/ }).click();
+    await expect(page.getByRole("button", { name: "Fjern Værd at besøge" })).toHaveCount(height < 500 ? 0 : 1);
+    await page.getByRole("button", { name: /^Værd at besøge/ }).click();
     await page.getByRole("button", { name: "Perioder" }).click();
     await page.getByRole("button", { name: /^Stenalder/ }).click();
     await page.getByRole("button", { name: "Luk" }).click();
