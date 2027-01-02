@@ -94,11 +94,28 @@ Indtil det er løst, kører scriptet hver uge fra cron på en maskine uden for S
 
 Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Skift derefter datoen i `frontend/src/tiles.ts`. Lad de gamle filer ligge nogle uger, for åbne faner bruger dem stadig.
 
+## Overvågning
+
+[Phare](https://app.phare.io) kalder siden udefra og giver besked, når den er nede. Tjekket er sat op i hånden:
+
+- `GET https://findfortiden.dk/api/v1/meta` hvert 5. minut med 30 sekunders timeout. Adressen henter fra databasen; det gør `/healthz` ikke.
+- Svaret skal have status 200 og indeholde `"total":`.
+- Der tjekkes fra Frankfurt, Paris, Stockholm og Seattle. Mindst to af dem skal melde fejl, og fejlen skal bekræftes to gange.
+- Der gives besked på mail og Ntfy, når siden går ned, og når den er oppe igen, og på mail 25 dage før certifikatet udløber.
+
+[Statussiden](https://findfortiden.status.phare.io) er offentlig, men kun på engelsk, så guiden linker ikke til den. Slet hændelsen hos Phare efter en test, ellers står den der som et nedbrud.
+
+Afprøv alarmerne ved midlertidigt at ændre den tekst, svaret skal indeholde. Den 2. januar 2027 kom beskeden efter ca. 5 minutter. Ntfy-emnets navn virker som en adgangskode og må ikke stå her.
+
+Metrikker og logs fra containerne og databasen ligger i Scaleways Cockpit. Åbn Grafana fra [Cockpit i konsollen](https://console.scaleway.com/cockpit/overview), og log ind med Scaleway-kontoen. Dashboardene ligger i mappen Scaleway. Metrikker gemmes i 31 dage og logs i 7.
+
 ## Pris
 
 Databasen koster penge hele døgnet, også uden trafik. `DB-DEV-S` i `fr-par` stod 29. december 2026 til 0,0136 EUR pr. time for noden og 0,0020 EUR pr. time for administration i Scaleways offentlige priskatalog, i alt ca. 11,40 EUR pr. måned (730 timer) før eventuel lagring, backup og moms.
 
 Kortfilerne fylder ca. 0,8 GB pr. udgave og koster omkring 1 cent om måneden at opbevare. Trafik ud af bucketen er gratis op til 75 GB om måneden og koster derefter 0,01 EUR pr. GB. Et besøg henter omkring 4 MB kort.
+
+Metrikker og logs er gratis, så længe de kun gemmes i standardperioden.
 
 ## Udrulning fra GitHub Actions
 
