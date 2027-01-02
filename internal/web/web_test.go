@@ -44,6 +44,11 @@ func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
 		b.Name, b.Visit, b.Dating = "Møllen", "inside", "Opført 1700"
 		return b, f.err
 	}
+	if id == 4 {
+		c := one
+		c.Name, c.Type, c.Dating, c.Church = "Hover Kirke", "Kirkebygning", "Formentlig 1100-tallet", true
+		return c, f.err
+	}
 	if id != 1 {
 		return store.Monument{}, store.ErrNotFound
 	}
@@ -55,10 +60,11 @@ func (f *fake) Extras(context.Context, int) (store.Extras, error) {
 		Articles: []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}},
 		Access:   &wfs.Access{Parking: near, Toilet: near, WheelchairToilet: near, Site: &wfs.Site{Name: "Kraghøj", Wheelchair: "no"}},
 		Building: &wfs.Building{Municipality: "Skive", Address: "Vej 1", Home: true},
+		Church:   &wfs.Church{Municipality: "Vejle"},
 	}, f.err
 }
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
-	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Group: 7, Visit: "outside", Lon: 8.123456789, Lat: 56}}, f.err
+	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Group: 7, Visit: "outside", Church: true, Lon: 8.123456789, Lat: 56}}, f.err
 }
 func (f *fake) Periods(context.Context) (map[string]int, error) {
 	return map[string]int{"Middelalder": 2, "Stenalder": 1}, f.err
@@ -220,6 +226,13 @@ func TestOtherHostsRedirect(t *testing.T) {
 		if got := w.Header().Get("Location"); w.Code != want || got != c.want {
 			t.Errorf("%s%s: fik %d til %q, ventede %d til %q", c.host, c.path, w.Code, got, want, c.want)
 		}
+	}
+}
+
+func TestChurchPageHasItsOwnMetadata(t *testing.T) {
+	body := get(t, &fake{}, "/fortidsminde/4").Body.String()
+	if !strings.Contains(body, "<title>Hover Kirke – Find Fortiden</title>") || !strings.Contains(body, "Kirkebygning. Formentlig 1100-tallet.") {
+		t.Errorf("forkert titel: %s", body)
 	}
 }
 

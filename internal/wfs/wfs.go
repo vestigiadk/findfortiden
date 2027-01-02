@@ -40,6 +40,7 @@ type Monument struct {
 	// Visit er kun sat for fredede bygninger: Inside eller Outside.
 	Visit    string    `json:",omitempty"`
 	Building *Building `json:",omitempty"`
+	Church   *Church   `json:",omitempty"` // kun sat for kirker
 }
 
 // Om en fredet bygning kan besøges, eller om den kun kan ses udefra.
@@ -47,6 +48,11 @@ const (
 	Inside  = "inside"
 	Outside = "outside"
 )
+
+// Church er det, vi kun ved om kirker.
+type Church struct {
+	Municipality string `json:",omitempty"`
+}
 
 // Building er det, vi kun ved om fredede bygninger.
 type Building struct {

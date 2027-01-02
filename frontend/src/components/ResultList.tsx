@@ -2,7 +2,7 @@ import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { CaretDownIcon, StackIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect } from "react";
 import { Link, useLocation } from "react-router";
-import { type Filters, type Group, type Monument, useGroup } from "../api/client";
+import { type Filters, type Group, type Monument, registerOf, useGroup } from "../api/client";
 import { formatCount, formatDistance } from "../geo";
 import { dropHovered, showsOnMap } from "../hovered";
 import { KindIcon } from "../kinds";
@@ -71,7 +71,7 @@ function GroupRow({ group: { id, count, types, periods, sign, first }, open, onT
       <ButtonBase onClick={onToggle} aria-expanded={open} aria-controls={open ? `group-${id}` : undefined} {...showsOnMap(first)} sx={rowStyle}>
         <Icon color={periods.length === 1 ? periodOf(first.period).color : undefined}>{types.length === 1 ? <KindIcon type={first.type} size={22} /> : <StackIcon size={22} aria-hidden />}</Icon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{first.name}, {formatCount(count)} {nounFor(first.visit ? "buildings" : "monuments")}</Typography>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{first.name}, {formatCount(count)} {nounFor(registerOf(first))}</Typography>
           <Typography variant="body2" color="text.secondary">{kinds}</Typography>
           <Mark attraction={first.attraction} sign={sign} visit={first.visit} />
         </Box>

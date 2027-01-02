@@ -4,7 +4,7 @@ info:
   version: "1"
   description: |
     Beskyttede fortidsminder fra registeret Fund og Fortidsminder og udvalgte
-    fredede bygninger (Slots- og Kulturstyrelsen). API'et er en prototype og kan ændre sig uden varsel.
+    fredede bygninger (Slots- og Kulturstyrelsen) og kirker fra Wikidata. API'et er en prototype og kan ændre sig uden varsel.
     Styrelsen angiver, at dokumentationen er udgivet under CC BY-NC-ND 4.0.
 servers:
   - url: /api/v1
@@ -285,8 +285,8 @@ components:
     register:
       name: register
       in: query
-      description: Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med.
-      schema: { type: string, enum: [monuments, buildings] }
+      description: Kun fortidsminder, fredede bygninger eller kirker. Uden den kommer alle med.
+      schema: { type: string, enum: [monuments, buildings, churches] }
     bbox:
       name: bbox
       in: query
@@ -358,6 +358,7 @@ components:
         attraction: { $ref: "#/components/schemas/Attraction" }
         sign: { $ref: "#/components/schemas/Sign" }
         visit: { $ref: "#/components/schemas/Visit" }
+        church: { $ref: "#/components/schemas/Church" }
     Attraction:
       type: string
       description: "Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er."
@@ -369,6 +370,9 @@ components:
       type: string
       description: "Kun for fredede bygninger: om man kan besøge stedet, eller om det kun ses udefra. Guidens egen vurdering."
       enum: [inside, outside]
+    Church:
+      type: boolean
+      description: "Om stedet er fra guidens egen liste over kirker. Dateringen er så fra Wikipedia eller Wikidata og er usikker."
     Building:
       type: object
       description: "Findes kun for fredede bygninger"
@@ -392,18 +396,20 @@ components:
         attraction: { $ref: "#/components/schemas/Attraction" }
         sign: { $ref: "#/components/schemas/Sign" }
         visit: { $ref: "#/components/schemas/Visit" }
-        museum: { type: string, description: "Ansvarligt museum. Tomt for fredede bygninger." }
+        church: { $ref: "#/components/schemas/Church" }
+        museum: { type: string, description: "Ansvarligt museum. Tomt for fredede bygninger og kirker." }
         museumUrl: { type: string, description: "Museets websted. Mangler, hvis guiden ikke kender det." }
-        siteNo: { type: string, description: "Sted- og lokalitetsnummer eller en fredet bygnings sagsnummer" }
+        siteNo: { type: string, description: "Sted- og lokalitetsnummer en fredet bygnings sagsnummer eller en kirkes nummer i Wikidata" }
         protectionId: { type: string, description: "Fredningsnummer. Kan være tomt." }
         protectionZone: { type: boolean, description: "Om fortidsmindet har en beskyttelseslinje" }
-        sourceUrl: { type: string, description: "Den officielle registrering" }
+        sourceUrl: { type: string, description: "Den officielle registrering eller kirkens side på Wikidata" }
         articles:
           type: array
-          description: "Artikler om stedet på Lex, herunder Trap Danmark, eller på Wikipedia"
+          description: "Artikler om stedet på Lex, herunder Trap Danmark, på Wikipedia eller i Danmarks Kirker"
           items: { $ref: "#/components/schemas/Article" }
         access: { $ref: "#/components/schemas/Access" }
         building: { $ref: "#/components/schemas/Building" }
+        municipality: { type: string, description: "Kirkens kommune. Findes kun for kirker." }
     Access:
       type: object
       description: "Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden."
@@ -480,6 +486,7 @@ components:
             attraction: { $ref: "#/components/schemas/Attraction" }
             sign: { $ref: "#/components/schemas/Sign" }
             visit: { $ref: "#/components/schemas/Visit" }
+            church: { $ref: "#/components/schemas/Church" }
             group: { type: integer, description: "Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet." }
         geometry:
           type: object

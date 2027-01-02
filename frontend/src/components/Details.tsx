@@ -15,7 +15,7 @@ import { PlaceActions } from "./PlaceActions";
 import { Visit } from "./Visit";
 import { Marks } from "./Worth";
 
-const works: Record<string, string> = { "trap.lex.dk": "Trap Danmark på Lex", "da.wikipedia.org": "Wikipedia" };
+const works: Record<string, string> = { "trap.lex.dk": "Trap Danmark på Lex", "da.wikipedia.org": "Wikipedia", "danmarkskirker.natmus.dk": "Danmarks Kirker, Nationalmuseet" };
 const encyclopedia = (url: string) => works[new URL(url).hostname] ?? "Lex – Danmarks Nationalleksikon";
 
 /** Mange fredede bygninger er private hjem. Guiden må ikke få nogen til at gå tættere på end vejen. */
@@ -68,7 +68,12 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
   const p = periodOf(m.period);
   const article = articleAbout(m.type);
   const { building } = m;
-  const facts: [string, ReactNode][] = building ? [
+  const unsure = m.church && m.dating.startsWith("Formentlig");
+  const facts: [string, ReactNode][] = m.church ? [
+    ["Byggeår", unsure ? `${m.dating}. Usikker datering fra Wikipedia eller Wikidata.` : "Ukendt"],
+    ["Kommune", m.municipality],
+    ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
+  ] : building ? [
     ["Byggeår i BBR", m.dating],
     ["Adresse", building.address],
     ["Kommune", building.municipality],
@@ -88,7 +93,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
           <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}><KindIcon type={m.type} size={30} /></Box>
           <Box>
             <Typography sx={{ fontWeight: 600 }}>{m.type}</Typography>
-            <Typography color="text.secondary">{building ? m.dating : describeDating(m.dating, m.period)}</Typography>
+            <Typography color="text.secondary">{unsure ? `${m.dating} (usikkert)` : building || m.church ? m.dating : describeDating(m.dating, m.period)}</Typography>
           </Box>
         </Box>
         <Marks attraction={m.attraction} sign={m.sign} visit={m.visit} />
@@ -104,7 +109,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
         {usesMapApp() && <MuiLink href={osmUrl(m)} target="_blank" rel="noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Vis på OpenStreetMap</MuiLink>}
         {m.access && <Visit access={m.access} />}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
-          {m.visit ? visitAdvice(m.visit, !!building?.home) : "Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler."}
+          {m.church ? "Kirken kan være låst eller i brug til gudstjeneste, bryllup eller begravelse. Tjek åbningstiderne hos sognet, og vis hensyn på kirkegården." : m.visit ? visitAdvice(m.visit, !!building?.home) : "Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler."}
         </Typography>
         {m.articles.length > 0 && <>
           <Typography variant="h2" sx={{ mt: 3 }}>Læs mere</Typography>
@@ -128,12 +133,12 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
         <MonumentList rows={neighbours} />
       </>}
       <Box sx={{ px: 2.5 }}>
-        <Typography variant="h2" sx={{ mt: 3 }}>Fra registeret</Typography>
+        <Typography variant="h2" sx={{ mt: 3 }}>{m.church ? "Om kirken" : "Fra registeret"}</Typography>
         <Box component="dl" sx={{ mt: 1, mb: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", rowGap: 1, columnGap: 2, "& dd": { m: 0 }, "& dt": { color: "text.secondary" }, fontSize: 15 }}>
           {facts.filter(([, v]) => v).map(([k, v]) => <Box key={k} sx={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></Box>)}
         </Box>
         <MuiLink href={m.sourceUrl} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, mt: 2, minHeight: 44 }}>
-          Se den officielle registrering <ArrowSquareOutIcon size={18} aria-hidden />
+          {m.church ? "Se kirken på Wikidata" : "Se den officielle registrering"} <ArrowSquareOutIcon size={18} aria-hidden />
         </MuiLink>
       </Box>
       <MessageBar message={message} onClose={() => setMessage(undefined)} />

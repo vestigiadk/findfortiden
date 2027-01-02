@@ -12,6 +12,9 @@ const Other = "Andet"
 // Buildings er gruppen for fredede bygninger. Dens typer er guidens egne og står i internal/building/approved.csv.
 const Buildings = "Fredede bygninger"
 
+// Churches er gruppen for kirker. Dens typer er guidens egne og står i internal/church/churches.csv.
+const Churches = "Kirker"
+
 var members = map[string][]string{
 	"Grave og gravhøje": {
 		"Rundhøj", "Langhøj", "Gravrøse", "Tuegrav", "Megalitgrav (uspecificeret type)", "Stenkiste", "Stenbygget grav",
@@ -62,6 +65,7 @@ var members = map[string][]string{
 		"Købmandsgård eller pakhus", "Handel og bank", "Kro eller hotel", "Fæstning eller kaserne",
 		"Have eller plads", "Monument",
 	},
+	Churches: {"Kirkebygning", "Domkirke", "Rundkirke", "Kapel eller kirkesal"},
 }
 
 var (

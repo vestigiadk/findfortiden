@@ -16,7 +16,7 @@ func TestCheck(t *testing.T) {
 			}
 			change(i, &ms[i])
 		}
-		return append(ms, Monument{ID: 99, Name: "Mølle", Visit: Inside})
+		return append(ms, Monument{ID: 99, Name: "Mølle", Visit: Inside}, Monument{ID: 100, Name: "Kirke", Church: &Church{}})
 	}
 	for name, change := range map[string]func(int, *Monument){
 		"som det skal være":   func(int, *Monument) {},
@@ -24,11 +24,15 @@ func TestCheck(t *testing.T) {
 		"et forkert sted":     func(i int, m *Monument) { m.X += float64(i/9) * 1e6 },
 		"flere seværdigheder": func(_ int, m *Monument) { m.Attraction = "local" },
 	} {
-		if err := Check(full(change), 3, 5, 1); err != nil {
+		if err := Check(full(change), 3, 5, 1, 1); err != nil {
 			t.Errorf("%s blev afvist: %v", name, err)
 		}
 	}
-	if err := Check(full(func(int, *Monument) {})[:10], 3, 5, 1); !errors.Is(err, ErrIncomplete) {
+	whole := full(func(int, *Monument) {})
+	if err := Check(whole[:11], 3, 5, 1, 1); !errors.Is(err, ErrIncomplete) {
+		t.Errorf("uden kirker: fik %v", err)
+	}
+	if err := Check(append(whole[:10:10], whole[11]), 3, 5, 1, 1); !errors.Is(err, ErrIncomplete) {
 		t.Errorf("uden fredede bygninger: fik %v", err)
 	}
 	for name, change := range map[string]func(int, *Monument){
@@ -41,7 +45,7 @@ func TestCheck(t *testing.T) {
 		"hentet med gammel fetch": func(_ int, m *Monument) { m.Attraction, m.Sign = "", false },
 		"uden artikler":           func(_ int, m *Monument) { m.Articles = nil },
 	} {
-		if err := Check(full(change), 3, 5, 1); !errors.Is(err, ErrIncomplete) {
+		if err := Check(full(change), 3, 5, 1, 1); !errors.Is(err, ErrIncomplete) {
 			t.Errorf("%s: fik %v", name, err)
 		}
 	}

@@ -32,6 +32,8 @@ ALTER TABLE monument ADD COLUMN IF NOT EXISTS group_id integer;
 -- Kun for fredede bygninger: om man kan besøge dem (inside) eller kun se dem udefra (outside).
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS visit text NOT NULL DEFAULT '';
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS building jsonb;
+-- Kun for kirker.
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS church jsonb;
 
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

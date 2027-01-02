@@ -11,10 +11,13 @@ var ErrIncomplete = errors.New("datasættet er ufuldstændigt")
 // Check afviser et datasæt, hvor en kilde tydeligvis har ændret form, eller som er hentet med en ældre udgave
 // af programmet. Et omdøbt felt giver ingen fejl, når svaret læses, men er tomt i alle poster. Op til
 // 10 procent af posterne må have mangler. minMarked er antallet med en seværdighed eller et skilt,
-// minLinked med en artikel og minBuildings antallet af fredede bygninger.
-func Check(all []Monument, minMarked, minLinked, minBuildings int) error {
-	ms := slices.DeleteFunc(slices.Clone(all), func(m Monument) bool { return m.Visit != "" })
-	if n := len(all) - len(ms); n < minBuildings {
+// minLinked med en artikel, minBuildings antallet af fredede bygninger og minChurches antallet af kirker.
+func Check(all []Monument, minMarked, minLinked, minBuildings, minChurches int) error {
+	ms := slices.DeleteFunc(slices.Clone(all), func(m Monument) bool { return m.Visit != "" || m.Church != nil })
+	if n := count(all, func(m Monument) bool { return m.Church != nil }); n < minChurches {
+		return fmt.Errorf("%w: kun %d kirker, ventede mindst %d", ErrIncomplete, n, minChurches)
+	}
+	if n := count(all, func(m Monument) bool { return m.Visit != "" }); n < minBuildings {
 		return fmt.Errorf("%w: kun %d fredede bygninger, ventede mindst %d", ErrIncomplete, n, minBuildings)
 	}
 	fields := []struct {
