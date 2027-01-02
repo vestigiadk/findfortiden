@@ -130,6 +130,10 @@ func openAccounts(ctx context.Context) (web.Accounts, func(), error) {
 		}
 		slog.Warn("testkontoen kan logge ind med en fast kode", "adresse", account.ReviewEmail)
 	}
+	if err := service.DeleteAgain(os.Getenv("DELETED_ACCOUNTS")); err != nil {
+		pool.Close()
+		return nil, nil, fmt.Errorf("DELETED_ACCOUNTS: %w", err)
+	}
 	go service.PurgeHourly(ctx)
 	return service, pool.Close, nil
 }

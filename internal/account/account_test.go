@@ -1,10 +1,12 @@
 package account
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -279,6 +281,58 @@ func TestLogoutAndDelete(t *testing.T) {
 	var left int
 	if err := s.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM account) + (SELECT count(*) FROM login) + (SELECT count(*) FROM session) + (SELECT count(*) FROM mark)`).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d rækker er tilbage efter sletning (fejl %v)", left, err)
+	}
+}
+
+func TestDeleteAgainAfterRestore(t *testing.T) {
+	s, o := testService(t)
+	phone := login(t, s, o, "gorm@example.com")
+	login(t, s, o, "thyra@example.com")
+	exec(t, s, `DROP TABLE IF EXISTS backup; CREATE TABLE backup AS SELECT * FROM account`)
+	t.Cleanup(func() { s.pool.Exec(context.Background(), `DROP TABLE IF EXISTS backup`) })
+
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	defer log.SetOutput(os.Stderr)
+	if err := s.Delete(t.Context(), phone); err != nil {
+		t.Fatal(err)
+	}
+	_, entry, ok := strings.Cut(strings.TrimSpace(logged.String()), "konto slettet konto=")
+	if !ok || strings.Contains(logged.String(), "gorm") {
+		t.Fatalf("loggen skrev %q", logged.String())
+	}
+
+	restore := `TRUNCATE account CASCADE; INSERT INTO account OVERRIDING SYSTEM VALUE SELECT * FROM backup`
+	emails := func() (all string) {
+		t.Helper()
+		if err := s.pool.QueryRow(t.Context(), `SELECT coalesce(string_agg(email, ' ' ORDER BY email), '') FROM account`).Scan(&all); err != nil {
+			t.Fatal(err)
+		}
+		return all
+	}
+	// Serveren startes efter gendannelsen.
+	exec(t, s, restore)
+	restarted := New(s.pool, o)
+	if err := restarted.DeleteAgain(" " + entry + "\n999/2026-01-01T00:00:00Z "); err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.ready(t.Context()); err != nil || emails() != "thyra@example.com" {
+		t.Errorf("efter en genstart: %q (fejl %v)", emails(), err)
+	}
+	// Databasen gendannes, mens serveren kører.
+	exec(t, s, restore)
+	if err := restarted.Purge(t.Context()); err != nil || emails() != "thyra@example.com" {
+		t.Errorf("efter oprydningen: %q (fejl %v)", emails(), err)
+	}
+	// En ny konto med samme id er en anden.
+	exec(t, s, restore+`; UPDATE account SET created_at = created_at + interval '1 second'`)
+	if err := restarted.Purge(t.Context()); err != nil || emails() != "gorm@example.com thyra@example.com" {
+		t.Errorf("en ny konto blev slettet: %q (fejl %v)", emails(), err)
+	}
+	for _, bad := range []string{"17", "x/2026-01-01T00:00:00Z", "17/i går", "gorm@example.com"} {
+		if s.DeleteAgain(bad) == nil {
+			t.Errorf("%q blev godtaget", bad)
+		}
 	}
 }
 

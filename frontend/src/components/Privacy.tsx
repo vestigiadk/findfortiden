@@ -21,7 +21,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <Typography>Begge handler på vores vegne som databehandlere, og oplysningerne bliver i EU.</Typography>
       </Section>
       <Section title="Hvor længe">
-        <Typography>Oplysningerne på din konto bliver liggende, til du fjerner dem eller sletter kontoen. Sletningen sker med det samme. Vores sikkerhedskopier overskrives efter syv dage.</Typography>
+        <Typography>Oplysningerne på din konto bliver liggende, til du fjerner dem eller sletter kontoen. Sletningen sker med det samme. Vores sikkerhedskopier overskrives efter syv dage. Imens husker vi kontoens nummer og oprettelsestidspunkt, men ikke din mailadresse, så vi kan slette kontoen igen, hvis vi må gendanne en kopi.</Typography>
         <Typography>Når du beder om en kode, gemmer vi din mailadresse i omkring et døgn for at begrænse misbrug, også hvis du ikke ender med at oprette en konto.</Typography>
         <Typography>Lettermint sletter mailen med koden og din adresse efter 28 dage, også selv om du sletter kontoen før. Deres sikkerhedskopier forsvinder op til 14 dage senere, og statistik over mails, hvor adressen er erstattet af en kode, efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. <Link href={`mailto:${contact}`}>Skriv til os</Link>, hvis du vil have den fjernet.</Typography>
       </Section>

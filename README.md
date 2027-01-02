@@ -138,13 +138,19 @@ Konti er slået fra, indtil `ACCOUNTS_DATABASE_URL` er sat. Man logger ind med e
 | `ACCOUNTS_DATABASE_URL` | Databasen med brugere |
 | `MAIL_TOKEN`, `MAIL_FROM` | Afsendelse med [Lettermint](https://docs.lettermint.co/) |
 | `REVIEW_CODE` | Fast kode på seks cifre til testkontoen `app-test@findfortiden.dk`. Apples og Googles testere kan ikke få koden på mail |
+| `DELETED_ACCOUNTS` | Konti, der skal slettes igen efter en gendannelse, se nedenfor |
 | `ACCOUNTS_MAIL=log` | Skriver koden i loggen i stedet for at sende den. Kun til udvikling |
 
 Lettermint er valgt, fordi de sletter mails og modtageradresser efter 28 dage. Scaleways mailtjeneste gemmer dem, så længe maildomænet er aktivt, og kan ikke slette dem på anmodning ([opgjort 30. december 2026](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)). Beder nogen om at få deres adresse fjernet fra Lettermints spærreliste, gøres det i deres kontrolpanel.
 
 Under »Din konto« kan man se alt, der er gemt om en, på en side, som PDF og som JSON, og bede om at blive glemt. Kommer der nye oplysninger i databasen, skal de med i `Service.Data` og `internal/web/accountdata.go`. Beskrivelsen af, hvad oplysningerne bruges til, står både dér og i `frontend/src/components/Privacy.tsx`.
 
-Gendannes databasen `konti` fra en sikkerhedskopi, kommer brugere, der er glemt siden kopien blev taget, tilbage. De skal slettes igen, før konti åbnes.
+**Gendannelse:** Gendannes databasen `konti` fra en sikkerhedskopi, kommer konti, der er slettet siden kopien blev taget, tilbage. De skal slettes igen:
+
+1. Find loggens linjer »konto slettet« i Cockpit, fra kopien blev taget og til nu. Gør det med det samme, for loggen gemmes kun i syv dage ligesom kopierne. Hver linje slutter med kontoens id og oprettelsestidspunkt, f.eks. `konto=17/2027-01-02T08:15:30.123456Z`.
+2. Sæt `TF_VAR_deleted_accounts` til værdierne efter `konto=`, adskilt af mellemrum, og kør `tofu apply`, før databasen gendannes.
+3. Gendan databasen, og udrul igen med `scripts/deploy.sh`. Serveren sletter kontiene, når den starter, og derefter hver time. Loggen skriver, hvor mange det var.
+4. Fjern variablen igen ved næste `apply`.
 
 ## Skal afklares før markedsføring
 

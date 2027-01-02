@@ -32,7 +32,7 @@ resource "scaleway_rdb_instance" "main" {
 
   disable_backup            = false
   backup_schedule_frequency = 24
-  backup_schedule_retention = 7
+  backup_schedule_retention = 7 # højst så længe, som Cockpit gemmer loggen. Se »Gendannelse« i README.md.
 
   private_network {
     pn_id       = scaleway_vpc_private_network.main.id
