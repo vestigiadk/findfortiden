@@ -141,7 +141,7 @@ func TestApple(t *testing.T) {
 					fmt.Fprint(w, `{"data":[{"id":"v","attributes":{"platform":"IOS","appVersionState":"PREPARE_FOR_SUBMISSION","versionString":"1.0"}}]}`)
 				case p == "/v1/appStoreVersions/v/appStoreVersionLocalizations":
 					fmt.Fprint(w, `{"data":[{"id":"en","attributes":{"locale":"en-US"}},{"id":"da","attributes":{"locale":"da"}}]}`)
-				case p == "/v1/appAssetLibraryRefData":
+				case p == "/v1/appAssetLibraryRefData" && r.URL.Query().Get("fields[appAssetLibraryRefData]") == "displayClasses,placementProfileGroups":
 					fmt.Fprint(w, `{"data":[{"attributes":{"displayClasses":[
 						{"displayClassId":"L","deviceFamily":"IPHONE","screenDimensions":["6.9"]},{"displayClassId":"M","deviceFamily":"IPHONE","screenDimensions":["6.3","6.1"]},{"displayClassId":"P","deviceFamily":"IPAD","screenDimensions":["13"]}],
 						"placementProfileGroups":[{"placementProfileGroupId":"STOR","platform":"IPHONE_APP_STORE","displayClassId":"L"},{"placementProfileGroupId":"BESKED","platform":"IMESSAGE_APP_STORE","displayClassId":"L"},

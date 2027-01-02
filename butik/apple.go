@@ -263,7 +263,7 @@ func (c *connect) groups(screens []*appleScreen) error {
 		}
 	}
 	var raw json.RawMessage
-	if err := c.call("GET", "/v1/appAssetLibraryRefData?filter[features]=APP_STORE_VERSIONS", nil, &raw); err != nil {
+	if err := c.call("GET", "/v1/appAssetLibraryRefData?filter[features]=APP_STORE_VERSIONS&fields[appAssetLibraryRefData]=displayClasses,placementProfileGroups", nil, &raw); err != nil {
 		return err
 	}
 	var all []refData
@@ -278,9 +278,10 @@ func (c *connect) groups(screens []*appleScreen) error {
 		}
 	}
 	for _, s := range screens {
-		var found []string
+		var found, known []string
 		for _, d := range all {
 			for _, class := range d.Attributes.DisplayClasses {
+				known = append(known, fmt.Sprintf("%s %s %q", class.DeviceFamily, class.DisplayClassID, class.ScreenDimensions))
 				if class.DeviceFamily != s.family || !slices.Contains(class.ScreenDimensions, s.inches) {
 					continue
 				}
@@ -292,7 +293,12 @@ func (c *connect) groups(screens []*appleScreen) error {
 			}
 		}
 		if len(found) != 1 {
-			return fmt.Errorf("fandt %d slags pladser til %s %s\": %s", len(found), s.family, s.inches, strings.Join(found, ", "))
+			for _, d := range all {
+				for _, g := range d.Attributes.PlacementProfileGroups {
+					known = append(known, fmt.Sprintf("%s: %s på %s", g.PlacementProfileGroupID, g.DisplayClassID, g.Platform))
+				}
+			}
+			return fmt.Errorf("fandt %d slags pladser til %s %s\": %s\nApple kender:\n%s", len(found), s.family, s.inches, strings.Join(found, ", "), strings.Join(known, "\n"))
 		}
 		s.group = found[0]
 	}
