@@ -52,7 +52,7 @@ function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => vo
   }).filter((x) => x.types.length);
   return (
     <>
-      <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder="Find en type" autoFocus
+      <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder="Find en type" autoFocus={!window.matchMedia("(pointer: coarse)").matches /* Ellers dækker tastaturet typerne. */}
         inputProps={{ "aria-label": "Find en type" }} startAdornment={<MagnifyingGlassIcon size={18} aria-hidden style={{ marginRight: 10, flexShrink: 0 }} />}
         sx={{ height: 48, flexShrink: 0, px: 2, borderBottom: 1, borderColor: "divider", "& input:focus-visible": { outline: "none" } }} />
       <Box sx={{ overflowY: "auto", minHeight: 0, py: 0.5 }}>

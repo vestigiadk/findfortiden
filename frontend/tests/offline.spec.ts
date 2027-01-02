@@ -73,6 +73,10 @@ test("et gemt sted kan læses uden net, og resten forklares", async ({ page, con
   await expect(page.getByText(/Du er uden net. Gemmer du et sted/)).toBeVisible({ timeout: 15_000 });
 
   await page.goto(site.url);
+  if (test.info().project.name === "mobil") {
+    await expect(page.getByText("Du er uden net", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Gør listen større" }).click();
+  }
   await page.getByRole("button", { name: "Vis dine gemte steder" }).click({ timeout: 15_000 });
   await expect(page.getByRole("link", { name: /Store Jellingsten/ })).toBeAttached();
 });

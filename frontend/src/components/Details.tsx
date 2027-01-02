@@ -16,7 +16,7 @@ import { Marks } from "./Worth";
 
 const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
 
-export function Details({ id, onBack, onShow }: { id: number; onBack: () => void; onShow: (lon: number, lat: number) => void }) {
+export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack står vejen tilbage uden for indholdet. */ onBack?: () => void; onShow: (lon: number, lat: number) => void }) {
   const { data: m, error, refetch } = useMonument(id);
   const { data: points } = usePoints(noFilters);
   const online = useOnline();
@@ -40,7 +40,7 @@ export function Details({ id, onBack, onShow }: { id: number; onBack: () => void
       .sort((a, b) => a.distance - b.distance).slice(0, 5);
   }, [m, points]);
 
-  const back = (
+  const back = onBack && (
     <Box sx={{ position: "sticky", top: 0, zIndex: 1, px: 1.25, py: 0.5, bgcolor: "background.paper" }}>
       <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>
     </Box>

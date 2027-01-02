@@ -1,9 +1,10 @@
-import { Box, Button, Link as MuiLink, Typography } from "@mui/material";
+import { Box, Button, Link as MuiLink, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { historic, prehistoric } from "../periods";
 import { siteName } from "../site";
+import { GuideMenu } from "./GuideMenu";
 import { Logo } from "./Logo";
 import { MapLinks } from "./MapLinks";
 import { Sender } from "./Vestigia";
@@ -13,6 +14,7 @@ const columns = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", 
 /** En side for sig selv, der fylder hele vinduet. Guiden bliver liggende bagved. */
 export function Page({ title, tab = title, back = "Tilbage til kortet", onBack, children }: { title: string; tab?: string; back?: string; onBack: () => void; children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
+  const desktop = useMediaQuery(useTheme().breakpoints.up("md"));
   useEffect(() => {
     const before = document.title;
     document.title = `${tab} – ${siteName}`;
@@ -31,7 +33,7 @@ export function Page({ title, tab = title, back = "Tilbage til kortet", onBack, 
           <Typography variant="h1" component="div" sx={{ fontSize: 25, whiteSpace: "nowrap", mr: "auto" }}>
             <MuiLink component={Link} to="/" underline="none" color="inherit" sx={{ display: "flex", alignItems: "center", gap: 1 }}><Logo size={32} />{siteName}</MuiLink>
           </Typography>
-          <MapLinks />
+          {desktop ? <MapLinks /> : <GuideMenu />}
         </Box>
         <Box component="main" ref={main} tabIndex={-1} sx={{ flex: 1, minHeight: 0, overflowY: "auto", "&:focus-visible": { outline: "none" } }}>
           <Box component="article" sx={{ width: "fit-content", maxWidth: "100%", mx: "auto", px: { xs: 2.5, md: 4 }, pt: { xs: 0.5, md: 5 }, pb: 8 }}>

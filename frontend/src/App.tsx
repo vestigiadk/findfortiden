@@ -1,5 +1,5 @@
 import { Alert, Box, Button, ButtonBase, Drawer, IconButton, Link as MuiLink, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
@@ -12,6 +12,7 @@ import { About } from "./components/About";
 import { Boundary } from "./components/Boundary";
 import { useBrowserColor } from "./components/Appearance";
 import { Details } from "./components/Details";
+import { GuideMenu, menuId } from "./components/GuideMenu";
 import { LayerPicker } from "./components/LayerPicker";
 import { MapLinks } from "./components/MapLinks";
 import { MineFilter } from "./components/Mine";
@@ -20,11 +21,11 @@ import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGr
 import { Explore } from "./components/Explore";
 import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { Logo } from "./components/Logo";
-import { peekHeight, Sheet, type Snap } from "./components/Sheet";
+import { Sheet, type Snap } from "./components/Sheet";
 import { Sender, SenderMark } from "./components/Vestigia";
 import { WorthButton } from "./components/Worth";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
-import { choiceOf, historic, prehistoric } from "./periods";
+import { choiceOf, historic, historicOther, prehistoric, prehistoricOther } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
 import { locate, type LocateProblem, locateProblems } from "./locate";
@@ -42,6 +43,8 @@ const profileWidth = 132;
 const headerHeight = 56;
 const logoSize = 32;
 const slideTime = 280;
+/** Så langt går kortet ned bag panelet på mobil. Lidt mindre end det sammenfoldede panel, hvis hjørner er runde. */
+const mapBottom = 64;
 const shadow = "2px 0 10px rgb(29 43 42 / 0.28)";
 
 const describeOwn = (n: number, kinds: MineKind[]) =>
@@ -67,6 +70,9 @@ export function App() {
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState("");
   const [snap, setSnap] = useState<Snap>("peek");
+  const [peek, setPeek] = useState(112);
+  const peekNow = useRef(peek);
+  peekNow.current = peek;
   const [drawer, setDrawer] = useState(false);
   const [panel, setPanel] = useState(true);
   // Følger efter panel, når sidebaren er gledet på plads.
@@ -136,7 +142,19 @@ export function App() {
   }, [filters, navigate, chosenLayer]);
   const setQuery = useCallback((text: string) => change({ q: text }), [change]);
   const open = (monument: number) => { navigate({ pathname: `/fortidsminde/${monument}`, search }); };
-  const back = () => navigate({ pathname: "/", search });
+  // Hvor man var i listen, da man åbnede et fortidsminde. Kortet zoomer ind på det, og listen følger kortet.
+  const left = useRef<{ view: { center: [number, number]; zoom: number } | undefined; bbox: string | undefined; scroll: number; filters: Filters }>(undefined);
+  const scrolled = useRef(0);
+  const listStep = useRef<number>(undefined);
+  const historyStep = () => (window.history.state as { idx?: number } | null)?.idx;
+  useEffect(() => { if (pathname === "/") listStep.current = historyStep(); });
+  const listSearch = useRef(search);
+  if (pathname === "/") listSearch.current = search;
+  const back = () => {
+    const steps = (listStep.current ?? Infinity) - (historyStep() ?? 0);
+    // Gå helt tilbage til listen, så browserens tilbageknap ikke åbner fortidsmindet igen.
+    if (steps < 0 && listSearch.current === search) navigate(steps); else navigate({ pathname: "/", search });
+  };
   const leavePage = () => navigate({ pathname: guidePath, search });
   // Fokus vender tilbage til det link, der åbnede siden.
   const opener = useRef<{ link: Element | null; path: string }>(undefined);
@@ -144,7 +162,11 @@ export function App() {
   useEffect(() => {
     if (isPage) return;
     if (guidePath === "/") document.title = frontTitle;
-    if (opener.current?.path === guidePath && opener.current.link instanceof HTMLElement) opener.current.link.focus({ preventScroll: true });
+    if (opener.current?.path === guidePath) {
+      // Lå linket i menuen, er det væk nu. Så er det knappen til menuen, man kom fra.
+      const link = opener.current.link?.isConnected ? opener.current.link : document.getElementById(menuId);
+      if (link instanceof HTMLElement) link.focus({ preventScroll: true });
+    }
     opener.current = undefined;
   }, [isPage, guidePath]);
 
@@ -155,7 +177,7 @@ export function App() {
   const controls = useRef<HTMLDivElement>(null);
   const paddingAt = useCallback((at: Snap) => (desktop ? { top: 60, right: 60, bottom: 60, left: 60 } : {
     top: (controls.current?.getBoundingClientRect().bottom ?? 114) + 11, right: 30, left: 30,
-    bottom: 30 + (at === "peek" ? 0 : window.innerHeight * 0.55 - peekHeight),
+    bottom: 30 + (at === "peek" ? peekNow.current : window.innerHeight * 0.55) - mapBottom,
   }), [desktop]);
   const target = [q, ...mine].join("|");
   const fitted = useRef(window.location.hash.length > 1 ? target : "");
@@ -187,12 +209,41 @@ export function App() {
     mapRef.current?.easeTo({ center: [lon, lat], zoom, duration: 700, offset: [0, Math.round((top - bottom) / 2)] });
   }, [paddingAt]);
   const atLeast = (zoom: number) => Math.max(mapRef.current?.getZoom() ?? 0, zoom);
+  const scrollBack = useRef<{ to: number; until: number }>(undefined);
+  const wasList = useRef(false);
+  // Her står listen der endnu. Når detaljerne er tegnet, er det for sent at spørge.
+  if (wasList.current && !isList) scrolled.current = scroller.current?.scrollTop ?? 0;
+  useLayoutEffect(() => {
+    const before = wasList.current;
+    wasList.current = isList;
+    if (before === isList) return;
+    const map = mapRef.current;
+    if (!isList) {
+      const center = map?.getCenter();
+      left.current = { view: map && center ? { center: [center.lng, center.lat], zoom: map.getZoom() } : undefined, bbox, scroll: scrolled.current, filters };
+      return;
+    }
+    const was = left.current;
+    left.current = undefined;
+    if (!was || JSON.stringify(was.filters) !== JSON.stringify(filters)) return;
+    if (was.view) map?.easeTo({ ...was.view, duration: 500 });
+    setBbox(was.bbox);
+    scrollBack.current = { to: was.scroll, until: Date.now() + 3000 };
+  }, [isList]);
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
     if (id === undefined) return;
     setSnap((s) => (s === "peek" ? "half" : s));
     setPanel(true);
   }, [id, guidePath]);
+  // Listen skal være tegnet, før den kan rulles på plads. Skal stå efter det, der ruller til toppen.
+  useEffect(() => {
+    const s = scrollBack.current;
+    const el = scroller.current;
+    if (!s || !el) return;
+    if (isList && Date.now() < s.until) el.scrollTo(0, s.to);
+    if (!isList || Date.now() >= s.until || el.scrollTop >= s.to - 1) scrollBack.current = undefined;
+  });
   useEffect(() => { if (ready && selected) showOnMap(selected.lon, selected.lat, atLeast(14)); }, [ready, selected, showOnMap]);
   const spots = useMemo<Spot[]>(() => {
     if (!selected?.access) return [];
@@ -208,6 +259,7 @@ export function App() {
         setLocating(false);
         setPosition(p);
         setSnap("half");
+        left.current = undefined;
         back();
         showOnMap(p.lon, p.lat, 12);
       },
@@ -247,13 +299,19 @@ export function App() {
       .sort((a, b) => markedAt(b.id).localeCompare(markedAt(a.id)));
   }, [mine, marks, points.data]);
 
-  const showDenmark = () => mapRef.current?.fitBounds(denmark, { padding: 24, duration: 700 });
+  const showDenmark = () => { setSnap("peek"); mapRef.current?.fitBounds(denmark, { padding: { top: 24, right: 24, left: 24, bottom: desktop ? 24 : 24 + peek - mapBottom }, duration: 700 }); };
   const showAll = () => { setPosition(undefined); showDenmark(); };
   const total = list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
     : mine.length ? own?.length ? describeOwn(own.length, mine) : ""
     : total === undefined ? "" : `${formatCount(total)} ${total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
+
+  // Foldet sammen viser panelet kun denne linje, så den må ikke være tom, når der er noget at sige.
+  const short = summary || desktop ? summary
+    : position || mine.length
+      ? points.error ? "Fortidsminderne kunne ikke hentes" : !points.data ? "Henter fortidsminder" : position ? "Ingen fortidsminder passer" : "Ingen af dine steder passer"
+      : list.error ? online ? "Listen kunne ikke hentes" : "Du er uden net" : "Henter fortidsminder";
 
   const results = position ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
@@ -300,12 +358,24 @@ export function App() {
   const listHeader = (
     <Box component="section" aria-label="Antal og valg">
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
-        <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{summary}</Typography>
+        <Typography variant="body2" role="status" sx={{ fontWeight: 600 }}>{short}</Typography>
       </Box>
-      <FilterTags filters={filters} onChange={change} />
+      <FilterTags filters={filters} oneLine={!desktop} onChange={change} />
     </Box>
   );
-  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={back} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); }} /> : results;
+  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={desktop ? back : undefined} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); }} /> : results;
+  // Foldet sammen viser panelet, hvilket sted det handler om.
+  const detailsHeader = (
+    <Box component="section" aria-label="Valgt fortidsminde" sx={{ display: "flex", alignItems: "center", height: 52, pl: 1.25, pr: 2.5, pb: 1 }}>
+      {snap === "peek" && selected ? <>
+        <IconButton color="primary" aria-label="Tilbage til listen" onClick={back} sx={{ mr: 0.5 }}><ArrowLeftIcon size={20} /></IconButton>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: 600, lineHeight: 1.3 }}>{selected.name}</Typography>
+          <Typography noWrap variant="body2" color="text.secondary">{selected.type}</Typography>
+        </Box>
+      </> : <Button onClick={back} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>}
+    </Box>
+  );
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     // Uden kortet viser listen hele landet.
@@ -314,12 +384,12 @@ export function App() {
   const mapButtons = (
     <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>
       {meta.data?.mapLayers && <LayerPicker chosen={layer} compact={!desktop} onChange={setLayer} />}
-      <MapLinks />
+      {desktop && <MapLinks />}
     </Box>
   );
   const alerts = <>
     <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem("")} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
-      <Alert severity="warning" variant="filled" onClose={() => setProblem("")}>{problem}</Alert>
+      <Alert severity="warning" variant="standard" onClose={() => setProblem("")}>{problem}</Alert>
     </Snackbar>
     <Snackbar open={!!points.error && !position} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
       <Alert severity="error" variant="filled" action={<Button color="inherit" onClick={() => points.refetch()}>Prøv igen</Button>}>Kortets punkter kunne ikke hentes.</Alert>
@@ -374,30 +444,28 @@ export function App() {
       <Box sx={{ height: "100dvh", position: "relative", overflow: "hidden" }}>
         {isList && <header><Typography component="h1" sx={visuallyHidden}>{siteName}</Typography></header>}
         <Box component="section" aria-label="Kort" 
-          sx={{ position: "absolute", inset: 0, bottom: peekHeight - 14,
+          sx={{ position: "absolute", inset: 0, bottom: `calc(${mapBottom}px + env(safe-area-inset-bottom))`,
             // Krediteringen af OpenStreetMap skal altid kunne ses over panelet.
             // Krediteringen af de andre kort er så lang, at målestokken må stå over den.
             "& .maplibregl-ctrl-scale": { mb: layer ? "34px" : undefined },
             // I appen går kortet op bag uret og batteriet.
-            "& .maplibregl-ctrl-top-right": { top: "env(safe-area-inset-top)" },
+            "& .maplibregl-ctrl-top-right": { top: "calc(112px + env(safe-area-inset-top))" },
             // Samme bredde og kant som knapperne nedenunder, og luft ned til dem.
-            "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 24 } },
-            "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? "14px" : `calc(55dvh - ${peekHeight - 14}px)` } }}>{map}{mapButtons}</Box>
-        <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 64, zIndex: 21 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box>
+            "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 44 } },
+            "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? `${peek - mapBottom}px` : `calc(55dvh - ${mapBottom}px - env(safe-area-inset-bottom))` } }}>{map}{mapButtons}</Box>
+        <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 10, zIndex: 21, display: "flex", gap: 1 }}><Box sx={{ flex: 1, minWidth: 0 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box><GuideMenu height={50} onDenmark={showDenmark} /></Box>
         <Box ref={controls} sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
           <ButtonBase onClick={() => setDrawer(true)} aria-haspopup="dialog"
             sx={{ height: 44, borderRadius: 1.5, overflow: "hidden", bgcolor: "background.raised", border: "2px solid", borderColor: "text.primary" }}>
-            <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, ...prehistoric].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
+            <Box sx={{ width: 32, height: "100%", display: "flex", flexDirection: "column" }}>{[...historic, historicOther, ...prehistoric, prehistoricOther].map((p) => <Box key={p.name} sx={{ flex: 1, bgcolor: p.color }} />)}</Box>
             <Typography variant="body2" sx={{ fontWeight: 600, px: 1.25 }}>Perioder</Typography>
           </ButtonBase>
           {worthButton}
           {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
         </Box>
-        <Sheet snap={snap} onSnap={setSnap} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : null}>
-          <Box component="main" ref={scroller}>
-            {content}
-            <Sender sx={{ mx: "auto", mt: 1.5, mb: 2.5, minHeight: 44 }} />
-          </Box>
+        <Sheet snap={snap} onSnap={setSnap} peek={peek} onPeek={setPeek} scroller={scroller} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : detailsHeader}>
+          {content}
+          <Sender sx={{ mx: "auto", mt: 1.5, mb: 2.5, minHeight: 44 }} />
         </Sheet>
         <Drawer anchor="left" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { "aria-label": "Vælg periode", sx: { width: 264 } } }}>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pl: 2, pr: 0.5, minHeight: 52 }}>

@@ -100,7 +100,7 @@ export default function MapView({ layer, points, selected, spots, position, onRe
 
   return (
     <Map ref={mapRef} mapStyle={style} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
-      initialViewState={readView(window.location.hash || firstHash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 16 } : 24 } }}
+      initialViewState={readView(window.location.hash || firstHash) ?? { bounds: denmark, fitBoundsOptions: { padding: window.innerWidth < 900 ? { top: 120, right: 8, left: 8, bottom: 64 } : 24 } }}
       onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); setLoaded(true); report(); onReady(); }}
       onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
       onMouseEnter={() => { if (canvas.current) canvas.current.style.cursor = "pointer"; }}
