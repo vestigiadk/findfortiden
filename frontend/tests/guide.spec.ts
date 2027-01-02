@@ -150,7 +150,7 @@ test("fejl kan prøves igen", async ({ page }) => {
   let broken = true;
   await page.route("**/api/v1/groups?**", (r) => (broken ? r.abort() : r.fallback()));
   await page.goto("/?type=Runesten");
-  await expect(page.getByText("Listen kunne ikke hentes")).toBeAttached({ timeout: 15_000 });
+  await expect(page.getByText("Listen kunne ikke hentes.")).toBeAttached({ timeout: 15_000 });
   broken = false;
   await expand(page);
   await page.getByRole("button", { name: "Prøv igen" }).click();
@@ -178,7 +178,8 @@ test("forside og om-side er tilgængelige", async ({ page }) => {
   await expand(page);
   await expect(page.getByRole("button", { name: /Runesten/ })).toBeVisible();
   await accessible(page);
-  await page.getByRole("link", { name: /^Om/ }).click();
+  if (isMobile()) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole(isMobile() ? "menuitem" : "link", { name: /^Om/ }).click();
   await expect(page.getByRole("heading", { name: "Find Fortiden" })).toBeVisible();
   await accessible(page);
 });
@@ -766,14 +767,14 @@ test("udseendet følger systemet, til man selv vælger", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => scheme(page)).toEqual({ farver: "light", husket: null, baggrund: lys });
 
-  await page.getByRole("button", { name: "Vælg udseende. Nu: Som systemet" }).click();
+  await page.getByRole("button", { name: isMobile() ? "Menu" : "Vælg udseende. Nu: Som systemet" }).click();
   await page.getByRole("menuitemradio", { name: "Mørkt" }).click();
   await expect.poll(() => scheme(page)).toEqual({ farver: "dark", husket: "dark", baggrund: mork });
   await page.reload();
   await expect.poll(() => scheme(page)).toEqual({ farver: "dark", husket: "dark", baggrund: mork });
   await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#101716");
 
-  await page.getByRole("button", { name: "Vælg udseende. Nu: Mørkt" }).click();
+  await page.getByRole("button", { name: isMobile() ? "Menu" : "Vælg udseende. Nu: Mørkt" }).click();
   await page.getByRole("menuitemradio", { name: "Som systemet" }).click();
   await expect.poll(async () => (await scheme(page)).farver).toBe("light");
 });
@@ -793,4 +794,75 @@ test("mørkt udseende kan læses på alle sider", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await accessible(page);
   }
+});
+
+/** Stryger med en finger. Playwright kan kun trykke. */
+async function swipe(page: Page, x: number, from: number, to: number) {
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) => client.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+  await touch("touchStart", from);
+  for (let i = 1; i <= 10; i++) { await touch("touchMove", from + ((to - from) * i) / 10); await page.waitForTimeout(25); }
+  await page.waitForTimeout(120); // Fingeren ligger stille, så det er afstanden og ikke farten, der tæller.
+  await touch("touchEnd");
+}
+
+test("panelet trækkes i toppen og i indholdet, når det er rullet helt op", async ({ page }) => {
+  test.skip(!isMobile(), "Panelet findes kun på mobil.");
+  await page.setViewportSize({ width: 390, height: 560 });
+  await start(page);
+  await page.addStyleTag({ content: "main li { min-height: 200px }" }); // Så der er noget at rulle.
+  const main = page.getByRole("main", { includeHidden: true });
+  const top = async () => Math.round((await main.boundingBox())!.y);
+  const rolled = () => main.evaluate((e) => Math.round(e.scrollTop));
+  // Foldet sammen slutter panelet efter antallet og ikke midt i en linje.
+  await expect.poll(top).toBe(560);
+  const count = page.getByText("fortidsminder på kortet");
+  const { y } = (await count.boundingBox())!;
+  await swipe(page, 60, y + 10, 60);
+  await expect.poll(top).toBeLessThan(170);
+  // Længere nede i indholdet ruller et strøg nedad kun indholdet.
+  await swipe(page, 60, 500, 300);
+  await expect.poll(rolled).toBeGreaterThan(50);
+  const before = await top();
+  await swipe(page, 60, 300, 330);
+  expect(await top()).toBe(before);
+  await main.evaluate((e) => e.scrollTo(0, 0));
+  await swipe(page, 60, 250, 450);
+  await expect.poll(top).toBeGreaterThan(300);
+  await swipe(page, 60, 400, 550);
+  await expect.poll(top).toBe(560);
+});
+
+test("menuen på mobil samler konto, udseende og om", async ({ page }) => {
+  test.skip(!isMobile(), "På computer er der plads til knapperne.");
+  await start(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Som systemet" })).toHaveAttribute("aria-checked", "true");
+  await accessible(page, "region"); // En åben menu ligger uden for sidens områder.
+  await page.getByRole("menuitem", { name: "Om guiden" }).click();
+  await expect(page.getByRole("button", { name: "Tilbage til kortet" })).toBeVisible();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Om guiden" })).toHaveAttribute("aria-current", "page");
+});
+
+test("tilbage til listen viser det samme udsnit og det samme sted i listen", async ({ page }) => {
+  await page.setViewportSize({ width: isMobile() ? 390 : 1280, height: 560 });
+  await start(page, "/?type=Rundh%C3%B8j#7.0/56.2000/10.5000");
+  await page.addStyleTag({ content: "main li { min-height: 300px }" }); // Så der er noget at rulle.
+  await expand(page);
+  const main = page.getByRole("main").last();
+  const rows = main.locator('a[href^="/fortidsminde/"]');
+  await expect(rows.first()).toBeVisible();
+  await expect(page).toHaveURL(/#7\.0\/56\.2000\/10\.5000/);
+  const count = await rows.count();
+  const most = await main.evaluate((e) => { e.scrollTo(0, 60); return e.scrollTop; });
+  expect(most).toBe(60);
+  await rows.nth(1).dispatchEvent("click"); // Et rigtigt klik ruller først linjen frem.
+  await expect(page).toHaveURL(/\/fortidsminde\/\d+.*#14\.0/);
+  await page.getByRole("button", { name: "Tilbage til listen" }).click();
+  await expect(page).toHaveURL(/\/\?type=Rundh%C3%B8j#7\.0\/56\.2000\/10\.5000/);
+  await expect(rows).toHaveCount(count);
+  await expect.poll(() => main.evaluate((e) => e.scrollTop)).toBe(most);
+  // Listen er det samme trin i historikken, så browserens tilbageknap åbner ikke stedet igen.
+  expect(await page.evaluate(() => (history.state as { idx: number }).idx)).toBe(0);
 });

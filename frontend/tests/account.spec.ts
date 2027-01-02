@@ -203,17 +203,20 @@ test("privatlivssiden er tilgængelig, og uden konti er der ingen link til login
   await page.unrouteAll();
   await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /^Om/ })).toBeAttached();
-  await expect(page.getByRole("link", { name: /Log ind|konto/i })).toHaveCount(0);
+  const role = test.info().project.name === "mobil" ? "menuitem" : "link";
+  if (role === "menuitem") await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole(role, { name: /^Om/ })).toBeAttached();
+  await expect(page.getByRole(role, { name: /Log ind|konto/i })).toHaveCount(0);
 });
 
 test("en side dækker guiden, og man vender tilbage til det samme sted", async ({ page }, { project }) => {
   await start(page, "/?type=Rundh%C3%B8j#13.0/56.2000/10.5000", { saved: {}, visited: {} });
-  const link = page.getByRole("link", { name: /^Om/ });
-  if (project.name === "mobil") await page.getByRole("button", { name: "Gør listen større" }).click();
+  const mobile = project.name === "mobil";
+  const opener = mobile ? page.getByRole("button", { name: "Menu" }) : page.getByRole("link", { name: /^Om/ });
   await expect(page).toHaveURL(/#13\.0\/56\.2000/);
-  await link.focus();
+  await opener.focus();
   await page.keyboard.press("Enter");
+  if (mobile) await page.getByRole("menuitem", { name: "Om guiden" }).press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Find Fortiden" })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page.getByRole("region", { name: "Kort" })).toHaveCount(0);
@@ -221,14 +224,16 @@ test("en side dækker guiden, og man vender tilbage til det samme sted", async (
   await page.getByRole("button", { name: "Tilbage til kortet" }).click();
   await expect(page).toHaveURL(/\/\?type=Rundh%C3%B8j#13\.0\/56\.2000/);
   await expect(page).toHaveTitle("Find Fortiden – Danmarks fortidsminder");
-  await expect(link).toBeFocused();
+  await expect(opener).toBeFocused();
 });
 
 test("fra et fortidsminde kommer man tilbage til det samme fortidsminde", async ({ page }) => {
   await start(page, "/fortidsminde/3", { saved: {}, visited: {} });
   const name = await page.getByRole("heading", { level: 1 }).innerText();
   await expect(page).toHaveTitle(new RegExp(name));
-  await page.getByRole("link", { name: "Log ind" }).click();
+  const mobile = test.info().project.name === "mobil";
+  if (mobile) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole(mobile ? "menuitem" : "link", { name: "Log ind" }).click();
   await page.getByRole("link", { name: "Sådan bruger vi dine oplysninger" }).click();
   await expect(page).toHaveTitle(/^Privatliv/);
   await page.getByRole("button", { name: "Tilbage til kortet" }).click();

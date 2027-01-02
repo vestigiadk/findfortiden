@@ -64,7 +64,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
             inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
             sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
             startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} aria-hidden /></InputAdornment>}
-            endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); send(""); }}><XIcon size={18} /></IconButton>} />
+            endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); send(""); }} sx={{ width: 44, height: 44, mr: -1 }}><XIcon size={18} /></IconButton>} />
         )} />
     </Box>
   );
@@ -82,8 +82,8 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
   );
 }
 
-/** De valgte filtre, som kan fjernes enkeltvis. */
-export function FilterTags({ filters, onChange }: { filters: Filters; onChange: (change: Partial<Filters>) => void }) {
+/** De valgte filtre, som kan fjernes enkeltvis. På én linje ruller de sidelæns. */
+export function FilterTags({ filters, oneLine = false, onChange }: { filters: Filters; oneLine?: boolean; onChange: (change: Partial<Filters>) => void }) {
   const tags = [
     ...filters.mine.map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
     ...(filters.worth ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
@@ -92,7 +92,7 @@ export function FilterTags({ filters, onChange }: { filters: Filters; onChange: 
   ];
   if (!tags.length) return null;
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, px: 2.5, pb: 1, maxHeight: 132, overflowY: "auto" }}>
+    <Box sx={{ display: "flex", gap: 0.75, px: 2.5, pb: 1, ...(oneLine ? { overflowX: "auto", touchAction: "pan-x", scrollbarWidth: "none", "& > *": { flexShrink: 0 } } : { flexWrap: "wrap", maxHeight: 132, overflowY: "auto" }) }}>
       {tags.map((t) => (
         <Box key={t.key} sx={{ display: "inline-flex", alignItems: "center", minWidth: 0, bgcolor: t.color ?? "text.primary", color: t.color ? "#fff" : "background.paper", borderRadius: 1, pl: 1.25 }}>
           <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{t.label}</Typography>

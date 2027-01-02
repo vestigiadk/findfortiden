@@ -3,7 +3,7 @@ import { CheckIcon, CircleHalfIcon, type Icon, MoonIcon, SunIcon } from "@phosph
 import { useEffect, useRef, useState } from "react";
 import { mapButton } from "./MapLinks";
 
-const choices: { mode: "system" | "light" | "dark"; name: string; Icon: Icon }[] = [
+export const appearances: { mode: "system" | "light" | "dark"; name: string; Icon: Icon }[] = [
   { mode: "system", name: "Som systemet", Icon: CircleHalfIcon },
   { mode: "light", name: "Lyst", Icon: SunIcon },
   { mode: "dark", name: "Mørkt", Icon: MoonIcon },
@@ -29,7 +29,7 @@ export function Appearance() {
   const { mode = "system", setMode } = useColorScheme();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const chosen = choices.find((c) => c.mode === mode) ?? choices[0]!;
+  const chosen = appearances.find((c) => c.mode === mode) ?? appearances[0]!;
   return (
     <>
       <Button ref={button} aria-haspopup="menu" aria-expanded={open} aria-label={`Vælg udseende. Nu: ${chosen.name}`} title="Udseende" onClick={() => setOpen(true)} sx={{ ...mapButton, p: 0 }}>
@@ -37,7 +37,7 @@ export function Appearance() {
       </Button>
       <Menu open={open} anchorEl={button.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ list: { "aria-label": "Vælg udseende" }, paper: { sx: { mt: 0.75, border: "2px solid", borderColor: "text.primary" } } }}>
-        {choices.map((c) => (
+        {appearances.map((c) => (
           <MenuItem key={c.mode} role="menuitemradio" aria-checked={c === chosen} selected={c === chosen} onClick={() => { setOpen(false); setMode(c.mode); }} sx={{ gap: 1.5, minHeight: 44 }}>
             <c.Icon size={20} aria-hidden />
             <span style={{ flex: 1 }}>{c.name}</span>
