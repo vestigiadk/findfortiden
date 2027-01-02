@@ -2,7 +2,7 @@
 
 En online guide til Danmarks fortidsminder for historieinteresserede, der vil ud og opleve de fysiske spor af Danmarks fortid. Kortet er guidens omdrejningspunkt.
 
-Prototypen gør alle beskyttede fortidsminder tilgængelige via opslag og kortsøgning. Guiden bruger indtil videre ingen billeder.
+Prototypen gør alle beskyttede fortidsminder og 1.173 udvalgte fredede bygninger tilgængelige via opslag og kortsøgning. Guiden bruger indtil videre ingen billeder.
 
 ## Kom i gang
 
@@ -75,11 +75,18 @@ Opgjort 29. december 2026.
 
 - **WFS:** `https://kulturarv.slks.dk/api/ows/ff/wfs`. Dokumenteret og uden nøgle. Laget `ff:lokalitet_beskyttet` har 35.230 beskyttede fortidsminder med stednavn, anlægstype, datering og punkt. Et svar rummer højst 10.000 poster, så der skal pagineres.
 - **JSON:API:** `https://kulturarv.slks.dk/api/ff`. Bruges af styrelsens eget Kulturarvskort, men er ikke nævnt i deres udviklervejledning og kan derfor ændre sig uden varsel. Importen henter seværdighedskategori og skilt herfra med seks kald, da de hverken findes i WFS'en eller i den daglige GeoPackage-eksport. Formidlingstekster og fotos hentes ikke.
-- **»Værd at besøge«** er de 2.632 fortidsminder, der enten er verdensarv (10), national (412) eller lokal seværdighed (619) eller har et skilt på stedet (2.105). Reglerne står i `internal/attraction`. Registeret mærker kun tre som verdensarv, så de fem vikingeborge og de to høje i Jelling er tilføjet i koden. Svigter kilden, stopper importen, og de eksisterende data bliver stående.
+- **»Værd at besøge«** er fredede bygninger, man kan besøge, og de 2.632 fortidsminder, der enten er verdensarv (10), national (412) eller lokal seværdighed (619) eller har et skilt på stedet (2.105). Reglerne står i `internal/attraction`. Registeret mærker kun tre som verdensarv, så de fem vikingeborge og de to høje i Jelling er tilføjet i koden. Svigter kilden, stopper importen, og de eksisterende data bliver stående.
 - **»Gemt« og »Besøgt«** ligger i brugerens browser (`frontend/src/mine.ts`) og sendes kun til serveren, hvis man er logget ind. Filteret og listen beregnes ud fra kortets punkter, også når de besøgte er skjult, så serveren ikke får at vide, hvor man har været.
 - **Nationale seværdigheder:** 415 fortidsminder, heraf 412 med formidlingstekst og 249 med mindst ét offentligt foto.
 
 Styrelsen [skriver](https://slks.dk/omraader/kulturarv/databaserne/rettigheder-til-data/), at al dokumentation, herunder fotos, er udgivet under CC BY-NC-ND 4.0: kreditering, ikke-kommerciel brug og ingen bearbejdelse. Data og fotos fra styrelsen lægges derfor ikke i dette repo.
+
+### Fredede bygninger (Slots- og Kulturstyrelsen)
+
+- **WFS:** `https://kulturarv.slks.dk/api/ows/fb/wfs`. Dokumenteret og uden nøgle. Laget `fb:bygningsinfo_fredningssag` har cirka 7.100 bygninger i 3.861 sager med navn, adresse, byggeår fra BBR og punkt. Enkelte sager har kun et fredet område og hentes fra `fb:sag_flade_fredningsomfang`. Importen laver ét sted pr. sag, og `internal/building` har reglerne.
+- **Kun godkendte steder:** registeret rummer tusindvis af private hjem og har intet felt for adgang eller seværdighed. Guiden henter derfor kun de 1.173 sager i `internal/building/approved.csv`, som er gennemgået i hånden. En ny fredning vises ikke, før den er tilføjet der. Filen har sagens nummer og vores egne oplysninger: type, »Kan besøges« eller »Ses udefra«, om nogen bor der, artikel på Wikipedia (via Wikidata, CC0) og i få tilfælde et punkt ved en offentlig parkeringsplads eller et museum (OpenStreetMap, ODbL) i stedet for ved et hjem. Styrelsens data ligger ikke i repoet.
+- **Hjem:** adressen vises ikke, og de er kun med i »Værd at besøge«, hvis stedet kan besøges.
+- **Id** er sagens nummer plus en milliard, så de ikke støder sammen med fortidsmindernes.
 
 ### Lex (Danmarks Nationalleksikon og Trap Danmark)
 
@@ -168,7 +175,7 @@ Prøvet 2. januar 2027 til en ny database, `konti_proeve`: Det tog 8 sekunder, o
 
 | Hvem | Hvad |
 | --- | --- |
-| Slots- og Kulturstyrelsen | Om registerets data må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0. Om importen må bruge det udokumenterede JSON:API |
+| Slots- og Kulturstyrelsen | Om data fra registrene over fortidsminder og fredede bygninger må bruges og bearbejdes i guiden. De er angivet som CC BY-NC-ND 4.0. Om importen må bruge det udokumenterede JSON:API |
 | Lex | Om importen må bruge tjenesten bag kortet på trap.lex.dk. At linke til artiklerne er tilladt |
 | Os selv | Hvordan guiden opfylder ODbL for de oplysninger, den udleder af OpenStreetMap og gemmer. Listen over byer, øer og kommuner ligger allerede åbent i repoet under ODbL. Det kræver ingen tilladelse, men databasen kan være omfattet af krav om deling på samme vilkår |
 | Kort og Grunddata | Om de historiske kort er omfattet af vilkårene for frie geografiske data. Siden om de høje målebordsblade henviser til dem, men vilkårene nævner ikke kortene |

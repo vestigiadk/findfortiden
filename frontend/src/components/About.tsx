@@ -3,7 +3,7 @@ import { useMeta } from "../api/client";
 import { formatCount } from "../geo";
 import logo from "../assets/vestigia-logo.svg";
 import logoDark from "../assets/vestigia-logo-dark.svg";
-import { siteName } from "../site";
+import { contact, siteName } from "../site";
 import { useDark } from "./Appearance";
 import { Page, Section } from "./Page";
 import { vestigiaUrl } from "./Vestigia";
@@ -11,6 +11,7 @@ import { vestigiaUrl } from "./Vestigia";
 export function About({ onBack }: { onBack: () => void }) {
   const { data } = useMeta();
   const dark = useDark();
+  const buildings = data?.types.filter((t) => t.group === "Fredede bygninger").reduce((sum, t) => sum + t.count, 0) ?? 0;
   const updated = data?.updatedAt && new Intl.DateTimeFormat("da-DK", { dateStyle: "long" }).format(new Date(data.updatedAt));
   return (
     <Page title={siteName} tab="Om guiden" onBack={onBack}>
@@ -27,7 +28,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Data">
         <Typography>
-          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er ikke en officiel tjeneste.
+          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total - buildings)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er ikke en officiel tjeneste.
         </Typography>
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen. Det samme er samlingen i listen af fortidsminder med samme navn, som ligger tæt på hinanden.
@@ -36,9 +37,20 @@ export function About({ onBack }: { onBack: () => void }) {
           Inddelingen i perioder er også guidens egen forenkling af registerets dateringer, og alle årstal er omtrentlige. Mange gravhøje er kun dateret til oldtiden. Dem finder du ved at vælge hele oldtiden, men ikke under de enkelte perioder.
         </Typography>
       </Section>
+      {buildings > 0 && <Section title="Fredede bygninger">
+        <Typography>
+          Guiden viser også {formatCount(buildings)} fredede bygninger og anlæg, for eksempel slotte, møller, fyr og stationer. På kortet er de firkanter. Navn, byggeår og placering kommer fra Slots- og Kulturstyrelsens register over <Link href="https://kulturarv.slks.dk/">fredede og bevaringsværdige bygninger</Link>. Typerne er vores egne.
+        </Typography>
+        <Typography>
+          Registeret rummer flere tusinde fredede bygninger mere. Mange af dem er private hjem, og dem viser guiden ikke vej til. Vi har derfor udvalgt stederne i hånden. Nogle få er også bolig, og så står det ved stedet. Registeret fortæller ikke, om man kan komme ind, så »Kan besøges« og »Ses udefra« er vores vurdering. Ser du en fejl, må du gerne skrive til <Link href={`mailto:${contact}`}>{contact}</Link>.
+        </Typography>
+        <Typography>
+          Links til Wikipedia kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
+        </Typography>
+      </Section>}
       <Section title="Værd at besøge">
         <Typography>
-          Filteret viser de fortidsminder, som Slots- og Kulturstyrelsens register udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Vi har selv tilføjet de fem vikingeborge og de to høje i Jelling som verdensarv, fordi registeret mangler dem. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Stederne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
+          Filteret viser de fortidsminder, som Slots- og Kulturstyrelsens register udpeger som verdensarv, national eller lokal seværdighed, og dem, der har et skilt på stedet. Fredede bygninger er med, når man kan besøge dem. Vi har selv tilføjet de fem vikingeborge og de to høje i Jelling som verdensarv, fordi registeret mangler dem. Skiltet er med, fordi det gør det lettere at forstå, hvad man ser. Fortidsminderne er tegnet lidt større på kortet. Registeret er ikke fuldstændigt, og mange andre fortidsminder er også et besøg værd.
         </Typography>
       </Section>
       <Section title="Gemt og besøgt">

@@ -37,6 +37,22 @@ type Monument struct {
 	Sign       bool      `json:",omitempty"` // skilt på stedet
 	Articles   []Article `json:",omitempty"`
 	Access     *Access   `json:",omitempty"`
+	// Visit er kun sat for fredede bygninger: Inside eller Outside.
+	Visit    string    `json:",omitempty"`
+	Building *Building `json:",omitempty"`
+}
+
+// Om en fredet bygning kan besøges, eller om den kun kan ses udefra.
+const (
+	Inside  = "inside"
+	Outside = "outside"
+)
+
+// Building er det, vi kun ved om fredede bygninger.
+type Building struct {
+	Municipality string `json:",omitempty"`
+	Address      string `json:",omitempty"` // tom, hvis nogen bor der
+	Home         bool   `json:",omitempty"`
 }
 
 // Article er et link til en artikel om fortidsmindet.

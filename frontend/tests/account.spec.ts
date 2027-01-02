@@ -179,7 +179,7 @@ test("siden siger ikke, at man er logget ud, før den ved det", async ({ page })
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route("**/api/v1/meta", async (r) => { await held; await r.fallback(); });
   await page.reload();
-  await expect(page.getByRole("status", { name: "Henter fortidsminder" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Henter steder" })).toBeVisible();
   await expect(page.getByText("Du er blevet logget ud")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Mailadresse" })).toHaveCount(0);
   release();

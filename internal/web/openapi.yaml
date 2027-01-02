@@ -3,8 +3,8 @@ info:
   title: Find Fortiden
   version: "1"
   description: |
-    Beskyttede fortidsminder fra registeret Fund og Fortidsminder (Slots- og
-    Kulturstyrelsen). API'et er en prototype og kan ændre sig uden varsel.
+    Beskyttede fortidsminder fra registeret Fund og Fortidsminder og udvalgte
+    fredede bygninger (Slots- og Kulturstyrelsen). API'et er en prototype og kan ændre sig uden varsel.
     Styrelsen angiver, at dokumentationen er udgivet under CC BY-NC-ND 4.0.
 servers:
   - url: /api/v1
@@ -18,6 +18,7 @@ paths:
         - $ref: "#/components/parameters/type"
         - $ref: "#/components/parameters/period"
         - $ref: "#/components/parameters/worthVisiting"
+        - $ref: "#/components/parameters/register"
         - $ref: "#/components/parameters/bbox"
         - name: group
           in: query
@@ -43,6 +44,7 @@ paths:
         - $ref: "#/components/parameters/type"
         - $ref: "#/components/parameters/period"
         - $ref: "#/components/parameters/worthVisiting"
+        - $ref: "#/components/parameters/register"
         - $ref: "#/components/parameters/bbox"
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/pageSize"
@@ -80,6 +82,7 @@ paths:
         - $ref: "#/components/parameters/type"
         - $ref: "#/components/parameters/period"
         - $ref: "#/components/parameters/worthVisiting"
+        - $ref: "#/components/parameters/register"
         - $ref: "#/components/parameters/bbox"
       responses:
         "200":
@@ -277,8 +280,13 @@ components:
     worthVisiting:
       name: worthVisiting
       in: query
-      description: Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister.
+      description: Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister.
       schema: { type: boolean, default: false }
+    register:
+      name: register
+      in: query
+      description: Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med.
+      schema: { type: string, enum: [monuments, buildings] }
     bbox:
       name: bbox
       in: query
@@ -349,6 +357,7 @@ components:
         lat: { type: number }
         attraction: { $ref: "#/components/schemas/Attraction" }
         sign: { $ref: "#/components/schemas/Sign" }
+        visit: { $ref: "#/components/schemas/Visit" }
     Attraction:
       type: string
       description: "Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er."
@@ -356,6 +365,18 @@ components:
     Sign:
       type: boolean
       description: "Om der er et skilt på stedet ifølge registeret"
+    Visit:
+      type: string
+      description: "Kun for fredede bygninger: om man kan besøge stedet, eller om det kun ses udefra. Guidens egen vurdering."
+      enum: [inside, outside]
+    Building:
+      type: object
+      description: "Findes kun for fredede bygninger"
+      additionalProperties: false
+      properties:
+        municipality: { type: string }
+        address: { type: string, description: "Mangler, når nogen bor der, eller bygningerne har hver sin adresse" }
+        home: { type: boolean, description: "Om hele eller en del af stedet er bolig" }
     MonumentDetails:
       type: object
       required: [id, name, type, dating, period, lon, lat, museum, siteNo, protectionId, protectionZone, sourceUrl, articles]
@@ -370,17 +391,19 @@ components:
         lat: { type: number }
         attraction: { $ref: "#/components/schemas/Attraction" }
         sign: { $ref: "#/components/schemas/Sign" }
-        museum: { type: string, description: "Ansvarligt museum" }
+        visit: { $ref: "#/components/schemas/Visit" }
+        museum: { type: string, description: "Ansvarligt museum. Tomt for fredede bygninger." }
         museumUrl: { type: string, description: "Museets websted. Mangler, hvis guiden ikke kender det." }
-        siteNo: { type: string, description: "Sted- og lokalitetsnummer" }
+        siteNo: { type: string, description: "Sted- og lokalitetsnummer eller en fredet bygnings sagsnummer" }
         protectionId: { type: string, description: "Fredningsnummer. Kan være tomt." }
         protectionZone: { type: boolean, description: "Om fortidsmindet har en beskyttelseslinje" }
         sourceUrl: { type: string, description: "Den officielle registrering" }
         articles:
           type: array
-          description: "Artikler om fortidsmindet på Lex, herunder Trap Danmark"
+          description: "Artikler om stedet på Lex, herunder Trap Danmark, eller på Wikipedia"
           items: { $ref: "#/components/schemas/Article" }
         access: { $ref: "#/components/schemas/Access" }
+        building: { $ref: "#/components/schemas/Building" }
     Access:
       type: object
       description: "Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden."
@@ -456,6 +479,7 @@ components:
             period: { type: string }
             attraction: { $ref: "#/components/schemas/Attraction" }
             sign: { $ref: "#/components/schemas/Sign" }
+            visit: { $ref: "#/components/schemas/Visit" }
             group: { type: integer, description: "Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet." }
         geometry:
           type: object
@@ -498,7 +522,7 @@ components:
           type: array
           description: Kronologisk
           items: { $ref: "#/components/schemas/Count" }
-        worthVisiting: { type: integer, description: "Antal seværdigheder og steder med skilt" }
+        worthVisiting: { type: integer, description: "Antal steder, der er med i worthVisiting" }
         mapLayers: { type: boolean, description: "Om /tiles er slået til" }
         accounts: { type: boolean, description: "Om /account er slået til" }
     AccountData:

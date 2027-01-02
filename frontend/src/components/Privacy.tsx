@@ -10,7 +10,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <Typography>Du kan bruge hele guiden uden konto. Her står, hvad vi gemmer, hvis du opretter en, og hvad der bliver gemt, når du bare besøger guiden.</Typography>
       </Section>
       <Section title="Hvad vi gemmer">
-        <Typography>Har du en konto, gemmer vi din mailadresse, de fortidsminder, du har gemt eller markeret som besøgt, og hvornår du gjorde det. Listen er kun synlig for dig, når du er logget ind. Vi bruger den ikke til andet end at vise dig den, og vi giver den ikke videre til andre formål.</Typography>
+        <Typography>Har du en konto, gemmer vi din mailadresse, de steder, du har gemt eller markeret som besøgt, og hvornår du gjorde det. Listen er kun synlig for dig, når du er logget ind. Vi bruger den ikke til andet end at vise dig den, og vi giver den ikke videre til andre formål.</Typography>
       </Section>
       <Section title="Hvorfor vi må">
         <Typography>Vi behandler oplysningerne for at levere den konto, du selv har bedt om. Det er databeskyttelsesforordningens artikel 6, stk. 1, litra b.</Typography>

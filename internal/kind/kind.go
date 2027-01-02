@@ -9,6 +9,9 @@ import (
 // Other er gruppen for typer, som ikke er nævnt i members.
 const Other = "Andet"
 
+// Buildings er gruppen for fredede bygninger. Dens typer er guidens egne og står i internal/building/approved.csv.
+const Buildings = "Fredede bygninger"
+
 var members = map[string][]string{
 	"Grave og gravhøje": {
 		"Rundhøj", "Langhøj", "Gravrøse", "Tuegrav", "Megalitgrav (uspecificeret type)", "Stenkiste", "Stenbygget grav",
@@ -49,6 +52,15 @@ var members = map[string][]string{
 		"Herregårdsanlæg/Slot", "Embedsbolig", "Kælderanlæg", "Fiskebod", "Pinsebod", "Bådhus", "Kro", "Hospital",
 		"Lystanlæg", "Bageovn", "Latrin og toilet", "Affaldsgrube", "Brandplet", "Tingsted", "Rettersted", "Handel",
 		"Social og samfund, uspec undergruppe",
+	},
+	Buildings: {
+		"Slot eller palæ", "Herregård", "Landsted", "Gård eller landhus", "Præstegård",
+		"Kunstnerhus eller mindestue", "Byhus eller anden bygning", "Kirke eller kloster", "Rådhus eller tinghus",
+		"Skole eller universitet", "Hospital eller stiftelse", "Museum eller bibliotek", "Teater eller forlystelse",
+		"Sport og fritid", "Post- og telegrafbygning", "Brandstation eller sprøjtehus", "Jernbane eller lufthavn",
+		"Havn og søfart", "Fyr", "Bro eller viadukt", "Mølle", "Vand- eller elværk", "Fabrik eller værksted",
+		"Købmandsgård eller pakhus", "Handel og bank", "Kro eller hotel", "Fæstning eller kaserne",
+		"Have eller plads", "Monument",
 	},
 }
 

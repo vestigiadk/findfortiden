@@ -3,7 +3,7 @@ import { ArrowLeftIcon, CaretLineLeftIcon, CaretLineRightIcon, GpsFixIcon, Magni
 import type { MapRef } from "@vis.gl/react-maplibre";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
-import { type Filters, noFilters, type Place, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
+import { type Filters, noFilters, type Place, type Register, useGroups, useMeta, useMonument, usePlaces, usePoints } from "./api/client";
 import { useAccount } from "./account";
 import { Account } from "./components/Account";
 import { AccountData } from "./components/AccountData";
@@ -34,7 +34,7 @@ import { type LayerId, layerOf } from "./layers";
 import { follow, locate, type LocateProblem, locateProblems } from "./locate";
 import { useOnline } from "./offline";
 import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
-import { frontTitle, siteName } from "./site";
+import { frontTitle, nounFor, siteName } from "./site";
 
 // Kortbiblioteket er stort og hentes for sig, så resten af siden vises først.
 const MapView = lazy(() => import("./components/MapView"));
@@ -56,10 +56,12 @@ const mapBottom = 64;
 const edges = { boxSizing: "content-box", borderStyle: "solid", borderColor: "background.paper", borderWidth: "env(safe-area-inset-top) 0 0 env(safe-area-inset-left)" } as const;
 /** Samme bredde og kant som de andre knapper på kortet. */
 const zoomButtons = { "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 44 } } } as const;
+/** Filteret i adressen. */
+const registers: Record<string, Register> = { fortidsminder: "monuments", bygninger: "buildings" };
 const shadow = "2px 0 10px rgb(29 43 42 / 0.28)";
 
 const describeOwn = (n: number, kinds: MineKind[]) =>
-  `${formatCount(n)} ${kinds.map((k) => (k === "gemt" ? (n === 1 ? "gemt" : "gemte") : n === 1 ? "besøgt" : "besøgte")).join(" eller ")} ${n === 1 ? "fortidsminde" : "fortidsminder"}`;
+  `${formatCount(n)} ${kinds.map((k) => (k === "gemt" ? (n === 1 ? "gemt" : "gemte") : n === 1 ? "besøgt" : "besøgte")).join(" eller ")} ${nounFor(undefined, n)}`;
 
 export function App() {
   const isNarrow = useMediaQuery(narrow, { noSsr: true });
@@ -129,10 +131,10 @@ export function App() {
 
   const filters = useMemo<Filters>(() => {
     const p = new URLSearchParams(search);
-    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege"), mine: mineKinds.filter((k) => p.getAll("mine").includes(k)), unvisited: p.get("skjul") === "besoegt" && !p.getAll("mine").includes("besoegt") };
+    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege"), mine: mineKinds.filter((k) => p.getAll("mine").includes(k)), unvisited: p.get("skjul") === "besoegt" && !p.getAll("mine").includes("besoegt"), only: registers[p.get("vis") ?? ""] };
   }, [search]);
-  const { q, types, periods, worth, mine, unvisited } = filters;
-  const filtered = !!(q || types.length || periods.length || worth || mine.length || unvisited);
+  const { q, types, periods, worth, mine, unvisited, only } = filters;
+  const filtered = !!(q || types.length || periods.length || worth || mine.length || unvisited || only);
 
   useBrowserColor();
   const meta = useMeta();
@@ -157,6 +159,8 @@ export function App() {
     if (next.worth) p.set("vaerd-at-besoege", "1");
     next.mine.forEach((k) => p.append("mine", k));
     if (next.unvisited) p.set("skjul", "besoegt");
+    const show = Object.keys(registers).find((k) => registers[k] === next.only);
+    if (show) p.set("vis", show);
     if (chosenLayer) p.set("kort", chosenLayer);
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
   }, [filters, navigate, chosenLayer]);
@@ -329,24 +333,24 @@ export function App() {
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
     : mine.length ? own?.length ? describeOwn(own.length, mine) : ""
-    : total === undefined ? "" : `${formatCount(total)} ${total === 1 ? "fortidsminde " : "fortidsminder "}på kortet`;
+    : total === undefined ? "" : `${formatCount(total)} ${nounFor(only, total)} på kortet`;
 
   // Foldet sammen viser panelet kun denne linje, så den må ikke være tom, når der er noget at sige.
   const short = summary || desktop ? summary
     : position || mine.length || unvisited
-      ? points.error ? "Fortidsminderne kunne ikke hentes" : !points.data ? "Henter fortidsminder" : position ? "Ingen fortidsminder passer" : mine.length ? "Ingen af dine steder passer" : "Henter fortidsminder"
-      : list.error ? online ? "Listen kunne ikke hentes" : "Du er uden net" : "Henter fortidsminder";
+      ? points.error ? "Stederne kunne ikke hentes" : !points.data ? "Henter steder" : position ? "Ingen steder passer" : mine.length ? "Ingen af dine steder passer" : "Henter steder"
+      : list.error ? online ? "Listen kunne ikke hentes" : "Du er uden net" : "Henter steder";
 
   // Det, man også kan se uden net.
   const kept = mineKinds.filter((k) => countOf(marks, k));
   const keptNames = kept.map((k) => (k === "gemt" ? "gemte" : "besøgte")).join(" og ");
   const results = position ? (
-    points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
+    points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Stederne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !nearest ? <LoadingRows />
         : nearest.length ? <RowList groups={nearest} open={opened} onToggle={toggleGroup} members={(g) => <MonumentList group={g.first.name} rows={nearest.find((n) => n.id === g.id)?.rows ?? []} />} />
-          : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning.</Notice>
+          : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Ingen steder passer til din søgning.</Notice>
   ) : mine.length ? (
-    points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
+    points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Stederne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !own ? <LoadingRows />
         : own.length ? <>
           <MonumentList rows={own} />
@@ -354,8 +358,8 @@ export function App() {
         </>
           : mine.some((k) => countOf(marks, k))
             ? <Notice action="Fjern de andre filtre" onAction={() => change({ ...noFilters, mine })}>Ingen af dine steder passer til resten af din søgning.</Notice>
-            : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
-  ) : unvisited && points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
+            : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et sted, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
+  ) : unvisited && points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Stederne kunne ikke hentes. Tjek din forbindelse.</Notice>
   : !unvisited && list.error && !online && points.data ? (
     kept.length
       ? <Notice action={`Vis dine ${keptNames} steder`} onAction={() => change({ ...noFilters, mine: kept })}>Du er uden net. Dine {keptNames} steder, kortet omkring dem og »I nærheden« virker stadig.</Notice>
@@ -366,7 +370,7 @@ export function App() {
         points.data?.features.length
           ? <Notice action="Vis hele Danmark" onAction={showAll}>Ingen i dette udsnit af kortet, men {formatCount(points.data.features.length)} andre steder i landet.</Notice>
           : <>
-            <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change(noFilters)}>Ingen fortidsminder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
+            <Notice action={filtered ? "Ryd filtre" : undefined} onAction={() => change(noFilters)}>Ingen steder passer til din søgning. Prøv et kortere ord eller et andet sted.</Notice>
             {places.length > 0 && <Box component="section" aria-labelledby="places" sx={{ px: 2.5, pb: 2 }}>
               <Typography id="places" variant="h2" sx={{ mb: 1 }}>Vis på kortet</Typography>
               {places.map((p) => (
@@ -398,7 +402,7 @@ export function App() {
   const content = isDetails ? <Details key={id} id={id ?? 0} onBack={desktop ? back : undefined} onShow={zoomIn} /> : results;
   // Foldet sammen viser panelet, hvilket sted det handler om.
   const detailsHeader = (
-    <Box component="section" aria-label="Valgt fortidsminde" sx={{ display: "flex", alignItems: "center", height: 52, pl: 1.25, pr: 1.25, pb: 1 }}>
+    <Box component="section" aria-label="Valgt sted" sx={{ display: "flex", alignItems: "center", height: 52, pl: 1.25, pr: 1.25, pb: 1 }}>
       {snap === "peek" && selected ? <>
         <IconButton color="primary" aria-label="Tilbage til listen" onClick={back} sx={{ mr: 0.5 }}><ArrowLeftIcon size={20} /></IconButton>
         <Box sx={{ minWidth: 0 }}>

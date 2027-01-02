@@ -34,12 +34,29 @@ const marked = ["any", ["has", "attraction"], ["has", "sign"]];
 const radius = (r: number, extra: number) => ["case", marked, r + extra, r] as unknown as number;
 // Parkering og toiletter er til hjælp og må ikke tage opmærksomheden fra fortidsminderne.
 const quiet = "#61716c";
-const hitLayers = ["points"];
+// Fredede bygninger er firkanter, så de kan kendes fra fortidsminderne uden at få en farve, der ligner en periode.
+const isBuilding = ["has", "visit"] as never;
+const square = "building";
+const squareSize = 48;
+/** En firkant som afstandsfelt, så den kan få periodens farve og en skarp kant i alle størrelser. 192 er selve kanten, og hvert punkt er 32 trin. */
+function squareImage() {
+  const data = new Uint8ClampedArray(squareSize * squareSize * 4);
+  const half = squareSize / 2 - 10;
+  for (let y = 0; y < squareSize; y++) for (let x = 0; x < squareSize; x++) {
+    const [dx, dy] = [Math.abs(x + 0.5 - squareSize / 2) - half, Math.abs(y + 0.5 - squareSize / 2) - half];
+    const outside = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+    data[(y * squareSize + x) * 4 + 3] = 192 - outside * 32;
+  }
+  return { width: squareSize, height: squareSize, data };
+}
+/** Firkantens størrelse, når siden skal være lige så lang som en cirkel med den radius er bred. */
+const scale = (r: number) => (2 * r * 0.92) / (squareSize - 20);
+const hitLayers = ["points", "buildings"];
 
 type Props = {
   layer: LayerId | undefined;
   points: Points | undefined;
-  selected: (Position & { period: string }) | undefined;
+  selected: (Position & { period: string; visit?: string }) | undefined;
   spots: Spot[];
   position: Position | undefined;
   /** Knapper og panel ligger oven på kortet. */
@@ -103,7 +120,7 @@ export default function MapView({ layer, points, selected, spots, position, over
   return (
     <Map ref={mapRef} mapStyle={style} attributionControl={false} maxZoom={18} minZoom={4} dragRotate={false} touchPitch={false}
       initialViewState={readView(window.location.hash || firstHash) ?? { bounds: denmark, fitBoundsOptions: { padding: overlaid ? { top: 120, right: 8, left: 8, bottom: 64 } : 24 } }}
-      onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); setLoaded(true); report(); onReady(); }}
+      onLoad={(e) => { canvas.current = e.target.getCanvas(); canvas.current.setAttribute("aria-label", "Kort over fortidsminder og fredede bygninger. Brug listen for at vælge med tastaturet."); e.target.touchZoomRotate.disableRotation(); e.target.addImage(square, squareImage(), { sdf: true }); setLoaded(true); report(); onReady(); }}
       onMoveEnd={report} onClick={click} interactiveLayerIds={hitLayers}
       onMouseEnter={() => { if (canvas.current) canvas.current.style.cursor = "pointer"; }}
       onMouseLeave={() => { if (canvas.current) canvas.current.style.cursor = ""; }}>
@@ -113,7 +130,7 @@ export default function MapView({ layer, points, selected, spots, position, over
         </Source>
       )}
       <Source id="monuments" type="geojson" data={data}>
-        <Layer id="points" type="circle" beforeId={firstName}
+        <Layer id="points" type="circle" beforeId={firstName} filter={["!", isBuilding]}
           layout={{ "circle-sort-key": ["case", marked as never, 2, ["match", ["get", "period"], ["Oldtid, uspecificeret", "Udateret"], 0, 1]] }}
           paint={{
             "circle-color": colors.dots,
@@ -122,12 +139,22 @@ export default function MapView({ layer, points, selected, spots, position, over
             "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, grow / 3, 10, 0.75 + grow / 5, 13, 1.75],
             "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],
           }} />
+        <Layer id="buildings" type="symbol" beforeId={firstName} filter={isBuilding}
+          layout={{
+            "icon-image": square, "icon-allow-overlap": true, "icon-ignore-placement": true,
+            "icon-size": ["interpolate", ["exponential", 1.4], ["zoom"], 5, scale(1 + grow), 7, scale(1.7 + grow), 10, scale(4 + grow), 13, scale(7 + grow / 2), 17, scale(11)],
+          }}
+          paint={{
+            "icon-color": colors.dots, "icon-halo-color": colors.edge,
+            "icon-halo-width": ["interpolate", ["linear"], ["zoom"], 8, grow / 3, 10, 0.75 + grow / 5, 13, 1.75],
+            "icon-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.75, 10, 0.95],
+          }} />
       </Source>
       <Source id="me" type="geojson" data={me}>
         <Layer id="me-halo" type="circle" paint={{ "circle-radius": 16, "circle-color": "#e0a400", "circle-opacity": 0.35 }} />
         <Layer id="me" type="circle" paint={{ "circle-radius": 7, "circle-color": "#e0a400", "circle-stroke-color": colors.me, "circle-stroke-width": 2.5 }} />
       </Source>
-      {selected && <><FixedSpots spots={spots} from={selected} /><SelectedMarker at={selected} period={selected.period} /></>}
+      {selected && <><FixedSpots spots={spots} from={selected} /><SelectedMarker at={selected} period={selected.period} building={!!selected.visit} /></>}
       <HoveredMarker />
       <NavigationControl position="top-right" showCompass={false} />
       {/* Med et andet kort når kildeangivelsen helt ud under målestokken på en telefon. */}
@@ -184,7 +211,7 @@ function FixedSpots({ spots, from }: { spots: Spot[]; from: Position }) {
 }
 
 /** Det valgte fortidsminde og cirklen om det. HTML som de andre markører, så det kan ligge over dem. */
-function SelectedMarker({ at, period }: { at: Position; period: string }) {
+function SelectedMarker({ at, period, building }: { at: Position; period: string; building: boolean }) {
   const map = useMovingMap();
   const dark = useDark();
   if (!map) return null;
@@ -193,7 +220,7 @@ function SelectedMarker({ at, period }: { at: Position; period: string }) {
   return (
     <Marker longitude={at.lon} latitude={at.lat} style={{ pointerEvents: "none", zIndex: 5 }}>
       <Box data-testid="selected" sx={{ width: 42, height: 42, borderRadius: "50%", border: `4px solid ${themeColor("text-primary")}`, display: "grid", placeItems: "center" }}>
-        <Box sx={{ width: size, height: size, borderRadius: "50%", bgcolor: dark ? colorOnDark(periodOf(period).name) : periodOf(period).color, border: `2px solid ${themeColor("background-raised")}` }} />
+        <Box sx={{ width: size, height: size, borderRadius: building ? 0.25 : "50%", bgcolor: dark ? colorOnDark(periodOf(period).name) : periodOf(period).color, border: `2px solid ${themeColor("background-raised")}` }} />
       </Box>
     </Marker>
   );

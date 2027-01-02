@@ -22,6 +22,7 @@ type geoProperties struct {
 	Attraction string `json:"attraction,omitempty"`
 	Sign       bool   `json:"sign,omitempty"`
 	Group      int    `json:"group,omitempty"`
+	Visit      string `json:"visit,omitempty"`
 }
 
 type geoPoint struct {
@@ -34,7 +35,7 @@ func GeoJSON(ps []Point) ([]byte, error) {
 	round := func(v float64) float64 { return math.Round(v*1e5) / 1e5 }
 	features := make([]geoFeature, len(ps))
 	for i, p := range ps {
-		features[i] = geoFeature{"Feature", p.ID, geoProperties{p.ID, p.Name, p.Type, p.Period, p.Attraction, p.Sign, p.Group},
+		features[i] = geoFeature{"Feature", p.ID, geoProperties{p.ID, p.Name, p.Type, p.Period, p.Attraction, p.Sign, p.Group, p.Visit},
 			geoPoint{"Point", [2]float64{round(p.Lon), round(p.Lat)}}}
 	}
 	return json.Marshal(map[string]any{"type": "FeatureCollection", "features": features})

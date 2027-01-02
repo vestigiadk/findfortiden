@@ -1,6 +1,6 @@
 import {
-  AnchorIcon, BridgeIcon, CastleTurretIcon, ChurchIcon, CrossIcon, DropIcon, FlagIcon, HammerIcon, type Icon,
-  MapPinIcon, PathIcon, SignpostIcon,
+  AnchorIcon, BankIcon, BridgeIcon, BuildingsIcon, CastleTurretIcon, ChurchIcon, CrossIcon, DropIcon, FlagIcon, FactoryIcon, FireTruckIcon, GraduationCapIcon, HammerIcon, HospitalIcon, HouseLineIcon, type Icon, LighthouseIcon,
+  MapPinIcon, MaskHappyIcon, PaintBrushIcon, PathIcon, SignpostIcon, SwimmingPoolIcon, TrainIcon, TreeIcon, WarehouseIcon, WindmillIcon, BedIcon, EnvelopeSimpleIcon, BooksIcon, LightningIcon,
 } from "@phosphor-icons/react";
 import type { SVGProps } from "react";
 
@@ -23,6 +23,19 @@ const rune = glyph(<><path d="M28 220h200" /><path d="M72 220 80 80c4-52 84-64 9
 const ship = glyph(<path d="M24 128c52-72 156-72 208 0-52 72-156 72-208 0Z" strokeDasharray="4 34" strokeWidth={26} />);
 const cup = glyph(<><path d="M40 176c0-72 32-116 88-116s88 44 88 116-176 60-176 0Z" /><path d="M100 124h.1M152 116h.1M128 164h.1" strokeWidth={26} /></>);
 
+/** Typerne på fredede bygninger er guidens egne, se internal/building/approved.csv. */
+const buildings: Record<string, Glyph> = {
+  "Slot eller palæ": phosphor(CastleTurretIcon), "Herregård": phosphor(CastleTurretIcon), "Fæstning eller kaserne": phosphor(CastleTurretIcon),
+  "Landsted": phosphor(HouseLineIcon), "Gård eller landhus": phosphor(HouseLineIcon), "Præstegård": phosphor(HouseLineIcon),
+  "Kunstnerhus eller mindestue": phosphor(PaintBrushIcon), "Byhus eller anden bygning": phosphor(BuildingsIcon), "Kirke eller kloster": phosphor(ChurchIcon),
+  "Rådhus eller tinghus": phosphor(BankIcon), "Handel og bank": phosphor(BankIcon), "Skole eller universitet": phosphor(GraduationCapIcon),
+  "Hospital eller stiftelse": phosphor(HospitalIcon), "Museum eller bibliotek": phosphor(BooksIcon), "Teater eller forlystelse": phosphor(MaskHappyIcon),
+  "Sport og fritid": phosphor(SwimmingPoolIcon), "Post- og telegrafbygning": phosphor(EnvelopeSimpleIcon), "Brandstation eller sprøjtehus": phosphor(FireTruckIcon),
+  "Jernbane eller lufthavn": phosphor(TrainIcon), "Havn og søfart": phosphor(AnchorIcon), "Fyr": phosphor(LighthouseIcon), "Bro eller viadukt": phosphor(BridgeIcon),
+  "Mølle": phosphor(WindmillIcon), "Vand- eller elværk": phosphor(LightningIcon), "Fabrik eller værksted": phosphor(FactoryIcon),
+  "Købmandsgård eller pakhus": phosphor(WarehouseIcon), "Kro eller hotel": phosphor(BedIcon), "Have eller plads": phosphor(TreeIcon), "Monument": phosphor(FlagIcon),
+};
+
 const rules: [RegExp, Glyph][] = [
   [/langhøj/i, longMound],
   [/dysse|jættestue|megalit|stenkiste|stenbygget grav/i, chamber],
@@ -44,7 +57,7 @@ const rules: [RegExp, Glyph][] = [
 ];
 
 export function KindIcon({ type, size }: { type: string; size?: number }) {
-  const I = rules.find(([re]) => re.test(type))?.[1] ?? phosphor(MapPinIcon);
+  const I = buildings[type] ?? rules.find(([re]) => re.test(type))?.[1] ?? phosphor(MapPinIcon);
   return <>{I({ size })}</>;
 }
 

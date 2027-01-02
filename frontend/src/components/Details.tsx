@@ -1,7 +1,7 @@
 import { Box, Button, Link as MuiLink, Skeleton, Typography } from "@mui/material";
 import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, NavigationArrowIcon } from "@phosphor-icons/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
+import { ApiError, type MonumentDetails, noFilters, useMonument, usePoints } from "../api/client";
 import { describeDating } from "../datings";
 import { at, distance } from "../geo";
 import { articleAbout, KindIcon } from "../kinds";
@@ -15,7 +15,14 @@ import { PlaceActions } from "./PlaceActions";
 import { Visit } from "./Visit";
 import { Marks } from "./Worth";
 
-const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
+const works: Record<string, string> = { "trap.lex.dk": "Trap Danmark på Lex", "da.wikipedia.org": "Wikipedia" };
+const encyclopedia = (url: string) => works[new URL(url).hostname] ?? "Lex – Danmarks Nationalleksikon";
+
+/** Mange fredede bygninger er private hjem. Guiden må ikke få nogen til at gå tættere på end vejen. */
+function visitAdvice(visit: NonNullable<MonumentDetails["visit"]>, home: boolean) {
+  if (visit === "inside") return `Bygningen er fredet. Tjek åbningstiderne, før du tager afsted.${home ? " En del af stedet er privat bolig, så følg skiltene, og vis hensyn." : ""}`;
+  return home ? "Her bor nogen. Se bygningen fra vejen, og vis hensyn til dem, der bor der." : "Bygningen er fredet og kan ses udefra. Den kan ligge på privat grund, så følg skilte og adgangsregler.";
+}
 
 /** Kun ord, der ikke kan stå på en linje, skal deles. Registeret skriver navne som »Lille Hareskov//Afd. 126«. */
 const longWord = (name: string) => name.split(/[\s/-]+/).some((w) => w.length > 15);
@@ -53,14 +60,21 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
   if (error) {
     const missing = error instanceof ApiError && error.status === 404;
     return <>{back}<Notice action={missing ? undefined : "Prøv igen"} onAction={() => refetch()}>
-      {missing ? "Fortidsmindet findes ikke. Det kan være fjernet fra registeret." : online ? "Fortidsmindet kunne ikke hentes. Tjek din forbindelse." : "Du er uden net. Gemmer du et sted eller markerer det som besøgt, mens du har forbindelse, kan du også læse om det her uden."}
+      {missing ? "Stedet findes ikke. Det kan være fjernet fra registeret." : online ? "Stedet kunne ikke hentes. Tjek din forbindelse." : "Du er uden net. Gemmer du et sted eller markerer det som besøgt, mens du har forbindelse, kan du også læse om det her uden."}
     </Notice></>;
   }
-  if (!m) return <>{back}<Box sx={{ px: 2.5 }} role="status" aria-label="Henter fortidsmindet"><Skeleton height={56} width="70%" /><Skeleton /><Skeleton width="60%" /></Box></>;
+  if (!m) return <>{back}<Box sx={{ px: 2.5 }} role="status" aria-label="Henter stedet"><Skeleton height={56} width="70%" /><Skeleton /><Skeleton width="60%" /></Box></>;
 
   const p = periodOf(m.period);
   const article = articleAbout(m.type);
-  const facts: [string, ReactNode][] = [
+  const { building } = m;
+  const facts: [string, ReactNode][] = building ? [
+    ["Byggeår i BBR", m.dating],
+    ["Adresse", building.address],
+    ["Kommune", building.municipality],
+    ["Sagsnummer", m.siteNo],
+    ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
+  ] : [
     ["Datering i registeret", m.dating || "Ikke angivet"],
     ["Ansvarligt museum", m.museumUrl ? <MuiLink key="museum" href={m.museumUrl} target="_blank" rel="noreferrer">{m.museum}</MuiLink> : m.museum || "Ikke angivet"],
     ["Koordinater", `${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}`],
@@ -74,10 +88,10 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
           <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", bgcolor: p.color, color: "#fff", display: "grid", placeItems: "center" }}><KindIcon type={m.type} size={30} /></Box>
           <Box>
             <Typography sx={{ fontWeight: 600 }}>{m.type}</Typography>
-            <Typography color="text.secondary">{describeDating(m.dating, m.period)}</Typography>
+            <Typography color="text.secondary">{building ? m.dating : describeDating(m.dating, m.period)}</Typography>
           </Box>
         </Box>
-        <Marks attraction={m.attraction} sign={m.sign} />
+        <Marks attraction={m.attraction} sign={m.sign} visit={m.visit} />
         {article && (
           <MuiLink href={article.url} target="_blank" rel="noreferrer" sx={{ display: "inline-flex", alignItems: "center", gap: 1.25, mt: 1, minHeight: 44 }}>
             <BookOpenTextIcon size={22} aria-hidden style={{ flexShrink: 0 }} />Læs om {article.about} på Lex
@@ -90,7 +104,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
         {usesMapApp() && <MuiLink href={osmUrl(m)} target="_blank" rel="noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Vis på OpenStreetMap</MuiLink>}
         {m.access && <Visit access={m.access} />}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
-          Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler.
+          {m.visit ? visitAdvice(m.visit, !!building?.home) : "Fortidsmindet er beskyttet og må ikke ændres eller beskadiges. Det kan ligge på privat grund, så følg skilte og adgangsregler."}
         </Typography>
         {m.articles.length > 0 && <>
           <Typography variant="h2" sx={{ mt: 3 }}>Læs mere</Typography>
@@ -110,7 +124,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
         </>}
       </Box>
       {neighbours.length > 0 && <>
-        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre fortidsminder tæt på</Typography>
+        <Typography variant="h2" sx={{ px: 2.5, mt: 2.5, mb: 0.5 }}>Andre steder tæt på</Typography>
         <MonumentList rows={neighbours} />
       </>}
       <Box sx={{ px: 2.5 }}>

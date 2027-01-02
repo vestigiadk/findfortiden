@@ -1,7 +1,7 @@
-import { Box, Button, Checkbox, Collapse, IconButton, InputBase, Popover, Typography } from "@mui/material";
+import { Box, Button, Checkbox, Collapse, IconButton, InputBase, Popover, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMemo, useRef, useState } from "react";
-import type { TypeCount } from "../api/client";
+import type { Filters, Register, TypeCount } from "../api/client";
 import { formatCount } from "../geo";
 import { KindIcon } from "../kinds";
 import { type Choices, isChosen, stateOf, toggle, toggleGroup } from "../selection";
@@ -17,29 +17,36 @@ export function groupTypes(types: TypeCount[]): Group[] {
   return groups.sort((a, b) => Number(a.name === "Andet") - Number(b.name === "Andet") || b.count - a.count);
 }
 
-type Props = { types: TypeCount[]; chosen: string[]; onChange: (types: string[]) => void };
+/** Gruppen med fredede bygninger. Navnet kommer fra internal/kind/kind.go. */
+const buildings = "Fredede bygninger";
+export const registerLabels: Record<Register, string> = { monuments: "Fortidsminder", buildings };
 
-export function TypePicker({ types, chosen, onChange }: Props) {
+type Change = (change: Pick<Filters, "types"> | Pick<Filters, "types" | "only">) => void;
+type Props = { types: TypeCount[]; chosen: string[]; only: Register | undefined; onChange: Change };
+
+export function TypePicker({ types, chosen, only, onChange }: Props) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const label = chosen.length === 0 ? "Type" : chosen.length === 1 ? chosen[0] : `${chosen.length} valgt`;
+  const label = chosen.length === 0 ? (only ? registerLabels[only] : "Type") : chosen.length === 1 ? chosen[0] : `${chosen.length} valgt`;
   return (
     <>
       <Button ref={anchor} variant="outlined" color="inherit" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         endIcon={<CaretDownIcon size={16} aria-hidden />}
-        sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", bgcolor: "background.raised", borderColor: "#8a9791", fontWeight: chosen.length ? 600 : 400, px: 1.5 }}>
+        sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", bgcolor: "background.raised", borderColor: "#8a9791", fontWeight: chosen.length || only ? 600 : 400, px: 1.5 }}>
         <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
       </Button>
       <Popover open={open} anchorEl={anchor.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         slotProps={{ paper: { "aria-label": "Vælg typer", role: "dialog", sx: { width: 350, maxWidth: "calc(100vw - 32px)", mt: 0.5, display: "flex", flexDirection: "column", maxHeight: "min(620px, calc(100dvh - 32px))" } } }}>
-        <Panel types={types} chosen={chosen} onChange={onChange} onClose={() => setOpen(false)} />
+        <Panel types={types} chosen={chosen} only={only} onChange={onChange} onClose={() => setOpen(false)} />
       </Popover>
     </>
   );
 }
 
-function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => void }) {
+function Panel({ types: all, chosen, only, onChange, onClose }: Props & { onClose: () => void }) {
   const [text, setText] = useState("");
+  const both = all.some((t) => t.group === buildings);
+  const types = useMemo(() => (only ? all.filter((t) => (t.group === buildings) === (only === "buildings")) : all), [all, only]);
   const groups = useMemo(() => groupTypes(types), [types]);
   // Grupper med enkelte valgte typer er foldet ud fra start, så valgene kan ses.
   const [unfolded, setUnfolded] = useState(() => new Set(groups.filter((g) => stateOf(chosen, g) === "mixed").map((g) => g.name)));
@@ -52,6 +59,14 @@ function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => vo
   }).filter((x) => x.types.length);
   return (
     <>
+      {(both || only) && (
+        <ToggleButtonGroup exclusive fullWidth size="small" color="primary" aria-label="Vis" value={only ?? "all"} sx={{ p: 1, pb: 0.5, flexShrink: 0 }}
+          onChange={(_, next: Register | "all" | null) => { if (next) onChange({ types: [], only: next === "all" ? undefined : next }); }}>
+          {([["all", "Alt"], ["monuments", registerLabels.monuments], ["buildings", "Bygninger"]] as const).map(([value, name]) => (
+            <ToggleButton key={value} value={value} sx={{ minHeight: 44, textTransform: "none", color: "text.primary" }}>{name}</ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      )}
       <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder="Find en type" autoFocus={!window.matchMedia("(pointer: coarse)").matches /* Ellers dækker tastaturet typerne. */}
         inputProps={{ "aria-label": "Find en type" }} startAdornment={<MagnifyingGlassIcon size={18} aria-hidden style={{ marginRight: 10, flexShrink: 0 }} />}
         sx={{ height: 48, flexShrink: 0, px: 2, borderBottom: 1, borderColor: "divider", "& input:focus-visible": { outline: "none" } }} />
@@ -63,7 +78,7 @@ function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => vo
           return (
             <Box key={g.name} role="group" aria-label={g.name}>
               <Box sx={{ display: "flex", alignItems: "center", pr: 0.5 }}>
-                <Choice name={g.name} count={g.count} checked={state === true} mixed={state === "mixed"} bold onChange={() => onChange(toggleGroup(chosen, g))} />
+                <Choice name={g.name} count={g.count} checked={state === true} mixed={state === "mixed"} bold onChange={() => onChange({ types: toggleGroup(chosen, g) })} />
                 <IconButton disabled={!!needle} sx={{ "&.Mui-disabled": { opacity: 0 } }} aria-label={`${isOpen ? "Skjul" : "Vis"} typer i ${g.name}`} aria-expanded={isOpen} aria-controls={id} color="inherit"
                   onClick={() => setUnfolded((s) => { const next = new Set(s); if (!next.delete(g.name)) next.add(g.name); return next; })}>
                   <CaretDownIcon size={18} style={{ rotate: isOpen ? "180deg" : "none" }} />
@@ -72,7 +87,7 @@ function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => vo
               <Collapse in={isOpen} id={id} timeout={150} unmountOnExit>
                 {rows.map((t) => (
                   <Box key={t.name} sx={{ pl: 2.5, pr: 5.5, display: "flex" }}>
-                    <Choice name={t.name} count={t.count} icon checked={isChosen(chosen, t.name, g)} onChange={() => onChange(toggle(chosen, t.name, g))} />
+                    <Choice name={t.name} count={t.count} icon checked={isChosen(chosen, t.name, g)} onChange={() => onChange({ types: toggle(chosen, t.name, g) })} />
                   </Box>
                 ))}
               </Collapse>
@@ -82,7 +97,7 @@ function Panel({ types, chosen, onChange, onClose }: Props & { onClose: () => vo
         {!shown.length && <Typography sx={{ px: 2, py: 1.5 }}>Ingen typer matcher »{text.trim()}«.</Typography>}
       </Box>
       <Box sx={{ display: "flex", justifyContent: "space-between", p: 1, flexShrink: 0, borderTop: 1, borderColor: "divider" }}>
-        <Button disabled={!chosen.length} onClick={() => onChange([])}>Ryd typer</Button>
+        <Button disabled={!chosen.length} onClick={() => onChange({ types: [] })}>Ryd typer</Button>
         <Button variant="contained" onClick={onClose}>Færdig</Button>
       </Box>
     </>

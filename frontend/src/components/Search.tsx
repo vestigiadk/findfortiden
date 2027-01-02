@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Filters, type Place, type TypeCount, usePlaces } from "../api/client";
 import { mineLabels, unvisitedLabel } from "../mine";
 import { labelOf, periodOf } from "../periods";
-import { TypePicker } from "./TypePicker";
+import { registerLabels, TypePicker } from "./TypePicker";
 import { worthLabel } from "./Worth";
 
 type Props = {
@@ -20,7 +20,7 @@ const placeKinds = { city: "By", town: "By", village: "Landsby", suburb: "Bydel"
 export const describePlace = ({ kind, municipality }: Place) => (municipality ? `${placeKinds[kind]} i ${municipality}` : placeKinds[kind]);
 export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
 
-/** Søger på fortidsminder, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
+/** Søger på fortidsminder og fredede bygninger, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
 export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
   // Feltets egne søgninger, som endnu ikke er kommet tilbage som value. Brugeren kan have skrevet videre imens,
@@ -61,7 +61,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
         )}
         renderInput={({ slotProps }) => (
           <InputBase fullWidth ref={slotProps.input.ref} placeholder="Søg efter sted, type eller nummer"
-            inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter fortidsminder", maxLength: 100, enterKeyHint: "search" }}
+            inputProps={{ ...slotProps.htmlInput, "aria-label": "Søg efter steder", maxLength: 100, enterKeyHint: "search" }}
             sx={{ height: 46, px: 1.25, "& input:focus-visible": { outline: "none" } }}
             startAdornment={<InputAdornment position="start"><MagnifyingGlassIcon size={22} aria-hidden /></InputAdornment>}
             endAdornment={text && <IconButton aria-label="Ryd søgning" onClick={() => { setText(""); send(""); }} sx={{ width: 44, height: 44, mr: -1 }}><XIcon size={18} /></IconButton>} />
@@ -73,7 +73,7 @@ export function SearchField({ value, onChange, onPlace }: { value: string; onCha
 export function FilterBar({ filters, types, near, locating, onChange, onNear }: Props) {
   return (
     <Box sx={{ display: "flex", gap: 1 }}>
-      <TypePicker types={types} chosen={filters.types} onChange={(t) => onChange({ types: t })} />
+      <TypePicker types={types} chosen={filters.types} only={filters.only} onChange={onChange} />
       <Button variant={near ? "contained" : "outlined"} aria-pressed={near} onClick={onNear} loading={locating} loadingPosition="start"
         startIcon={<GpsFixIcon size={20} aria-hidden />} sx={{ whiteSpace: "nowrap", bgcolor: near ? undefined : "background.raised" }}>
         I nærheden
@@ -88,6 +88,7 @@ export function FilterTags({ filters, oneLine = false, brief = false, onChange }
     ...(brief ? [] : filters.mine).map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
     ...(filters.unvisited && !brief ? [{ key: "unvisited", label: unvisitedLabel, color: undefined, change: { unvisited: false } }] : []),
     ...(filters.worth && !brief ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
+    ...(filters.only ? [{ key: "only", label: registerLabels[filters.only], color: undefined, change: { only: undefined } }] : []),
     ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
     ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: undefined, change: { types: filters.types.filter((x) => x !== t) } })),
   ];
@@ -100,7 +101,7 @@ export function FilterTags({ filters, oneLine = false, brief = false, onChange }
           <IconButton size="small" aria-label={`Fjern ${t.label}`} onClick={() => onChange(t.change)} sx={{ color: "inherit", width: 34, height: 34 }}><XIcon size={15} /></IconButton>
         </Box>
       ))}
-      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [], worth: false, mine: [], unvisited: false })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
+      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [], worth: false, mine: [], unvisited: false, only: undefined })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
     </Box>
   );
 }

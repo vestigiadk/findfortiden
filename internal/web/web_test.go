@@ -39,17 +39,26 @@ func (f *fake) Named(context.Context, []int) (map[int]store.Named, error) {
 	return map[int]store.Named{1: {Name: one.Name, Type: one.Type}}, f.err
 }
 func (f *fake) Get(_ context.Context, id int) (store.Monument, error) {
+	if id == 3 {
+		b := one
+		b.Name, b.Visit, b.Dating = "Møllen", "inside", "Opført 1700"
+		return b, f.err
+	}
 	if id != 1 {
 		return store.Monument{}, store.ErrNotFound
 	}
 	return one, f.err
 }
-func (f *fake) Extras(context.Context, int) ([]wfs.Article, *wfs.Access, error) {
+func (f *fake) Extras(context.Context, int) (store.Extras, error) {
 	near := &wfs.Facility{Distance: 120, Lon: 8.55, Lat: 56.88, Wheelchair: "yes"}
-	return []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}}, &wfs.Access{Parking: near, Toilet: near, WheelchairToilet: near, Site: &wfs.Site{Name: "Kraghøj", Wheelchair: "no"}}, f.err
+	return store.Extras{
+		Articles: []wfs.Article{{Title: "Kraghøj", URL: "https://trap.lex.dk/Kraghøj"}},
+		Access:   &wfs.Access{Parking: near, Toilet: near, WheelchairToilet: near, Site: &wfs.Site{Name: "Kraghøj", Wheelchair: "no"}},
+		Building: &wfs.Building{Municipality: "Skive", Address: "Vej 1", Home: true},
+	}, f.err
 }
 func (f *fake) Points(context.Context, store.Filter) ([]store.Point, error) {
-	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Group: 7, Lon: 8.123456789, Lat: 56}}, f.err
+	return []store.Point{{ID: 1, Name: one.Name, Attraction: "world", Sign: true, Group: 7, Visit: "outside", Lon: 8.123456789, Lat: 56}}, f.err
 }
 func (f *fake) Periods(context.Context) (map[string]int, error) {
 	return map[string]int{"Middelalder": 2, "Stenalder": 1}, f.err
@@ -211,5 +220,12 @@ func TestOtherHostsRedirect(t *testing.T) {
 		if got := w.Header().Get("Location"); w.Code != want || got != c.want {
 			t.Errorf("%s%s: fik %d til %q, ventede %d til %q", c.host, c.path, w.Code, got, want, c.want)
 		}
+	}
+}
+
+func TestBuildingPageHasItsOwnMetadata(t *testing.T) {
+	body := get(t, &fake{}, "/fortidsminde/3").Body.String()
+	if !strings.Contains(body, "<title>Møllen – Find Fortiden</title>") || !strings.Contains(body, "Fredet bygning. Opført 1700.") {
+		t.Errorf("forkert titel: %s", body)
 	}
 }

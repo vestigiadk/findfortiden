@@ -11,7 +11,8 @@ export type TypeCount = components["schemas"]["TypeCount"];
 export type Group = components["schemas"]["Group"];
 export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
-export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[]; /** Skjul de besøgte. */ unvisited: boolean };
+export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[]; /** Skjul de besøgte. */ unvisited: boolean; /** Kun det ene register. */ only?: Register };
+export type Register = "monuments" | "buildings";
 
 export const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -24,7 +25,7 @@ function unwrap<T>(r: { data?: T; error?: { detail?: string }; response: Respons
   return r.data;
 }
 
-const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.types : undefined, period: f.periods.length ? f.periods.flatMap(membersOf) : undefined, worthVisiting: f.worth || undefined });
+const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.types : undefined, period: f.periods.length ? f.periods.flatMap(membersOf) : undefined, worthVisiting: f.worth || undefined, register: f.only });
 
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });
@@ -35,7 +36,7 @@ export const noFilters: Filters = { q: "", types: [], periods: [], worth: false,
  * Kortets punkter. Serveren søger kun på fritekst. Resten filtreres her,
  * så kortet skifter med det samme.
  */
-export function usePoints({ q, types, periods, worth, mine, unvisited }: Filters) {
+export function usePoints({ q, types, periods, worth, mine, unvisited, only }: Filters) {
   const marks = useMine();
   // Kun når der filtreres på dem, skal et nyt mærke give nye punkter.
   const marked = mine.length || unvisited ? marks : undefined;
@@ -46,7 +47,7 @@ export function usePoints({ q, types, periods, worth, mine, unvisited }: Filters
   });
   const { data: meta, error: metaError, refetch: refetchMeta } = useMeta();
   const data = useMemo(() => {
-    if (!all || (!types.length && !periods.length && !worth && !marked)) return all;
+    if (!all || (!types.length && !periods.length && !worth && !marked && !only)) return all;
     if (types.length && !meta) return undefined; // Grupperne kendes først, når meta er hentet.
     const wantedPeriods = new Set(periods.flatMap(membersOf));
     const chosen = new Set(types);
@@ -54,9 +55,9 @@ export function usePoints({ q, types, periods, worth, mine, unvisited }: Filters
     return {
       ...all,
       features: all.features.filter(({ id, properties: p }) =>
-        (!marked || ((!mine.length || mine.some((kind) => marked[kind][id])) && !(unvisited && marked.besoegt[id]))) && (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+        (!marked || ((!mine.length || mine.some((kind) => marked[kind][id])) && !(unvisited && marked.besoegt[id]))) && (!worth || p.attraction || p.sign || p.visit === "inside") && (!only || !!p.visit === (only === "buildings")) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
     };
-  }, [all, meta, types, periods, worth, mine, unvisited, marked]);
+  }, [all, meta, types, periods, worth, mine, unvisited, marked, only]);
   const needsMeta = types.length > 0 && !meta;
   return {
     data, isPlaceholderData, error: error ?? (needsMeta ? metaError : null),
