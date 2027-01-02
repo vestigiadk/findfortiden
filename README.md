@@ -2,7 +2,7 @@
 
 En online guide til Danmarks fortidsminder for historieinteresserede, der vil ud og opleve de fysiske spor af Danmarks fortid. Kortet er guidens omdrejningspunkt.
 
-Prototypen gør alle beskyttede fortidsminder og 1.173 udvalgte fredede bygninger tilgængelige via opslag og kortsøgning. Guiden bruger indtil videre ingen billeder.
+Prototypen gør alle beskyttede fortidsminder, 1.173 udvalgte fredede bygninger og knap 2.500 kirker tilgængelige via opslag og kortsøgning. Guiden bruger indtil videre ingen billeder.
 
 ## Kom i gang
 
@@ -87,6 +87,18 @@ Styrelsen [skriver](https://slks.dk/omraader/kulturarv/databaserne/rettigheder-t
 - **Kun godkendte steder:** registeret rummer tusindvis af private hjem og har intet felt for adgang eller seværdighed. Guiden henter derfor kun de 1.173 sager i `internal/building/approved.csv`, som er gennemgået i hånden. En ny fredning vises ikke, før den er tilføjet der. Filen har sagens nummer og vores egne oplysninger: type, »Kan besøges« eller »Ses udefra«, om nogen bor der, artikel på Wikipedia (via Wikidata, CC0) og i få tilfælde et punkt ved en offentlig parkeringsplads eller et museum (OpenStreetMap, ODbL) i stedet for ved et hjem. Styrelsens data ligger ikke i repoet.
 - **Hjem:** adressen vises ikke, og de er kun med i »Værd at besøge«, hvis stedet kan besøges.
 - **Id** er sagens nummer plus en milliard, så de ikke støder sammen med fortidsmindernes.
+
+### Kirker (Wikidata, Wikipedia og Danmarks Kirker)
+
+Kirkerne ligger i `internal/church/churches.csv` og følger med programmet, så importen ikke afhænger af en kilde mere. Opgjort 2. januar 2027.
+
+- **Wikidata** (CC0) har leveret navn, kommune, punkt, Lex-id og titlen på artiklen på dansk Wikipedia. Udtrækket er de emner i Danmark, der er en kirke eller en undertype.
+- **Udeladt:** kirker, der er revet ned eller solgt, og steder, der ikke kunne genfindes i OpenStreetMap og ikke blev bekræftet på anden måde. Kirker, der allerede er med som fredede bygninger, er ikke med to gange.
+- **Byggeår** er fra feltet »bygget« på Wikipedia og ellers fra Wikidata. De er usikre, så listen har kun et omtrentligt tidspunkt, der begynder med »Formentlig«. Er kilderne uenige, eller mangler året, står der »Byggeår ukendt«.
+- **[Danmarks Kirker](https://danmarkskirker.natmus.dk/)** er Nationalmuseets værk og dækker cirka to tredjedele af landets kirker. Guiden linker til kirkens side og henter intet derfra. Linkene er fundet ud fra navn og postnummer.
+- **Id** er nummeret i Wikidata plus 1,5 milliarder. Behold derfor nummeret, hvis en kirke rettes, så gemte steder ikke forsvinder.
+
+Listen vedligeholdes i hånden. En rettelse vises efter næste import.
 
 ### Lex (Danmarks Nationalleksikon og Trap Danmark)
 

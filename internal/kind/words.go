@@ -77,6 +77,11 @@ var words = map[string]string{
 	"Fæstning eller kaserne":        "fæstninger forter kaserner krudthuse",
 	"Have eller plads":              "haver parker pladser",
 	"Monument":                      "monumenter statuer",
+	// Kirker.
+	"Kirkebygning":         "kirker",
+	"Domkirke":             "domkirker kirker",
+	"Rundkirke":            "rundkirker kirker",
+	"Kapel eller kirkesal": "kapeller kirkesale kirker",
 }
 
 // Words returnerer de almindelige ord for en anlægstype.

@@ -57,7 +57,7 @@ const edges = { boxSizing: "content-box", borderStyle: "solid", borderColor: "ba
 /** Samme bredde og kant som de andre knapper på kortet. */
 const zoomButtons = { "& .maplibregl-ctrl-group:not(:empty)": { boxShadow: "none", border: "2px solid", borderColor: "text.primary", borderRadius: 1.5, overflow: "hidden", "& button": { width: 40, height: 44 } } } as const;
 /** Filteret i adressen. */
-const registers: Record<string, Register> = { fortidsminder: "monuments", bygninger: "buildings" };
+const registers: Record<string, Register> = { fortidsminder: "monuments", bygninger: "buildings", kirker: "churches" };
 const shadow = "2px 0 10px rgb(29 43 42 / 0.28)";
 
 const describeOwn = (n: number, kinds: MineKind[]) =>

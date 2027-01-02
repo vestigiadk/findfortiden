@@ -20,7 +20,7 @@ const placeKinds = { city: "By", town: "By", village: "Landsby", suburb: "Bydel"
 export const describePlace = ({ kind, municipality }: Place) => (municipality ? `${placeKinds[kind]} i ${municipality}` : placeKinds[kind]);
 export const placeKey = (p: Place) => `${p.name}${p.kind}${p.west}${p.north}`;
 
-/** Søger på fortidsminder og fredede bygninger, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
+/** Søger på fortidsminder, fredede bygninger og kirker, mens man skriver, og foreslår byer, øer og kommuner, som kortet kan flyttes til. */
 export function SearchField({ value, onChange, onPlace }: { value: string; onChange: (q: string) => void; onPlace: (place: Place) => void }) {
   const [text, setText] = useState(value);
   // Feltets egne søgninger, som endnu ikke er kommet tilbage som value. Brugeren kan have skrevet videre imens,

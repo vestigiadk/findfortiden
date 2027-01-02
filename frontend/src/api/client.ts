@@ -12,7 +12,8 @@ export type Group = components["schemas"]["Group"];
 export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
 export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[]; /** Skjul de besøgte. */ unvisited: boolean; /** Kun det ene register. */ only?: Register };
-export type Register = "monuments" | "buildings";
+export type Register = "monuments" | "buildings" | "churches";
+export const registerOf = (m: Pick<Monument, "visit" | "church">): Register => (m.church ? "churches" : m.visit ? "buildings" : "monuments");
 
 export const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -55,7 +56,7 @@ export function usePoints({ q, types, periods, worth, mine, unvisited, only }: F
     return {
       ...all,
       features: all.features.filter(({ id, properties: p }) =>
-        (!marked || ((!mine.length || mine.some((kind) => marked[kind][id])) && !(unvisited && marked.besoegt[id]))) && (!worth || p.attraction || p.sign || p.visit === "inside") && (!only || !!p.visit === (only === "buildings")) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+        (!marked || ((!mine.length || mine.some((kind) => marked[kind][id])) && !(unvisited && marked.besoegt[id]))) && (!worth || p.attraction || p.sign || p.visit === "inside") && (!only || registerOf(p) === only) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
     };
   }, [all, meta, types, periods, worth, mine, unvisited, marked, only]);
   const needsMeta = types.length > 0 && !meta;

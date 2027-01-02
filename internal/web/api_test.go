@@ -68,6 +68,8 @@ func TestAPIFollowsContract(t *testing.T) {
 		{"/api/v1/monuments?group=7", &fake{}, 200},
 		{"/api/v1/monuments?group=x", &fake{}, 400},
 		{"/api/v1/monuments?register=buildings", &fake{}, 200},
+		{"/api/v1/monuments?register=churches", &fake{}, 200},
+		{"/api/v1/monuments/4", &fake{}, 200},
 		{"/api/v1/monuments?register=x", &fake{}, 400},
 		{"/api/v1/groups?worthVisiting=true&page=2&pageSize=10", &fake{}, 200},
 		{"/api/v1/groups?pageSize=0", &fake{}, 400},

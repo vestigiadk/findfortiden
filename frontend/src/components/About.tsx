@@ -11,7 +11,9 @@ import { vestigiaUrl } from "./Vestigia";
 export function About({ onBack }: { onBack: () => void }) {
   const { data } = useMeta();
   const dark = useDark();
-  const buildings = data?.types.filter((t) => t.group === "Fredede bygninger").reduce((sum, t) => sum + t.count, 0) ?? 0;
+  const countIn = (group: string) => data?.types.filter((t) => t.group === group).reduce((sum, t) => sum + t.count, 0) ?? 0;
+  const buildings = countIn("Fredede bygninger");
+  const churches = countIn("Kirker");
   const updated = data?.updatedAt && new Intl.DateTimeFormat("da-DK", { dateStyle: "long" }).format(new Date(data.updatedAt));
   return (
     <Page title={siteName} tab="Om guiden" onBack={onBack}>
@@ -28,7 +30,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Data">
         <Typography>
-          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total - buildings)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er ikke en officiel tjeneste.
+          På Find Fortiden kan du finde {data ? `alle ${formatCount(data.total - buildings - churches)}` : "Danmarks"} beskyttede fortidsminder, der står i Slots- og Kulturstyrelsens officielle register. Guiden er ikke en officiel tjeneste.
         </Typography>
         <Typography>
           Oplysningerne kommer fra <Link href="https://kulturarv.slks.dk/">Fund og Fortidsminder</Link>, som Slots- og Kulturstyrelsen og de arkæologiske museer vedligeholder.{updated && ` De er senest hentet ${updated}.`} Styrelsen angiver, at dokumentationen er udgivet under <Link href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.da">CC BY-NC-ND 4.0</Link>. Grupperingen af typerne er guidens egen. Det samme er samlingen i listen af fortidsminder med samme navn, som ligger tæt på hinanden.
@@ -46,6 +48,14 @@ export function About({ onBack }: { onBack: () => void }) {
         </Typography>
         <Typography>
           Links til Wikipedia kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>.
+        </Typography>
+      </Section>}
+      {churches > 0 && <Section title="Kirker">
+        <Typography>
+          Guiden viser {formatCount(churches)} kirker. På kortet er de kors. Navne, placering og links kommer fra <Link href="https://www.wikidata.org/">Wikidata</Link>. Nogle få fredede kirker står i stedet under fredede bygninger, og kirkeruiner og kirketomter under fortidsminder.
+        </Typography>
+        <Typography>
+          Byggeårene kommer fra Wikipedia og Wikidata og er usikre. Derfor viser guiden kun et omtrentligt tidspunkt, og mange kirker er bygget om flere gange. Den grundige beskrivelse finder du i Nationalmuseets værk <Link href="https://danmarkskirker.natmus.dk/">Danmarks Kirker</Link>, som guiden linker til, når kirken er med dér. Ser du en fejl, må du gerne skrive til <Link href={`mailto:${contact}`}>{contact}</Link>.
         </Typography>
       </Section>}
       <Section title="Værd at besøge">

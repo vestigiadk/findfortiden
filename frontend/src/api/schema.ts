@@ -312,6 +312,7 @@ export interface components {
             attraction?: components["schemas"]["Attraction"];
             sign?: components["schemas"]["Sign"];
             visit?: components["schemas"]["Visit"];
+            church?: components["schemas"]["Church"];
         };
         /**
          * @description Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er.
@@ -325,6 +326,8 @@ export interface components {
          * @enum {string}
          */
         Visit: "inside" | "outside";
+        /** @description Om stedet er fra guidens egen liste over kirker. Dateringen er så fra Wikipedia eller Wikidata og er usikker. */
+        Church: boolean;
         /** @description Findes kun for fredede bygninger */
         Building: {
             municipality?: string;
@@ -344,22 +347,25 @@ export interface components {
             attraction?: components["schemas"]["Attraction"];
             sign?: components["schemas"]["Sign"];
             visit?: components["schemas"]["Visit"];
-            /** @description Ansvarligt museum. Tomt for fredede bygninger. */
+            church?: components["schemas"]["Church"];
+            /** @description Ansvarligt museum. Tomt for fredede bygninger og kirker. */
             museum: string;
             /** @description Museets websted. Mangler, hvis guiden ikke kender det. */
             museumUrl?: string;
-            /** @description Sted- og lokalitetsnummer eller en fredet bygnings sagsnummer */
+            /** @description Sted- og lokalitetsnummer en fredet bygnings sagsnummer eller en kirkes nummer i Wikidata */
             siteNo: string;
             /** @description Fredningsnummer. Kan være tomt. */
             protectionId: string;
             /** @description Om fortidsmindet har en beskyttelseslinje */
             protectionZone: boolean;
-            /** @description Den officielle registrering */
+            /** @description Den officielle registrering eller kirkens side på Wikidata */
             sourceUrl: string;
-            /** @description Artikler om stedet på Lex, herunder Trap Danmark, eller på Wikipedia */
+            /** @description Artikler om stedet på Lex, herunder Trap Danmark, på Wikipedia eller i Danmarks Kirker */
             articles: components["schemas"]["Article"][];
             access?: components["schemas"]["Access"];
             building?: components["schemas"]["Building"];
+            /** @description Kirkens kommune. Findes kun for kirker. */
+            municipality?: string;
         };
         /** @description Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden. */
         Access: {
@@ -412,6 +418,7 @@ export interface components {
                 attraction?: components["schemas"]["Attraction"];
                 sign?: components["schemas"]["Sign"];
                 visit?: components["schemas"]["Visit"];
+                church?: components["schemas"]["Church"];
                 /** @description Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet. */
                 group?: number;
             };
@@ -542,8 +549,8 @@ export interface components {
         period: string[];
         /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
         worthVisiting: boolean;
-        /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
-        register: "monuments" | "buildings";
+        /** @description Kun fortidsminder, fredede bygninger eller kirker. Uden den kommer alle med. */
+        register: "monuments" | "buildings" | "churches";
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
         page: number;
@@ -566,7 +573,7 @@ export interface operations {
                 period?: components["parameters"]["period"];
                 /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
-                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                /** @description Kun fortidsminder, fredede bygninger eller kirker. Uden den kommer alle med. */
                 register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
@@ -605,7 +612,7 @@ export interface operations {
                 period?: components["parameters"]["period"];
                 /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
-                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                /** @description Kun fortidsminder, fredede bygninger eller kirker. Uden den kommer alle med. */
                 register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
@@ -666,7 +673,7 @@ export interface operations {
                 period?: components["parameters"]["period"];
                 /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
-                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                /** @description Kun fortidsminder, fredede bygninger eller kirker. Uden den kommer alle med. */
                 register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];

@@ -72,6 +72,7 @@ type Monument struct {
 	Attraction     string // world, national, local eller tom
 	Sign           bool
 	Visit          string // inside eller outside for fredede bygninger, ellers tom
+	Church         bool
 }
 
 // groupDistance er den største afstand i meter fra et fortidsminde til det næste i
@@ -100,6 +101,9 @@ func searchText(m wfs.Monument, period string) string {
 	if b := m.Building; b != nil {
 		parts = append(parts, "fredet bygning fredede bygninger", b.Municipality, b.Address)
 	}
+	if c := m.Church; c != nil {
+		parts = append(parts, c.Municipality)
+	}
 	return Normalize(strings.Join(parts, " "))
 }
 
@@ -127,12 +131,12 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 		ALTER TABLE incoming DROP COLUMN geom, ADD COLUMN x float8, ADD COLUMN y float8`); err != nil {
 		return err
 	}
-	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "access", "attraction", "sign", "visit", "building", "x", "y"}
+	cols := []string{"id", "site_no", "protection_id", "name", "museum", "protection_zone", "type", "dating", "period", "source_url", "search", "articles", "access", "attraction", "sign", "visit", "building", "church", "x", "y"}
 	_, err = tx.CopyFrom(ctx, pgx.Identifier{"incoming"}, cols, pgx.CopyFromSlice(len(ms), func(i int) ([]any, error) {
 		m := ms[i]
 		p := period.Of(m.Dating)
 		search := searchText(m, p)
-		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.Attraction, m.Sign, m.Visit, m.Building, m.X, m.Y}, nil
+		return []any{m.ID, m.SiteNo, m.ProtectionID, m.Name, m.Museum, m.ProtectionZone, m.Type, m.Dating, p, m.URL, search, append([]wfs.Article{}, m.Articles...), m.Access, m.Attraction, m.Sign, m.Visit, m.Building, m.Church, m.X, m.Y}, nil
 	}))
 	if err != nil {
 		return err
@@ -140,14 +144,15 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 	if _, err := tx.Exec(ctx, `DELETE FROM monument`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign, visit, building, geom)
-		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign, visit, building,
+	if _, err := tx.Exec(ctx, `INSERT INTO monument (id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign, visit, building, church, geom)
+		SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, articles, access, attraction, sign, visit, building, church,
 		       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 25832), 4326) FROM incoming`); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE monument SET group_id = g.group_id FROM (
-			SELECT id, min(id) OVER (PARTITION BY name, visit <> '', cluster) AS group_id FROM (
-				SELECT id, name, visit, ST_ClusterDBSCAN(ST_MakePoint(x, y), $1, 1) OVER (PARTITION BY name, visit <> '') AS cluster FROM incoming) AS c) AS g
+			SELECT id, min(id) OVER (PARTITION BY name, register, cluster) AS group_id FROM (
+				SELECT id, name, register, ST_ClusterDBSCAN(ST_MakePoint(x, y), $1, 1) OVER (PARTITION BY name, register) AS cluster
+				FROM (SELECT *, CASE WHEN church IS NOT NULL THEN 2 WHEN visit <> '' THEN 1 ELSE 0 END AS register FROM incoming) AS i) AS c) AS g
 		WHERE g.id = monument.id`, float64(groupDistance)); err != nil {
 		return err
 	}
@@ -177,10 +182,11 @@ func (s *Store) Replace(ctx context.Context, ms []wfs.Monument, minCount int) er
 
 type BBox struct{ West, South, East, North float64 }
 
-// De to registre, guiden henter fra: Fund og Fortidsminder og Fredede og Bevaringsværdige Bygninger.
+// Det, guiden viser: Fund og Fortidsminder, Fredede og Bevaringsværdige Bygninger og vores egen liste over kirker.
 const (
 	Monuments = "monuments"
 	Buildings = "buildings"
+	Churches  = "churches"
 )
 
 type Filter struct {
@@ -194,7 +200,7 @@ type Filter struct {
 	WorthVisiting bool
 	// Group vælger fortidsminderne i én gruppe.
 	Group int
-	// Register er Monuments, Buildings eller tom for begge.
+	// Register er Monuments, Buildings, Churches eller tom for dem alle.
 	Register string
 }
 
@@ -230,9 +236,11 @@ func (f Filter) where() (string, []any) {
 	}
 	switch f.Register {
 	case Monuments:
-		conds = append(conds, "m.visit = ''")
+		conds = append(conds, "m.visit = '' AND m.church IS NULL")
 	case Buildings:
 		conds = append(conds, "m.visit <> ''")
+	case Churches:
+		conds = append(conds, "m.church IS NOT NULL")
 	}
 	if len(conds) == 0 {
 		return "", nil
@@ -240,7 +248,7 @@ func (f Filter) where() (string, []any) {
 	return " WHERE " + strings.Join(conds, " AND "), args
 }
 
-const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat, m.attraction, m.sign, m.visit`
+const columns = `id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, ST_X(geom) AS lon, ST_Y(geom) AS lat, m.attraction, m.sign, m.visit, m.church IS NOT NULL`
 
 // groupOf er fortidsmindet selv, indtil grupperne er importeret.
 const groupOf = `COALESCE(m.group_id, m.id)`
@@ -254,8 +262,8 @@ const worthVisiting = `(m.attraction <> '' OR m.sign OR m.visit = 'inside')`
 // monuments bruges i stedet for tabellen, når en forespørgsel nævner kolonner, som
 // først kommer ved næste import. Mangler en af dem i tabellen, finder PostgreSQL
 // navnet i missing, så en ny version af guiden virker imens.
-const monuments = `(SELECT '' AS attraction, false AS sign, NULL::integer AS group_id, '' AS visit) AS missing,
-	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign, group_id, visit FROM monument) AS m`
+const monuments = `(SELECT '' AS attraction, false AS sign, NULL::integer AS group_id, '' AS visit, NULL::jsonb AS church) AS missing,
+	LATERAL (SELECT id, site_no, protection_id, name, museum, protection_zone, type, dating, period, source_url, search, geom, attraction, sign, group_id, visit, church FROM monument) AS m`
 
 // nameLacks er 0, når alle søgeordene står i navnet, og ellers 1. Den bruger kun
 // argumenter, der står bagest, så den kan føjes til en forespørgsel med where.
@@ -375,13 +383,14 @@ type Extras struct {
 	Articles []wfs.Article
 	Access   *wfs.Access
 	Building *wfs.Building
+	Church   *wfs.Church
 }
 
 // Extras returnerer artikler om stedet og oplysninger om at besøge det.
 func (s *Store) Extras(ctx context.Context, id int) (e Extras, err error) {
 	// Nye kolonner kommer først ved næste import. Via to_jsonb er en manglende
 	// kolonne NULL i stedet for en fejl, så en ny version af guiden virker imens.
-	err = s.pool.QueryRow(ctx, `SELECT j->'articles', NULLIF(j->'access', 'null'), NULLIF(j->'building', 'null') FROM (SELECT to_jsonb(m) AS j FROM monument m WHERE id = $1) _`, id).Scan(&e.Articles, &e.Access, &e.Building)
+	err = s.pool.QueryRow(ctx, `SELECT j->'articles', NULLIF(j->'access', 'null'), NULLIF(j->'building', 'null'), NULLIF(j->'church', 'null') FROM (SELECT to_jsonb(m) AS j FROM monument m WHERE id = $1) _`, id).Scan(&e.Articles, &e.Access, &e.Building, &e.Church)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return e, ErrNotFound
 	}
@@ -397,6 +406,7 @@ type Point struct {
 	Sign       bool
 	Group      int // 0 for det fortidsminde, gruppen er opkaldt efter
 	Visit      string
+	Church     bool
 }
 
 // Points returnerer alle punkter, der matcher filteret, til kortet.
@@ -422,7 +432,7 @@ type querier interface {
 
 func queryPoints(ctx context.Context, q querier, f Filter) ([]Point, error) {
 	where, args := f.where()
-	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom), m.attraction, m.sign, COALESCE(NULLIF(m.group_id, m.id), 0), m.visit FROM `+monuments+where+` ORDER BY id`, args...)
+	rows, err := q.Query(ctx, `SELECT id, name, type, period, ST_X(geom), ST_Y(geom), m.attraction, m.sign, COALESCE(NULLIF(m.group_id, m.id), 0), m.visit, m.church IS NOT NULL FROM `+monuments+where+` ORDER BY id`, args...)
 	if err != nil {
 		return nil, err
 	}

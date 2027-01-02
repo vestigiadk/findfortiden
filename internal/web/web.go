@@ -67,7 +67,7 @@ type server struct {
 const (
 	siteTitle       = "Find Fortiden"
 	frontTitle      = siteTitle + " – Danmarks fortidsminder"
-	siteDescription = "Find Danmarks fortidsminder og fredede bygninger på kortet: gravhøje, runesten, slotte, møller og meget mere."
+	siteDescription = "Find Danmarks fortidsminder, fredede bygninger og kirker på kortet: gravhøje, runesten, slotte, møller og meget mere."
 	metaStart       = "<!--meta-->"
 	metaEnd         = "<!--/meta-->"
 )
@@ -164,6 +164,9 @@ func (s *server) monument(w http.ResponseWriter, r *http.Request) {
 		// Siden kan stadig vises. Frontenden henter selv data og viser fejlen.
 		slog.Error("forespørgsel", "fejl", err)
 		s.page(w, http.StatusOK, frontTitle, siteDescription)
+	case m.Church:
+		s.page(w, http.StatusOK, fmt.Sprintf("%s – %s", m.Name, siteTitle),
+			fmt.Sprintf("%s. %s. Se placeringen på kortet, og find andre steder i nærheden.", m.Type, m.Dating))
 	case m.Visit != "":
 		s.page(w, http.StatusOK, fmt.Sprintf("%s – %s", m.Name, siteTitle),
 			fmt.Sprintf("Fredet bygning. %s. Se placeringen på kortet, og find andre steder i nærheden.", m.Dating))

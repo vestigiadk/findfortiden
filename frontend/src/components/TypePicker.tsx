@@ -17,9 +17,9 @@ export function groupTypes(types: TypeCount[]): Group[] {
   return groups.sort((a, b) => Number(a.name === "Andet") - Number(b.name === "Andet") || b.count - a.count);
 }
 
-/** Gruppen med fredede bygninger. Navnet kommer fra internal/kind/kind.go. */
-const buildings = "Fredede bygninger";
-export const registerLabels: Record<Register, string> = { monuments: "Fortidsminder", buildings };
+/** Bygninger og kirker har hver sin gruppe typer. Navnene kommer fra internal/kind/kind.go. */
+export const registerLabels: Record<Register, string> = { monuments: "Fortidsminder", buildings: "Fredede bygninger", churches: "Kirker" };
+const registerOfGroup = (group: string): Register => (group === registerLabels.buildings ? "buildings" : group === registerLabels.churches ? "churches" : "monuments");
 
 type Change = (change: Pick<Filters, "types"> | Pick<Filters, "types" | "only">) => void;
 type Props = { types: TypeCount[]; chosen: string[]; only: Register | undefined; onChange: Change };
@@ -45,8 +45,8 @@ export function TypePicker({ types, chosen, only, onChange }: Props) {
 
 function Panel({ types: all, chosen, only, onChange, onClose }: Props & { onClose: () => void }) {
   const [text, setText] = useState("");
-  const both = all.some((t) => t.group === buildings);
-  const types = useMemo(() => (only ? all.filter((t) => (t.group === buildings) === (only === "buildings")) : all), [all, only]);
+  const both = all.some((t) => registerOfGroup(t.group) !== "monuments");
+  const types = useMemo(() => (only ? all.filter((t) => registerOfGroup(t.group) === only) : all), [all, only]);
   const groups = useMemo(() => groupTypes(types), [types]);
   // Grupper med enkelte valgte typer er foldet ud fra start, så valgene kan ses.
   const [unfolded, setUnfolded] = useState(() => new Set(groups.filter((g) => stateOf(chosen, g) === "mixed").map((g) => g.name)));
@@ -62,8 +62,8 @@ function Panel({ types: all, chosen, only, onChange, onClose }: Props & { onClos
       {(both || only) && (
         <ToggleButtonGroup exclusive fullWidth size="small" color="primary" aria-label="Vis" value={only ?? "all"} sx={{ p: 1, pb: 0.5, flexShrink: 0 }}
           onChange={(_, next: Register | "all" | null) => { if (next) onChange({ types: [], only: next === "all" ? undefined : next }); }}>
-          {([["all", "Alt"], ["monuments", registerLabels.monuments], ["buildings", "Bygninger"]] as const).map(([value, name]) => (
-            <ToggleButton key={value} value={value} sx={{ minHeight: 44, textTransform: "none", color: "text.primary" }}>{name}</ToggleButton>
+          {([["all", "Alt"], ["monuments", registerLabels.monuments], ["buildings", "Bygninger"], ["churches", registerLabels.churches]] as const).map(([value, name]) => (
+            <ToggleButton key={value} value={value} sx={{ minHeight: 44, px: 0.5, flexGrow: value === "all" ? 0.5 : 1, flexBasis: "auto", textTransform: "none", color: "text.primary" }}>{name}</ToggleButton>
           ))}
         </ToggleButtonGroup>
       )}

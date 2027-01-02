@@ -39,7 +39,7 @@ func parseFilter(q url.Values) (store.Filter, error) {
 		return f, errBadFilter
 	}
 	switch f.Register = q.Get("register"); f.Register {
-	case "", store.Monuments, store.Buildings:
+	case "", store.Monuments, store.Buildings, store.Churches:
 	default:
 		return f, errBadFilter
 	}

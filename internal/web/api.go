@@ -41,6 +41,7 @@ type apiMonument struct {
 	Attraction string  `json:"attraction,omitempty"`
 	Sign       bool    `json:"sign,omitempty"`
 	Visit      string  `json:"visit,omitempty"`
+	Church     bool    `json:"church,omitempty"`
 }
 
 type apiMonumentDetails struct {
@@ -54,6 +55,7 @@ type apiMonumentDetails struct {
 	Articles       []apiArticle `json:"articles"`
 	Access         *apiAccess   `json:"access,omitempty"`
 	Building       *apiBuilding `json:"building,omitempty"`
+	Municipality   string       `json:"municipality,omitempty"`
 }
 
 type apiBuilding struct {
@@ -173,7 +175,7 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 }
 
 func summary(m store.Monument) apiMonument {
-	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign, m.Visit}
+	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign, m.Visit, m.Church}
 }
 
 // parsePage læser filter, sidetal og sidestørrelse.
@@ -249,7 +251,10 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	responsible := museum.Lookup(m.Museum)
-	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(extras.Articles)), accessOf(extras.Access), (*apiBuilding)(extras.Building)}
+	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(extras.Articles)), accessOf(extras.Access), (*apiBuilding)(extras.Building), ""}
+	if extras.Church != nil {
+		res.Municipality = extras.Church.Municipality
+	}
 	for i, a := range extras.Articles {
 		res.Articles[i] = apiArticle(a)
 	}

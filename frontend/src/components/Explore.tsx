@@ -7,6 +7,7 @@ const ideas: [type: string, title: string, text: string][] = [
   ["Runesten", "Runesten", "Vikingernes egne ord i sten"],
   ["Borg/Voldsted", "Voldsteder", "Her lå middelalderens borge"],
   ["Slot eller palæ", "Slotte og palæer", "Fra Kronborg til byens adelspalæer"],
+  ["Rundkirke", "Rundkirker", "Middelalderens runde kirker"],
   ["Langhøj", "Langhøje", "Stenalderens lange gravhøje"],
   ["Skibssætning", "Skibssætninger", "Sten rejst i form som et skib"],
   ["Helleristning/billedsten", "Helleristninger", "Skibe, hjul og figurer i klippen"],
@@ -21,7 +22,7 @@ export function Explore({ types, onType }: { types: { name: string; count: numbe
   const counts = new Map(types.map((t) => [t.name, t.count]));
   return (
     <Box sx={{ pb: 2 }}>
-      <Typography sx={{ px: 2.5, pb: 1 }}>Hver prik er et fortidsminde, og hver firkant er en fredet bygning. Zoom ind, hvor du er nysgerrig, eller begynd her:</Typography>
+      <Typography sx={{ px: 2.5, pb: 1 }}>Hver prik er et fortidsminde, hver firkant en fredet bygning og hvert kors en kirke. Zoom ind, hvor du er nysgerrig, eller begynd her:</Typography>
       <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
         {ideas.filter(([type]) => counts.has(type)).map(([type, title, text]) => (
           <li key={type}>
