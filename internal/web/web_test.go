@@ -92,6 +92,9 @@ func TestStatus(t *testing.T) {
 		if w.Code != want {
 			t.Errorf("%s: fik %d, ventede %d", path, w.Code, want)
 		}
+		if got := w.Header().Get("Strict-Transport-Security"); got != "max-age=31536000" {
+			t.Errorf("%s: Strict-Transport-Security er %q", path, got)
+		}
 		if got := w.Header().Get("X-Robots-Tag"); got != "noindex" {
 			t.Errorf("%s: X-Robots-Tag er %q", path, got)
 		}
