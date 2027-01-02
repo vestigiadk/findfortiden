@@ -19,4 +19,10 @@ Til iPhone kræver det Xcode: `npm ci && npm run sync:ios`, og åbn så `ios/App
 
 ## Google Play
 
-`gh workflow run googleplay.yml` bygger Android-appen fra `main` som `find-fortiden-googleplay` (`.aab`), signeret med vores upload-nøgle, og lægger den i den interne test. GitHub får adgang uden en nøgle, se `gcp/googleplay.tf` i `vestigiadk/infra`. Kontoen må kun udgive til test; udgivelse til alle sker i Play Console. Upload-nøglen ligger som `UPLOAD_KEY` og `UPLOAD_PASSWORD` i miljøet `googleplay` på GitHub, som kun `main` har adgang til. Google signerer selv den app, folk henter, så går upload-nøglen tabt, kan den erstattes i Play Console.
+`gh workflow run googleplay.yml` bygger Android-appen fra `main` som `find-fortiden-googleplay` (`.aab`), signeret med vores upload-nøgle, og lægger den i den interne test. GitHub får adgang uden en nøgle, se `gcp/googleplay.tf` i `vestigiadk/infra`. Kontoen må kun udgive til test og rette butikssiden; udgivelse til alle sker i Play Console. Upload-nøglen ligger som `UPLOAD_KEY` og `UPLOAD_PASSWORD` i miljøet `googleplay` på GitHub, som kun `main` har adgang til. Google signerer selv den app, folk henter, så går upload-nøglen tabt, kan den erstattes i Play Console.
+
+## Butiksbilleder
+
+Billederne til App Store og Google Play ligger i `butik/`, og filnavnene bestemmer rækkefølgen. `node butik/billeder.mjs` tager dem igen af findfortiden.dk; ikon og banner laves i hånden.
+
+`gh workflow run butik.yml` tjekker billederne og adgangen uden at ændre noget. `gh workflow run butik.yml -f erstat=true` skifter billederne begge steder. Kørslen sender ikke appen til godkendelse og udgiver ikke noget.
