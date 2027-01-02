@@ -33,3 +33,14 @@ output "github_import_secret_key" {
   value       = scaleway_iam_api_key.github_import.secret_key
   sensitive   = true
 }
+
+output "map_access_key" {
+  description = "Lægges i GitHubs miljø kort som SCW_MAP_ACCESS_KEY, se README.md."
+  value       = scaleway_iam_api_key.map.access_key
+}
+
+output "map_secret_key" {
+  description = "Lægges i GitHubs miljø kort som SCW_MAP_SECRET_KEY, se README.md."
+  value       = scaleway_iam_api_key.map.secret_key
+  sensitive   = true
+}

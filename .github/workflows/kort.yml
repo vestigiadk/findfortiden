@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "40 3 3 * *"
   workflow_dispatch:
+    inputs:
+      dato:
+        description: Kortets dato som ÅÅÅÅMMDD. Tom er i går.
 permissions:
   contents: read
 concurrency:
@@ -18,8 +21,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: infra/kort.sh
+      - run: infra/kort.sh "$DATE"
         env:
+          DATE: ${{ inputs.dato }}
           KORT: ${{ runner.temp }}/kort
           KORT_ACCESS_KEY: ${{ secrets.SCW_MAP_ACCESS_KEY }}
           KORT_SECRET_KEY: ${{ secrets.SCW_MAP_SECRET_KEY }}

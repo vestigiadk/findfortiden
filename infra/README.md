@@ -98,6 +98,15 @@ GitHub Actions kører scriptet den 3. i hver måned med `.github/workflows/kort.
 
 Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Først når filerne er hele, har de lag, stilen bruger, og ikke er blevet meget mindre, skifter scriptet datoen i `aktuel.json`. Guiden læser datoen, når den åbnes, så der skal ikke udrulles noget.
 
+Workflowet har sin egen nøgle i miljøet `kort`, som kun `main` kan bruge. Nøglen kan kun skrive filer, og en policy holder den ude af bucketen med state. En ny bucket i projektet skal have sin egen policy. Nøglen udløber 29. december 2027. Efter en udskiftning lægges den i GitHub sådan:
+
+```sh
+id="$(tofu output -raw map_access_key)" && key="$(tofu output -raw map_secret_key)" &&
+  printf '%s' "$id" | gh secret set SCW_MAP_ACCESS_KEY --env kort --repo vestigiadk/findfortiden &&
+  printf '%s' "$key" | gh secret set SCW_MAP_SECRET_KEY --env kort --repo vestigiadk/findfortiden
+unset id key
+```
+
 Gå tilbage til et ældre kort ved at lægge en `aktuel.json` med den gamle dato i bucketen. Gamle filer slettes ikke af sig selv. Lad den nyeste forrige udgave ligge, for åbne faner bruger den stadig, og slet aldrig den dato, der står som `fallback` i `frontend/src/tiles.ts`.
 
 ## Overvågning
