@@ -16,11 +16,18 @@ resource "scaleway_rdb_privilege" "accounts_web" {
   permission    = "all"
 }
 
+variable "deleted_accounts" {
+  description = "Konti, der skal slettes igen efter en gendannelse, adskilt af mellemrum. Se README.md."
+  type        = string
+  default     = ""
+}
+
 # Konti er slået til, når der er en nøgle til at sende mails med.
 locals {
   accounts_environment = var.lettermint_token == "" ? {} : merge({
     ACCOUNTS_DATABASE_URL = replace(local.database_url.web, "/${scaleway_rdb_database.main.name}?", "/${scaleway_rdb_database.accounts.name}?")
     MAIL_TOKEN            = var.lettermint_token
     MAIL_FROM             = "log-ind@findfortiden.dk"
-  }, var.review_code == "" ? {} : { REVIEW_CODE = var.review_code })
+    }, var.review_code == "" ? {} : { REVIEW_CODE = var.review_code },
+  var.deleted_accounts == "" ? {} : { DELETED_ACCOUNTS = var.deleted_accounts })
 }

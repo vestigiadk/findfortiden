@@ -16,6 +16,7 @@ import (
 	"math/big"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -94,6 +95,7 @@ type Service struct {
 	pool     *pgxpool.Pool
 	mailer   Mailer
 	review   string // den faste kode til ReviewEmail. Tom, når adgangen er slået fra.
+	deleted  []deletedAccount
 	mu       sync.Mutex
 	migrated bool
 }
@@ -115,6 +117,53 @@ func (s *Service) AllowReview(code string) error {
 	return nil
 }
 
+// deletedAccount udpeger en slettet konto uden mailadressen. Efter en gendannelse kan en ny konto få det samme id,
+// så tidspunktet skal også passe.
+type deletedAccount struct {
+	id        int64
+	createdAt time.Time
+}
+
+func (d deletedAccount) String() string {
+	return fmt.Sprintf("%d/%s", d.id, d.createdAt.UTC().Format(time.RFC3339Nano))
+}
+
+// DeleteAgain sletter konti, der er kommet tilbage med en sikkerhedskopi. Listen er fra loggens linjer
+// »konto slettet« og er adskilt af mellemrum. Ingen kan bruge konti, før de er slettet.
+func (s *Service) DeleteAgain(list string) error {
+	var all []deletedAccount
+	for _, entry := range strings.Fields(list) {
+		id, created, _ := strings.Cut(entry, "/")
+		n, err1 := strconv.ParseInt(id, 10, 64)
+		at, err2 := time.Parse(time.RFC3339Nano, created)
+		if err := errors.Join(err1, err2); err != nil {
+			return fmt.Errorf("ugyldig konto %q: %w", entry, err)
+		}
+		all = append(all, deletedAccount{n, at})
+	}
+	s.deleted = all
+	return nil
+}
+
+func (s *Service) deleteAgain(ctx context.Context) error {
+	if len(s.deleted) == 0 {
+		return nil
+	}
+	ids, times := make([]int64, len(s.deleted)), make([]time.Time, len(s.deleted))
+	for i, d := range s.deleted {
+		ids[i], times[i] = d.id, d.createdAt
+	}
+	tag, err := s.pool.Exec(ctx, `WITH gone AS (
+			DELETE FROM account USING unnest($1::bigint[], $2::timestamptz[]) AS d (id, created_at)
+			WHERE account.id = d.id AND account.created_at = d.created_at RETURNING email),
+		codes AS (DELETE FROM login WHERE email IN (SELECT email FROM gone))
+		SELECT FROM gone`, ids, times)
+	if err == nil && tag.RowsAffected() > 0 {
+		slog.Warn("konti fra en sikkerhedskopi er slettet igen", "antal", tag.RowsAffected())
+	}
+	return err
+}
+
 // freeEmail er den adresse, der ikke bliver sendt mail til, og som derfor ikke tæller med i maxTotal.
 func (s *Service) freeEmail() string {
 	if s.review == "" {
@@ -131,6 +180,9 @@ func (s *Service) ready(ctx context.Context) error {
 		return nil
 	}
 	if _, err := s.pool.Exec(ctx, schema); err != nil {
+		return err
+	}
+	if err := s.deleteAgain(ctx); err != nil {
 		return err
 	}
 	s.migrated = true
@@ -228,9 +280,13 @@ func (s *Service) StartLogin(ctx context.Context, email string) (token string, e
 	return token, nil
 }
 
-// Purge sletter koder, der er mere end et døgn gamle, og udløbne sessioner.
+// Purge sletter koder, der er mere end et døgn gamle, og udløbne sessioner. Det sletter også konti fra listen i
+// DeleteAgain, hvis databasen er gendannet, mens serveren kørte.
 func (s *Service) Purge(ctx context.Context) error {
 	if err := s.ready(ctx); err != nil {
+		return err
+	}
+	if err := s.deleteAgain(ctx); err != nil {
 		return err
 	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM login WHERE created_at < now() - interval '1 day'`); err != nil {
@@ -414,17 +470,25 @@ func (s *Service) Logout(ctx context.Context, session string) error {
 	return err
 }
 
-// Delete sletter kontoen og alt, der hører til den, på alle enheder.
+// Delete sletter kontoen og alt, der hører til den, på alle enheder. Loggen er den eneste liste over sletninger uden
+// for databasen og skal derfor gemmes mindst lige så længe som sikkerhedskopierne.
 func (s *Service) Delete(ctx context.Context, session string) error {
 	id, _, err := s.accountID(ctx, session)
 	if err != nil {
 		return err
 	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	gone := deletedAccount{id: id}
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM login WHERE email = (SELECT email FROM account WHERE id = $1)`, id); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `DELETE FROM account WHERE id = $1`, id)
-		return err
+		return tx.QueryRow(ctx, `DELETE FROM account WHERE id = $1 RETURNING created_at`, id).Scan(&gone.createdAt)
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // Et samtidigt kald har allerede slettet den.
+	}
+	if err == nil {
+		slog.Info("konto slettet", "konto", gone)
+	}
+	return err
 }
