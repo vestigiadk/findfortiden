@@ -1,4 +1,4 @@
-import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
+import { Box, Button, Link as MuiLink, Skeleton, Typography } from "@mui/material";
 import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, NavigationArrowIcon } from "@phosphor-icons/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
@@ -9,7 +9,7 @@ import { useOnline } from "../offline";
 import { directionsLink, osmUrl, usesMapApp } from "../maps";
 import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
-import { MineButtons } from "./Mine";
+import { type Message, MessageBar, MineButtons } from "./Mine";
 import { MonumentList, Notice } from "./ResultList";
 import { PlaceActions } from "./PlaceActions";
 import { Visit } from "./Visit";
@@ -24,7 +24,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
   const { data: m, error, refetch } = useMonument(id);
   const { data: points } = usePoints(noFilters);
   const online = useOnline();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Message>();
 
   useEffect(() => {
     document.title = m ? `${m.name}, ${m.type.toLowerCase()} – ${siteName}` : frontTitle;
@@ -53,7 +53,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
   if (error) {
     const missing = error instanceof ApiError && error.status === 404;
     return <>{back}<Notice action={missing ? undefined : "Prøv igen"} onAction={() => refetch()}>
-      {missing ? "Fortidsmindet findes ikke. Det kan være fjernet fra registeret." : online ? "Fortidsmindet kunne ikke hentes. Tjek din forbindelse." : "Du er uden net. Gemmer du et sted, mens du har forbindelse, kan du også læse om det her uden."}
+      {missing ? "Fortidsmindet findes ikke. Det kan være fjernet fra registeret." : online ? "Fortidsmindet kunne ikke hentes. Tjek din forbindelse." : "Du er uden net. Gemmer du et sted eller markerer det som besøgt, mens du har forbindelse, kan du også læse om det her uden."}
     </Notice></>;
   }
   if (!m) return <>{back}<Box sx={{ px: 2.5 }} role="status" aria-label="Henter fortidsmindet"><Skeleton height={56} width="70%" /><Skeleton /><Skeleton width="60%" /></Box></>;
@@ -122,7 +122,7 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
           Se den officielle registrering <ArrowSquareOutIcon size={18} aria-hidden />
         </MuiLink>
       </Box>
-      <Snackbar open={!!message} message={message} autoHideDuration={5000} onClose={() => setMessage("")} />
+      <MessageBar message={message} onClose={() => setMessage(undefined)} />
     </Box>
   );
 }

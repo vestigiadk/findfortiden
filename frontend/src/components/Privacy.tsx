@@ -10,7 +10,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <Typography>Du kan bruge hele guiden uden konto. Her står, hvad vi gemmer, hvis du opretter en, og hvad der bliver gemt, når du bare besøger guiden.</Typography>
       </Section>
       <Section title="Hvad vi gemmer">
-        <Typography>Har du en konto, gemmer vi din mailadresse, de fortidsminder, du har gemt eller mærket som besøgt, og hvornår du gjorde det. Listen er kun synlig for dig, når du er logget ind. Vi bruger den ikke til andet end at vise dig den, og vi giver den ikke videre til andre formål.</Typography>
+        <Typography>Har du en konto, gemmer vi din mailadresse, de fortidsminder, du har gemt eller markeret som besøgt, og hvornår du gjorde det. Listen er kun synlig for dig, når du er logget ind. Vi bruger den ikke til andet end at vise dig den, og vi giver den ikke videre til andre formål.</Typography>
       </Section>
       <Section title="Hvorfor vi må">
         <Typography>Vi behandler oplysningerne for at levere den konto, du selv har bedt om. Det er databeskyttelsesforordningens artikel 6, stk. 1, litra b.</Typography>
@@ -32,7 +32,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Cookies og din browser">
         <Typography>Vi bruger kun cookies, når du logger ind. Den ene bruges i ti minutter, mens du skriver koden. Den anden holder dig logget ind og forsvinder, når du lukker browseren. Sætter du flueben ved »Husk mig på denne enhed«, bliver den liggende i op til et halvt år, efter du sidst har brugt guiden. Du kan altid fjerne den ved at logge ud. Vi bruger ikke cookies til at følge dig.</Typography>
-        <Typography>De steder, du gemmer eller mærker som besøgt, huskes i din browser. Det samme gør dit valg af lyst eller mørkt udseende. Når du gemmer et sted, lægger vi også selve guiden, oplysningerne om dine gemte steder og kortet omkring dem der, så du kan bruge dem uden net. Det hele bliver fjernet igen, når du ikke har flere gemte steder, eller når du logger ud.</Typography>
+        <Typography>De steder, du gemmer eller markerer som besøgt, huskes i din browser. Det samme gør dit valg af lyst eller mørkt udseende og de steder, du har sagt nej til at markere som besøgt, når guiden foreslog det. Når du gemmer et sted eller markerer det som besøgt, lægger vi også selve guiden, oplysningerne om dine gemte og besøgte steder og kortet omkring dem der, så du kan bruge dem uden net. Det hele bliver fjernet igen, når du ikke har flere gemte eller besøgte steder, eller når du logger ud.</Typography>
       </Section>
       <Section title="Dine rettigheder">
         <Typography>Når du er logget ind, kan du under »Din konto« se alt, vi har gemt om dig, hente det som PDF eller JSON og bede os glemme dig. Du har også ret til at få forkerte oplysninger rettet, til at gøre indsigelse og til at bede om, at brugen begrænses. Er du utilfreds, kan du klage til <Link href="https://www.datatilsynet.dk/">Datatilsynet</Link>.</Typography>

@@ -759,6 +759,151 @@ test("et fortidsminde kan gemmes og mærkes som besøgt, og det huskes", async (
   expect(errors).toEqual([]);
 });
 
+const marks = (page: Page, gemt: number[], besoegt: number[]) => page.addInitScript(([g, b]) => {
+  const all = (ids: number[]) => Object.fromEntries(ids.map((id) => [id, "2026-12-30T10:00:00Z"]));
+  if (!localStorage.getItem("mine-fortidsminder")) localStorage.setItem("mine-fortidsminder", JSON.stringify({ gemt: all(g!), besoegt: all(b!) }));
+}, [gemt, besoegt]);
+
+test("et gemt sted, man har besøgt, er ikke gemt længere, og det kan fortrydes", async ({ page }) => {
+  await marks(page, [3], []);
+  await start(page, "/fortidsminde/3");
+  await toggle(page, "Besøgt").click();
+  await expect(toggle(page, "Besøgt")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle(page, "Gem")).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Fortryd" }).click();
+  await expect(toggle(page, "Gemt")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle(page, "Besøgt")).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mine-fortidsminder")!).gemt)).toEqual({ 3: "2026-12-30T10:00:00Z" });
+  // Vil man tilbage, kan man gemme det igen.
+  await toggle(page, "Besøgt").click();
+  await toggle(page, "Gem").click();
+  await expect(toggle(page, "Gemt")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle(page, "Besøgt")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("besøgte steder kan vises alene, skjules og vises igen", async ({ page }) => {
+  await marks(page, [3, 5], [5, 8]);
+  const { seen } = await start(page, "/?mine=besoegt#6/56/10.5", neighbours); // Alle steder er på kortet.
+  await expand(page);
+  const visited = page.getByRole("button", { name: /^(Besøgt \d|Ikke besøgt)/ });
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  const before = seen.length;
+  await visited.click();
+  await expect(page).toHaveURL(/skjul=besoegt/);
+  await expect(visited).toHaveText("Ikke besøgt");
+  await expect(page.getByText("7 fortidsminder på kortet")).toBeVisible();
+  await expect(rows.getByText("Kalø")).toHaveCount(0);
+  await expect(rows.first()).toContainText("Barkær"); // Samme rækkefølge som fra serveren.
+  await page.getByRole("button", { name: /Tustrup, 2 fortidsminder/ }).click();
+  await expect(page.getByRole("list", { name: "Tustrup" }).getByRole("listitem")).toHaveCount(2);
+  await accessible(page);
+  // Serveren får ikke at vide, hvor man har været.
+  expect(seen.slice(before).filter((u) => u.includes("/groups"))).toEqual([]);
+
+  // Sammen med de gemte er det dem, man mangler at besøge.
+  await page.getByRole("button", { name: "Gemt 2" }).click();
+  await expect(page.getByText("1 gemt fortidsminde", { exact: true })).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Poskær Stenhus");
+  await visited.click();
+  await expect(page).not.toHaveURL(/skjul=/);
+  await expect(visited).toHaveAttribute("aria-pressed", "false");
+  await visited.click();
+  await expect(page).toHaveURL(/mine=gemt&mine=besoegt/);
+});
+
+/** Står ved Poskær Stenhus. */
+async function atPoskaer(page: Page, path = "/", extra: Parameters<typeof mockApi>[1] = []) {
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 56.2302, longitude: 10.5 });
+  await page.clock.install();
+  return start(page, path, extra);
+}
+const question = (page: Page) => page.getByRole("status").filter({ hasText: "Du er tæt på" });
+/** Venter, til placeringen er fundet, og lader så tiden gå. */
+async function wait(page: Page) {
+  await page.waitForTimeout(1000);
+  await page.clock.runFor(16_000);
+}
+
+test("guiden foreslår at markere et sted som besøgt, når man har været der lidt", async ({ page }) => {
+  await marks(page, [3], []);
+  const { seen } = await atPoskaer(page);
+  await page.waitForTimeout(1000);
+  await expect(question(page)).toHaveCount(0);
+  await wait(page);
+  await expect(question(page)).toContainText("Poskær Stenhus");
+  await accessible(page);
+  await question(page).getByRole("button", { name: "Markér som besøgt" }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(page.getByText("fjernet fra dine gemte steder")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Besøgt 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Gemt/ })).toHaveCount(0);
+  // Fortryder man, bliver man ikke spurgt igen.
+  await page.getByRole("button", { name: "Fortryd" }).click();
+  await wait(page);
+  await expect(page.getByRole("button", { name: "Gemt 1" })).toBeVisible();
+  await expect(question(page)).toHaveCount(0);
+  expect(seen.filter((u) => u.includes("56.2302"))).toEqual([]);
+});
+
+test("siger man nej tak, bliver man ikke spurgt om stedet igen", async ({ page }) => {
+  await atPoskaer(page);
+  await wait(page);
+  await question(page).getByRole("button", { name: "Nej tak" }).click();
+  await page.reload();
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  await wait(page);
+  await expect(question(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Besøgt/ })).toHaveCount(0);
+});
+
+test("man bliver ikke spurgt om et sted, man har besøgt, eller som man kører forbi", async ({ page, context }) => {
+  await marks(page, [], [3]);
+  await atPoskaer(page);
+  await wait(page);
+  await expect(question(page)).toHaveCount(0);
+  await context.setGeolocation({ latitude: 56.3, longitude: 10.6 }); // Baunehøj
+  await page.waitForTimeout(1000);
+  await context.setGeolocation({ latitude: 56.27, longitude: 10.6 });
+  await wait(page);
+  await expect(question(page)).toHaveCount(0);
+});
+
+test("en usikker placering giver intet forslag", async ({ page, context }) => {
+  await atPoskaer(page);
+  await context.setGeolocation({ latitude: 56.3, longitude: 10.6, accuracy: 800 });
+  await page.reload();
+  await wait(page);
+  await expect(question(page)).toHaveCount(0);
+});
+
+test("guiden beder ikke selv om adgang til placeringen", async ({ page }) => {
+  await page.addInitScript(() => {
+    const asked = () => { document.documentElement.dataset.spurgt = "ja"; return 1; };
+    Object.assign(navigator.geolocation, { getCurrentPosition: asked, watchPosition: asked });
+  });
+  await start(page);
+  await page.waitForTimeout(1000);
+  await expect(page.locator("html")).not.toHaveAttribute("data-spurgt");
+});
+
+test("appen foreslår også steder, når den har adgang til placeringen", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Geolocation = {
+      checkPermissions: () => Promise.resolve({ location: "granted", coarseLocation: "granted" }),
+      watchPosition: (_: unknown, moved: (p: unknown) => void) => { setTimeout(() => moved({ coords: { latitude: 56.23, longitude: 10.5, accuracy: 8 } }), 100); return Promise.resolve("7"); },
+      clearWatch: () => Promise.resolve(),
+    };
+    Object.assign(window, { Capacitor: { isNativePlatform: () => true, Plugins: { Geolocation } } });
+  });
+  await page.clock.install();
+  await start(page);
+  await wait(page);
+  await expect(question(page)).toContainText("Poskær Stenhus");
+});
+
 test("knapperne til egne steder er skjult, indtil der er nogen", async ({ page }) => {
   await start(page);
   await expect(page.getByRole("button", { name: /I nærheden/ })).toBeVisible();

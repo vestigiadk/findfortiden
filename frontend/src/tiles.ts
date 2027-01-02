@@ -19,7 +19,7 @@ const past = (name: string): Source => ({
 });
 const filesToKeep = { omkring: new PMTiles(past("omkring")), danmark: new PMTiles(past("danmark")) };
 
-/** Lageret med kortet omkring gemte steder. Fyldes af offline.ts, og sw.js lader navne med »kort-« være. */
+/** Lageret med kortet omkring gemte og besøgte steder. Fyldes af offline.ts, og sw.js lader navne med »kort-« være. */
 export const mapCache = `kort-${version}`;
 
 /** F.eks. »danmark/15/17400/10200«. Bruges både i kortets stil og som nøgle i lageret. */

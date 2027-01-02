@@ -68,7 +68,7 @@ var (
 	controller = apiController{"Vestigia", "Kratvej 43, 2760 Måløv", "46487982", "kontakt@vestigia.dk"}
 	about      = []apiAbout{
 		{"Hvad vi bruger oplysningerne til", "Vi bruger dem kun til at vise dig din egen liste på dine enheder og til at logge dig ind. Grundlaget er databeskyttelsesforordningens artikel 6, stk. 1, litra b: vi leverer den konto, du har bedt om."},
-		{"Hvor de kommer fra", "Du har selv givet os dem, da du loggede ind og mærkede fortidsminder."},
+		{"Hvor de kommer fra", "Du har selv givet os dem, da du loggede ind og markerede fortidsminder."},
 		{"Hvem der ellers har dem", "Scaleway i Frankrig driver server og database, og Lettermint i Holland sender mailen med koden. Vi giver ikke oplysningerne til andre. Når nogen besøger guiden, gemmer Scaleway IP-adresse, tidspunkt og browsertype i 70 dage af hensyn til drift og sikkerhed. Det er ikke knyttet til din konto."},
 		{"Hvor længe vi har dem", "Til du fjerner dem eller beder os glemme dig. Sikkerhedskopier overskrives efter syv dage. Imens husker vi en slettet kontos nummer og oprettelsestidspunkt, men ikke mailadressen, så vi kan slette kontoen igen, hvis vi må gendanne en kopi. Koder sendt på mail slettes hos os efter omkring et døgn. Lettermint sletter mailen og din adresse efter 28 dage og sikkerhedskopier op til 14 dage senere. Statistik over mails, hvor adressen er erstattet af en kode, slettes efter 90 dage. Kan en mail ikke leveres, eller melder du den som spam, står adressen på Lettermints spærreliste, indtil vi fjerner den. Skriv til os, hvis du vil have den fjernet. Har du bedt om at blive husket, udløber et login efter 180 dage uden brug. Ellers udløber det efter et døgn."},
 		{"Dine rettigheder", "Du kan få oplysningerne at se, rettet, slettet og udleveret, og du kan gøre indsigelse eller bede om, at brugen begrænses. Du kan klage til Datatilsynet på datatilsynet.dk."},
@@ -197,7 +197,7 @@ func (d apiData) pdf() ([]byte, error) {
 
 	for _, k := range []struct{ kind, title, none string }{
 		{"saved", "Gemt", "Du har ikke gemt nogen fortidsminder."},
-		{"visited", "Besøgt", "Du har ikke mærket nogen fortidsminder som besøgt."},
+		{"visited", "Besøgt", "Du har ikke markeret nogen fortidsminder som besøgt."},
 	} {
 		var marks []apiDataMark
 		for _, m := range d.Marks {
@@ -220,7 +220,7 @@ func (d apiData) pdf() ([]byte, error) {
 			p.SetFont("go", "B", 10)
 			p.MultiCell(0, 5, name, "", "L", false)
 			p.SetFont("go", "", 9)
-			details := []string{"nr. " + strconv.Itoa(m.MonumentID), "mærket " + danish(m.MarkedAt)}
+			details := []string{"nr. " + strconv.Itoa(m.MonumentID), "markeret " + danish(m.MarkedAt)}
 			if m.Type != "" {
 				details = append([]string{m.Type}, details...)
 			}
