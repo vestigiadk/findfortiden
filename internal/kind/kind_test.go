@@ -24,6 +24,14 @@ func TestTypesHaveOneGroup(t *testing.T) {
 	}
 }
 
+func TestWordsBelongToTypes(t *testing.T) {
+	for k := range words {
+		if _, ok := groupOf[k]; !ok {
+			t.Errorf("%q er ikke en type", k)
+		}
+	}
+}
+
 func TestExpand(t *testing.T) {
 	types, notOther := Expand([]string{"Mindesmærker og krigergrave", "Runesten"})
 	if len(types) != 5 || !slices.Contains(types, "Krigergrav") || !slices.Contains(types, "Runesten") || notOther != nil {

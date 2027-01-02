@@ -102,6 +102,8 @@ Importen finder den nærmeste parkering inden for 1 km, det nærmeste toilet ind
 
 ### Byer, øer og kommuner
 
+Søgningen finder dele af ord i navn, type, datering og numre. Ord, som folk bruger, men registeret ikke gør (»gravhøj«, »jættestue«, »køkkenmødding«), står i `internal/kind/words.go` og virker fra næste import.
+
 Søgefeltet foreslår også byer, øer og kommuner. De ligger i `internal/place/places.csv`, så søgningerne ikke sendes til andre. Filen er et udtræk fra OpenStreetMap og hentes igen med `scripts/places.py`. Det kræver ingen import.
 
 Filen er © OpenStreetMaps bidragydere og udgivet under [ODbL](https://www.openstreetmap.org/copyright), ikke under kodens licens. Danske Stednavne og DAWA er fravalgt: Dataforsyningens API kræver en nøgle.

@@ -78,6 +78,53 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+func TestSearchKnowsCommonWords(t *testing.T) {
+	s := testStore(t)
+	var ms []wfs.Monument
+	for i, m := range []wfs.Monument{
+		{Name: "Jelling", Type: "Milepæl/-sten"}, {Name: "Jelling-stenen 1", Type: "Runesten", Attraction: "world"},
+		{Name: "Gravhøjen", Type: "Skanse"}, {Name: "Åby", Type: "Rundhøj", Attraction: "national"}, {Name: "Blåhøj", Type: "Rundhøj"},
+		{Name: "Tustrup", Type: "Megalitgrav (uspecificeret type)"}, {Name: "Fyrkat", Type: "Borg/Voldsted", Attraction: "world"},
+	} {
+		m.ID, m.X, m.Y = i+1, 550000+float64(i)*1000, 6200000
+		ms = append(ms, m)
+	}
+	if err := s.Replace(t.Context(), ms, 1); err != nil {
+		t.Fatal(err)
+	}
+	for query, want := range map[string]string{
+		"jelling":          "Jelling-stenen 1, Jelling", // verdensarven først
+		"jellingstenen":    "Jelling-stenen 1",          // uden bindestreg
+		"Jelling-stenen":   "Jelling-stenen 1",          //
+		"gravhøj":          "Gravhøjen, Åby, Blåhøj",    // navnet før typen, og seværdigheden før de andre
+		"jættestuer":       "Tustrup",                   //
+		"vikingeborg":      "Fyrkat",                    //
+		"verdensarv":       "Fyrkat, Jelling-stenen 1",  //
+		"blåhøj rundhøj":   "Blåhøj",                    //
+		"blaahøj gravhøje": "Blåhøj",                    //
+	} {
+		f := Filter{Query: query}
+		found, _, err := s.Search(t.Context(), f, 10, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		groups, _, _, err := s.Groups(t.Context(), f, 10, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names, groupNames []string
+		for _, m := range found {
+			names = append(names, m.Name)
+		}
+		for _, g := range groups {
+			groupNames = append(groupNames, g.Name)
+		}
+		if strings.Join(names, ", ") != want || !slices.Equal(names, groupNames) {
+			t.Errorf("%q: fik %v og grupperne %v, ventede %s", query, names, groupNames, want)
+		}
+	}
+}
+
 func TestSearchUsesDanishOrder(t *testing.T) {
 	s := testStore(t)
 	want := []string{"Abildgård", "Bro", "Zebrahøj", "Ærø", "Østerhøj", "Aabo", "Åby", "Aakirkeby"}
@@ -146,7 +193,7 @@ func TestGroups(t *testing.T) {
 	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN group_id`); err != nil {
 		t.Fatal(err)
 	}
-	check("uden kolonnen", Filter{Query: "alstrup"}, 10, 0, 4, 4, row{1, 1, 1, 1}, row{2, 2, 1, 1}, row{3, 3, 1, 1}, row{4, 4, 1, 1})
+	check("uden kolonnen", Filter{Query: "alstrup"}, 10, 0, 4, 4, row{2, 2, 1, 1}, row{1, 1, 1, 1}, row{3, 3, 1, 1}, row{4, 4, 1, 1})
 }
 
 func TestWorthVisitingOrder(t *testing.T) {

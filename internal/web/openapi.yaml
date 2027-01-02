@@ -12,7 +12,7 @@ paths:
   /monuments:
     get:
       operationId: searchMonuments
-      summary: Søg i fortidsminder, sorteret efter navn
+      summary: Søg i fortidsminder, sorteret efter navn. Ved fritekst står træf i navnet og de vigtigste seværdigheder først
       parameters:
         - $ref: "#/components/parameters/q"
         - $ref: "#/components/parameters/type"
