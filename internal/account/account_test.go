@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -206,7 +207,7 @@ func TestLimits(t *testing.T) {
 	if _, err := s.StartLogin(t.Context(), "sigrid@example.com"); !errors.Is(err, ErrTooManyToday) {
 		t.Errorf("ventede ErrTooManyToday, fik %v", err)
 	}
-	exec(t, s, `INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, 60) n`)
+	exec(t, s, fmt.Sprintf(`INSERT INTO login (token_hash, code_hash, email) SELECT int4send(n), '', 'x' || n FROM generate_series(1, %d) n`, maxTotal))
 	if _, err := s.StartLogin(t.Context(), "harald@example.com"); !errors.Is(err, ErrQuota) {
 		t.Errorf("ventede ErrQuota, fik %v", err)
 	}
