@@ -54,7 +54,7 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Din placering">
         <Typography>
-          Når du filtrerer på fortidsminder »i nærheden«, beregner din egen enhed afstandene. Siden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så vores servere modtager det kortudsnit, du ser.
+          Når du filtrerer på fortidsminder »i nærheden«, beregner din egen enhed afstandene. Listen følger med, når du flytter dig, indtil du slår filteret fra igen. Siden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så vores servere modtager det kortudsnit, du ser.
         </Typography>
       </Section>
       <Section title="Artikler">

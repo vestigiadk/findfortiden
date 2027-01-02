@@ -28,7 +28,7 @@ import { at, denmark, distance, formatCount, type Position, writeView } from "./
 import { choiceOf, historic, historicOther, prehistoric, prehistoricOther } from "./periods";
 import type { Spot } from "./hovered";
 import { type LayerId, layerOf } from "./layers";
-import { locate, type LocateProblem, locateProblems } from "./locate";
+import { follow, locate, type LocateProblem, locateProblems } from "./locate";
 import { useOnline } from "./offline";
 import { countOf, type MineKind, mineKinds, mineLabels, useMine } from "./mine";
 import { frontTitle, siteName } from "./site";
@@ -66,7 +66,9 @@ export function App() {
   const mapRef = useRef<MapRef>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [bbox, setBbox] = useState<string>();
+  // Listen bliver regnet ud fra position. Prikken på kortet er here, som følger med hele tiden.
   const [position, setPosition] = useState<Position>();
+  const [here, setHere] = useState<Position>();
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState("");
   const [snap, setSnap] = useState<Snap>("peek");
@@ -251,6 +253,16 @@ export function App() {
     return [toilet && { kind: "toilet" as const, ...toilet }, wheelchairToilet && { kind: "toilet" as const, ...wheelchairToilet }, parking && { kind: "parking" as const, ...parking }].filter((s) => !!s);
   }, [selected]);
 
+  const nearby = !!position;
+  useEffect(() => {
+    if (!nearby) return;
+    const stop = follow((p) => {
+      setHere(p);
+      // Listen skifter kun, når man har flyttet sig lidt, så den ikke hopper, mens man læser.
+      setPosition((before) => (before && distance(before, p) > 100 ? p : before));
+    });
+    return () => { stop(); setHere(undefined); };
+  }, [nearby]);
   const near = () => {
     if (position) { setPosition(undefined); return; }
     setLocating(true);
@@ -379,7 +391,7 @@ export function App() {
   const profile = <Profile compact={desktop} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
   const map = (
     // Uden kortet viser listen hele landet.
-    <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
+    <Boundary message="Kortet kunne ikke hentes. Resten af guiden virker stadig." onError={() => setBbox(denmark.flat().join(","))}><Suspense fallback={null}><MapView mapRef={mapRef} layer={layer} points={points.data} selected={isDetails ? selected : undefined} spots={isDetails ? spots : []} position={position && (here ?? position)} onReady={() => setReady(true)} onMove={setBbox} onOpen={open} /></Suspense></Boundary>
   );
   const mapButtons = (
     <Box sx={{ position: "absolute", top: desktop ? 10 : "calc(70px + env(safe-area-inset-top))", right: desktop ? 52 : 10, zIndex: 10, display: "flex", flexDirection: desktop ? "row" : "column", gap: 1 }}>

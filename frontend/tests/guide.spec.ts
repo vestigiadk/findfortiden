@@ -112,6 +112,37 @@ test("nær mig sorterer efter afstand uden at sende placeringen", async ({ page,
   expect(seen.filter((u) => u.includes("56.2345") || u.includes("10.5123"))).toEqual([]);
 });
 
+test("nær mig følger med, når man flytter sig", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 56.23, longitude: 10.5 });
+  await start(page);
+  const near = page.getByRole("button", { name: "I nærheden" });
+  const first = page.getByRole("main").getByRole("link").first();
+  await near.click();
+  await expect(first).toContainText("Poskær Stenhus");
+  await context.setGeolocation({ latitude: 56.31, longitude: 10.58 });
+  await expect(first).toContainText("Barkær");
+  await near.click();
+  await expect(page.getByText("Nærmest dig")).toHaveCount(0);
+});
+
+test("iPhone-appen følger med og holder op igen", async ({ page }) => {
+  await page.addInitScript(() => {
+    const at = (latitude: number, longitude: number) => ({ coords: { latitude, longitude } });
+    const Geolocation = {
+      getCurrentPosition: () => Promise.resolve(at(56.23, 10.5)),
+      watchPosition: (_: unknown, moved: (p: unknown) => void) => { setTimeout(() => moved(at(56.31, 10.58)), 300); return Promise.resolve("7"); },
+      clearWatch: ({ id }: { id: string }) => { document.documentElement.dataset.standset = id; return Promise.resolve(); },
+    };
+    Object.assign(window, { Capacitor: { isNativePlatform: () => true, Plugins: { Geolocation } } });
+  });
+  await start(page);
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await expect(page.getByRole("main").getByRole("link").first()).toContainText("Barkær");
+  await page.getByRole("button", { name: "I nærheden" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-standset", "7");
+});
+
 test("afvist placering forklares", async ({ page, context }) => {
   await context.clearPermissions();
   await page.addInitScript(() => {
