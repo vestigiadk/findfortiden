@@ -1,0 +1,63 @@
+# Tjekker eller skifter billederne i App Store og Google Play. Startes i hånden, og kun fra main. Se app/README.md.
+name: Butiksbilleder
+on:
+  workflow_dispatch:
+    inputs:
+      erstat:
+        description: Skift billederne. Ellers tjekkes der kun.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: butik
+jobs:
+  apple:
+    runs-on: ubuntu-24.04
+    environment: appstore
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -o "$RUNNER_TEMP/butik" ./butik
+      - run: '"$RUNNER_TEMP/butik" -erstat="$ERSTAT" apple'
+        working-directory: butik
+        env:
+          ERSTAT: ${{ inputs.erstat }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+  google:
+    runs-on: ubuntu-24.04
+    environment: googleplay
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # Som i googleplay.yml.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -o "$RUNNER_TEMP/butik" ./butik
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/1022898511568/locations/global/workloadIdentityPools/github/providers/findfortiden-google-play
+          service_account: findfortiden-google-play@vestigia-prod.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
+      - run: '"$RUNNER_TEMP/butik" -erstat="$ERSTAT" google'
+        working-directory: butik
+        env:
+          ERSTAT: ${{ inputs.erstat }}
+          TOKEN: ${{ steps.google.outputs.access_token }}
