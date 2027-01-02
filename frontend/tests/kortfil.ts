@@ -22,7 +22,8 @@ function mapFile() {
 const file = mapFile();
 
 /** Svarer som bucketen: kun den del af filen, der bliver bedt om. */
-export function answerMap(route: Route) {
+export function answerMap(route: Route, version = "20270201") {
+  if (route.request().url().endsWith("/aktuel.json")) return route.fulfill({ json: { version }, headers: { "Access-Control-Allow-Origin": "*" } });
   const [, from, to] = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range ?? "") ?? [];
   const body = file.subarray(Number(from ?? 0), Number(to ?? file.length) + 1);
   return route.fulfill({ status: 206, body, headers: { "Access-Control-Allow-Origin": "*", "Content-Length": `${body.length}` } });

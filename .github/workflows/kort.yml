@@ -1,0 +1,29 @@
+# Henter et nyt kort fra Protomaps hver måned og tager det i brug, når det er kontrolleret. Se infra/kort.sh.
+name: Kort
+on:
+  schedule:
+    - cron: "40 3 3 * *"
+  workflow_dispatch:
+    inputs:
+      dato:
+        description: Kortets dato som ÅÅÅÅMMDD. Tom er i går.
+permissions:
+  contents: read
+concurrency:
+  group: kort
+jobs:
+  kort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: kort
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: infra/kort.sh "$DATE"
+        env:
+          DATE: ${{ inputs.dato }}
+          KORT: ${{ runner.temp }}/kort
+          KORT_ACCESS_KEY: ${{ secrets.SCW_MAP_ACCESS_KEY }}
+          KORT_SECRET_KEY: ${{ secrets.SCW_MAP_SECRET_KEY }}

@@ -94,7 +94,20 @@ unset key
 ./kort.sh
 ```
 
-Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Skift derefter datoen i `frontend/src/tiles.ts`. Lad de gamle filer ligge nogle uger, for åbne faner bruger dem stadig.
+GitHub Actions kører scriptet den 3. i hver måned med `.github/workflows/kort.yml`. Start det i hånden med `gh workflow run kort.yml`. På din egen maskine kræver det Go, `jq` og `scw`.
+
+Det henter gårsdagens kortdata for Danmark (ca. 730 MB) og nabolandene (ca. 70 MB) fra Protomaps og lægger dem i bucketen `findfortiden-kort`. Først når filerne er hele, har de lag, stilen bruger, og ikke er blevet meget mindre, skifter scriptet datoen i `aktuel.json`. Guiden læser datoen, når den åbnes, så der skal ikke udrulles noget.
+
+Workflowet har sin egen nøgle i miljøet `kort`, som kun `main` kan bruge. Nøglen kan kun skrive filer, og en policy holder den ude af bucketen med state. En ny bucket i projektet skal have sin egen policy. Nøglen udløber 29. december 2027. Efter en udskiftning lægges den i GitHub sådan:
+
+```sh
+id="$(tofu output -raw map_access_key)" && key="$(tofu output -raw map_secret_key)" &&
+  printf '%s' "$id" | gh secret set SCW_MAP_ACCESS_KEY --env kort --repo vestigiadk/findfortiden &&
+  printf '%s' "$key" | gh secret set SCW_MAP_SECRET_KEY --env kort --repo vestigiadk/findfortiden
+unset id key
+```
+
+Gå tilbage til et ældre kort ved at lægge en `aktuel.json` med den gamle dato i bucketen. Gamle filer slettes ikke af sig selv. Lad den nyeste forrige udgave ligge, for åbne faner bruger den stadig, og slet aldrig den dato, der står som `fallback` i `frontend/src/tiles.ts`.
 
 ## Overvågning
 
@@ -104,6 +117,8 @@ Scriptet kræver Go og `scw`. Det henter gårsdagens kortdata for Danmark (ca. 7
 - Svaret skal have status 200 og indeholde `"total":`.
 - Der tjekkes fra Frankfurt, Paris, Stockholm og Seattle. Mindst to af dem skal melde fejl, og fejlen skal bekræftes to gange.
 - Der gives besked på mail og Ntfy, når siden går ned, og når den er oppe igen, og på mail 25 dage før certifikatet udløber.
+
+Phare venter også et livstegn fra den ugentlige import, `Ugentlig dataimport`, og giver besked, når det er mere end et døgn forsinket. Det fanger også, hvis GitHub har slået workflowet fra. Adressen virker som en adgangskode og ligger i GitHubs miljø `import` som `PHARE_IMPORT_HEARTBEAT`.
 
 [Statussiden](https://findfortiden.status.phare.io) er offentlig, men kun på engelsk, så guiden linker ikke til den. Slet hændelsen hos Phare efter en test, ellers står den der som et nedbrud.
 

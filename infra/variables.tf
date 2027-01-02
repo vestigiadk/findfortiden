@@ -23,3 +23,13 @@ variable "state_passphrase" {
   type        = string
   sensitive   = true
 }
+
+variable "owner_user_id" {
+  description = "Den Scaleway-bruger, der alene har adgang til state. Sættes af env.sh."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-f-]{36}$", var.owner_user_id))
+    error_message = "Mangler brugerens id. Kør source env.sh."
+  }
+}

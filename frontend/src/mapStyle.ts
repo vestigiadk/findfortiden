@@ -97,6 +97,7 @@ export const firstName = "vejnavn";
 
 const credit = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 // Filerne laves og lægges op med infra/kort.sh. De ændres aldrig, så en ny udgave får en ny dato, se tiles.ts.
+// Bruger stilen et nyt lag, skal det også stå i kort.sh.
 /** Alt om kilden står her og ikke i filen, så krediteringen også vises, når kortet ikke kan hentes. */
 const tiles = (name: string, maxzoom: number, bounds: [number, number, number, number]) =>
   ({ type: "vector" as const, tiles: [`kort://${name}/{z}/{x}/{y}`], minzoom: 0, maxzoom, bounds, attribution: credit });
