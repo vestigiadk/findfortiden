@@ -1,8 +1,8 @@
 // Får guiden til at virke uden net. Bygges ind i /sw.js af vite.config.ts, som udfylder
-// BUILD og SHELL. Slås først til, når man har gemt et sted, se offline.ts.
+// BUILD og SHELL. Slås først til, når man har gemt eller besøgt et sted, se offline.ts.
 const shell = `skal-${BUILD}`;
 const data = "data-1"; // Kortets punkter og typerne. Skift tallet, hvis svarene ændrer form.
-const saved = "gemte-1"; // Detaljerne om gemte steder. Fyldes af offline.ts ligesom kortet, der ligger i »kort-…«.
+const saved = "gemte-1"; // Detaljerne om gemte og besøgte steder. Fyldes af offline.ts ligesom kortet, der ligger i »kort-…«.
 const dataPaths = ["/api/v1/meta", "/api/v1/monuments.geojson"];
 const patience = 4000; // Ude i landskabet er dårlig forbindelse værre end ingen.
 

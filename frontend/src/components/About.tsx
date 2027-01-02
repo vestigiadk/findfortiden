@@ -43,7 +43,10 @@ export function About({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Gemt og besøgt">
         <Typography>
-          Du kan gemme fortidsminder, du er særligt interesseret i, eller markere dem, du allerede har besøgt.
+          Du kan gemme fortidsminder, du er særligt interesseret i, eller markere dem, du allerede har besøgt. Når du markerer et gemt sted som besøgt, bliver det fjernet fra dine gemte steder. Vil du tilbage en anden gang, kan du gemme det igen.
+        </Typography>
+        <Typography>
+          Knappen »Besøgt« ved filtrene viser først kun de steder, du har besøgt. Klikker du igen, skjuler den dem i stedet, og et tredje klik viser alle steder.
         </Typography>
         <Typography>
           Hvis du benytter denne funktion uden at logge ind, vil dine markeringer kun blive husket i den browser, du bruger. Listen sendes ikke til vores server og følger ikke med til dine andre enheder. Den forsvinder, hvis du sletter browserens data, eller hvis der går lang tid, uden at du bruger guiden.
@@ -55,6 +58,9 @@ export function About({ onBack }: { onBack: () => void }) {
       <Section title="Din placering">
         <Typography>
           Når du filtrerer på fortidsminder »i nærheden«, beregner din egen enhed afstandene. Listen følger med, når du flytter dig, indtil du slår filteret fra igen. Siden sender ikke din præcise placering til vores server. Kortet viser området omkring dig, så vores servere modtager det kortudsnit, du ser.
+        </Typography>
+        <Typography>
+          Har du givet adgang til din placering, holder guiden øje med den, mens den er åben, og foreslår at markere et fortidsminde som besøgt, når du er tæt på det. Det foregår også kun på din egen enhed. Siger du nej tak, bliver du ikke spurgt om stedet igen.
         </Typography>
       </Section>
       <Section title="Artikler">

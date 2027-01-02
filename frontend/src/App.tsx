@@ -16,15 +16,17 @@ import { GuideMenu, menuId } from "./components/GuideMenu";
 import { LayerPicker } from "./components/LayerPicker";
 import { MapLinks } from "./components/MapLinks";
 import { MineFilter } from "./components/Mine";
+import { Arrival } from "./components/Arrival";
 import { PlaceActions } from "./components/PlaceActions";
 import { Profile } from "./components/Profile";
-import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
+import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
 import { describePlace, FilterBar, FilterTags, placeKey, SearchField } from "./components/Search";
 import { Logo } from "./components/Logo";
 import { Sheet, type Snap } from "./components/Sheet";
 import { Sender, SenderMark } from "./components/Vestigia";
 import { WorthButton } from "./components/Worth";
+import { groupRows, groupsInView, membersIn } from "./groups";
 import { at, denmark, distance, formatCount, type Position, writeView } from "./geo";
 import { choiceOf, historic, historicOther, prehistoric, prehistoricOther } from "./periods";
 import type { Spot } from "./hovered";
@@ -46,6 +48,8 @@ const railWidth = 56;
 const headerHeight = 56;
 const logoSize = 32;
 const slideTime = 280;
+/** Så mange linjer ad gangen som fra serveren. */
+const pageSize = 50;
 /** Så langt går kortet ned bag panelet på mobil. Lidt mindre end det sammenfoldede panel, hvis hjørner er runde. */
 const mapBottom = 64;
 /** Plads til uret og kameraet. Som kant flytter den også det, der er placeret indeni. */
@@ -125,10 +129,10 @@ export function App() {
 
   const filters = useMemo<Filters>(() => {
     const p = new URLSearchParams(search);
-    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege"), mine: mineKinds.filter((k) => p.getAll("mine").includes(k)) };
+    return { q: p.get("q") ?? "", types: p.getAll("type"), periods: p.getAll("periode"), worth: p.has("vaerd-at-besoege"), mine: mineKinds.filter((k) => p.getAll("mine").includes(k)), unvisited: p.get("skjul") === "besoegt" && !p.getAll("mine").includes("besoegt") };
   }, [search]);
-  const { q, types, periods, worth, mine } = filters;
-  const filtered = !!(q || types.length || periods.length || worth || mine.length);
+  const { q, types, periods, worth, mine, unvisited } = filters;
+  const filtered = !!(q || types.length || periods.length || worth || mine.length || unvisited);
 
   useBrowserColor();
   const meta = useMeta();
@@ -142,7 +146,7 @@ export function App() {
     navigate({ pathname, search: p.toString() }, { replace: true });
   };
   const points = usePoints(filters);
-  const list = useGroups(filters, bbox, isList && !position && !mine.length && !!bbox);
+  const list = useGroups(filters, bbox, isList && !position && !mine.length && !unvisited && !!bbox);
 
   const change = useCallback((c: Partial<Filters>) => {
     const next = { ...filters, ...c };
@@ -152,6 +156,7 @@ export function App() {
     next.periods.forEach((name) => p.append("periode", name));
     if (next.worth) p.set("vaerd-at-besoege", "1");
     next.mine.forEach((k) => p.append("mine", k));
+    if (next.unvisited) p.set("skjul", "besoegt");
     if (chosenLayer) p.set("kort", chosenLayer);
     navigate({ pathname: "/", search: p.toString() }, { replace: true });
   }, [filters, navigate, chosenLayer]);
@@ -296,21 +301,15 @@ export function App() {
   };
   const nearest = useMemo(() => {
     if (!position || !points.data) return undefined;
-    const sorted = points.data.features
-      .map(({ properties: { group, ...m }, ...f }) => ({ ...m, ...at(f), group: group ?? m.id }))
+    return groupRows(membersIn(points.data)
       .map((m) => ({ ...m, distance: distance(position, m) }))
-      .sort((a, b) => a.distance - b.distance);
-    // Map husker rækkefølgen, så gruppen står, hvor dens nærmeste fortidsminde ville have stået.
-    const groups = new Map<number, typeof sorted>();
-    for (const m of sorted) {
-      const rows = groups.get(m.group);
-      if (rows) rows.push(m); else groups.set(m.group, [m]);
-    }
-    return [...groups].slice(0, 50).map(([group, rows]): RowGroup & { rows: Row[] } => ({
-      id: group, count: rows.length, first: rows[0]!, rows, sign: rows.some((m) => m.sign),
-      types: [...new Set(rows.map((m) => m.type))], periods: [...new Set(rows.map((m) => m.period))],
-    }));
+      .sort((a, b) => a.distance - b.distance)).slice(0, 50);
   }, [position, points.data]);
+  // Serveren ved ikke, hvad man har besøgt, så uden de besøgte laver vi selv listen over udsnittet.
+  const inView = useMemo(() => (unvisited && !mine.length && !position && isList && bbox && points.data ? groupsInView(points.data, bbox, q, worth) : undefined),
+    [unvisited, mine, position, isList, bbox, points.data, q, worth]);
+  const [shown, setShown] = useState(pageSize);
+  useEffect(() => setShown(pageSize), [filters]);
   // Udfoldede grupper huskes, så listen ser ens ud, når man vender tilbage fra detaljerne.
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const toggleGroup = (group: number) => setOpened((all) => { const next = new Set(all); if (!next.delete(group)) next.add(group); return next; });
@@ -326,7 +325,7 @@ export function App() {
 
   const showDenmark = () => { setSnap("peek"); mapRef.current?.fitBounds(denmark, { padding: { top: 24, right: 24, left: 24, bottom: desktop ? 24 : 24 + peek - mapBottom }, duration: 700 }); };
   const showAll = () => { setPosition(undefined); showDenmark(); };
-  const total = list.data?.pages[0]?.total;
+  const total = unvisited ? inView?.total : list.data?.pages[0]?.total;
   const summary = position
     ? nearest?.length ? "Nærmest dig" : ""
     : mine.length ? own?.length ? describeOwn(own.length, mine) : ""
@@ -334,10 +333,13 @@ export function App() {
 
   // Foldet sammen viser panelet kun denne linje, så den må ikke være tom, når der er noget at sige.
   const short = summary || desktop ? summary
-    : position || mine.length
-      ? points.error ? "Fortidsminderne kunne ikke hentes" : !points.data ? "Henter fortidsminder" : position ? "Ingen fortidsminder passer" : "Ingen af dine steder passer"
+    : position || mine.length || unvisited
+      ? points.error ? "Fortidsminderne kunne ikke hentes" : !points.data ? "Henter fortidsminder" : position ? "Ingen fortidsminder passer" : mine.length ? "Ingen af dine steder passer" : "Henter fortidsminder"
       : list.error ? online ? "Listen kunne ikke hentes" : "Du er uden net" : "Henter fortidsminder";
 
+  // Det, man også kan se uden net.
+  const kept = mineKinds.filter((k) => countOf(marks, k));
+  const keptNames = kept.map((k) => (k === "gemt" ? "gemte" : "besøgte")).join(" og ");
   const results = position ? (
     points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
       : !nearest ? <LoadingRows />
@@ -353,12 +355,13 @@ export function App() {
           : mine.some((k) => countOf(marks, k))
             ? <Notice action="Fjern de andre filtre" onAction={() => change({ ...noFilters, mine })}>Ingen af dine steder passer til resten af din søgning.</Notice>
             : <Notice action="Ryd filtre" onAction={() => change(noFilters)}>Her er ingen steder endnu. Åbn et fortidsminde, og vælg {mine.map((k) => `»${k === "gemt" ? "Gem" : mineLabels[k]}«`).join(" eller ")}.</Notice>
-  ) : list.error && !online && points.data ? (
-    countOf(marks, "gemt")
-      ? <Notice action="Vis dine gemte steder" onAction={() => change({ ...noFilters, mine: ["gemt"] })}>Du er uden net. Dine gemte steder, kortet omkring dem og »I nærheden« virker stadig.</Notice>
+  ) : unvisited && points.error ? <Notice action="Prøv igen" onAction={() => points.refetch()}>Fortidsminderne kunne ikke hentes. Tjek din forbindelse.</Notice>
+  : !unvisited && list.error && !online && points.data ? (
+    kept.length
+      ? <Notice action={`Vis dine ${keptNames} steder`} onAction={() => change({ ...noFilters, mine: kept })}>Du er uden net. Dine {keptNames} steder, kortet omkring dem og »I nærheden« virker stadig.</Notice>
       : <Notice>Du er uden net. »I nærheden« virker stadig.</Notice>
-  ) : list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
-    : !list.data ? <LoadingRows />
+  ) : !unvisited && list.error ? <Notice action="Prøv igen" onAction={() => list.refetch()}>Listen kunne ikke hentes. Tjek din forbindelse.</Notice>
+    : total === undefined ? <LoadingRows />
       : total === 0 ? (
         points.data?.features.length
           ? <Notice action="Vis hele Danmark" onAction={showAll}>Ingen i dette udsnit af kortet, men {formatCount(points.data.features.length)} andre steder i landet.</Notice>
@@ -372,14 +375,17 @@ export function App() {
             </Box>}
           </>
       ) : !filtered && total === meta.data?.total ? <Explore types={meta.data?.types ?? []} onType={(name) => change({ types: [name] })} />
-      : <>
+      : inView ? <>
+        <RowList groups={inView.groups.slice(0, shown)} open={opened} onToggle={toggleGroup} members={(g) => <MonumentList group={g.first.name} rows={inView.groups.find((n) => n.id === g.id)?.rows ?? []} />} />
+        {inView.groups.length > shown && <Box sx={{ p: 2.5 }}><Button fullWidth variant="outlined" onClick={() => setShown(shown + pageSize)}>Vis flere</Button></Box>}
+      </> : list.data && <>
         <RowList groups={list.data.pages.flatMap((p) => p.items)} open={opened} onToggle={toggleGroup} members={(g) => <FetchedMembers group={g} filters={filters} bbox={bbox} />} />
         {list.hasNextPage && <Box sx={{ p: 2.5 }}><Button fullWidth variant="outlined" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Vis flere</Button></Box>}
       </>;
 
   const filterBar = <FilterBar filters={filters} types={meta.data?.types ?? []} near={!!position} locating={locating} onChange={change} onNear={near} />;
   const worthButton = <WorthButton chosen={worth} count={meta.data?.worthVisiting} onMap={!isWide} onChange={(w) => change({ worth: w })} />;
-  const mineFilter = <MineFilter chosen={mine} onMap={!desktop} onChange={(m) => change({ mine: m })} />;
+  const mineFilter = <MineFilter chosen={mine} unvisited={unvisited} onMap={!desktop} onChange={change} />;
   const listHeader = (
     <Box component="section" aria-label="Antal og valg">
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, px: 2.5 }}>
@@ -447,6 +453,7 @@ export function App() {
     <Snackbar open={!!points.error && !position} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
       <Alert severity="error" variant="filled" action={<Button color="inherit" onClick={() => points.refetch()}>Prøv igen</Button>}>Kortets punkter kunne ikke hentes.</Alert>
     </Snackbar>
+    <Arrival near={nearby} openId={id} quiet={!!problem || isPage} desktop={desktop} />
   </>;
   const home = { pathname: "/" };
   // Detaljerne overtager periodernes plads, så de får luft, uden at kortet flytter sig.

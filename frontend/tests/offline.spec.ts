@@ -103,6 +103,49 @@ test("kortet omkring et gemt sted virker uden net", async ({ page, context, site
   expect(asked).toEqual([]);
 });
 
+test("et besøgt sted kan også læses uden net, og det bliver liggende, når man besøger et gemt", async ({ page, context, site }) => {
+  await page.goto(`${site.url}/fortidsminde/1`);
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  await expect.poll(async () => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).length).toBe(25);
+  await page.getByRole("button", { name: "Besøgt", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Gem", exact: true })).toBeVisible();
+  await page.goto(`${site.url}/fortidsminde/3`);
+  await page.getByRole("button", { name: "Besøgt", exact: true }).click();
+  await expect.poll(async () => (await kept(page)).details.sort()).toEqual(["/api/v1/monuments/1", "/api/v1/monuments/3"]);
+  await expect.poll(async () => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).length).toBeGreaterThan(25);
+
+  await site.stop();
+  await context.setOffline(true);
+  await page.goto(site.url);
+  if (test.info().project.name === "mobil") {
+    await expect(page.getByText("Du er uden net", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Gør listen større" }).click();
+  }
+  await page.getByRole("button", { name: "Vis dine besøgte steder" }).click({ timeout: 15_000 });
+  await page.getByRole("link", { name: /Poskær Stenhus/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Poskær Stenhus" })).toBeVisible();
+  await expect(page.getByText("Vejlemuseerne")).toBeAttached();
+});
+
+test("gemte steder hentes før besøgte", async ({ page, site }) => {
+  await page.addInitScript(() => localStorage.setItem("mine-fortidsminder", JSON.stringify({
+    gemt: { 5: "2026-12-01T10:00:00Z" }, besoegt: Object.fromEntries([1, 2, 3, 4, 6].map((id) => [id, "2026-12-30T10:00:00Z"])),
+  })));
+  const asked: string[] = [];
+  page.on("request", (r) => { const { pathname } = new URL(r.url()); if (/monuments\/\d+$/.test(pathname)) asked.push(pathname); });
+  await page.goto(site.url);
+  await expect.poll(async () => (await kept(page)).details.length).toBe(6);
+  expect(asked[0]).toBe("/api/v1/monuments/5");
+});
+
+test("et besøgt sted fjernes fra browseren, når mærket fjernes", async ({ page, site }) => {
+  await page.goto(`${site.url}/fortidsminde/1`);
+  await page.getByRole("button", { name: "Besøgt", exact: true }).click();
+  await expect.poll(async () => (await kept(page)).active).toBe(true);
+  await page.getByRole("button", { name: "Besøgt", exact: true }).click();
+  await expect.poll(() => kept(page)).toEqual(nothing);
+});
+
 test("kortet følger med de gemte steder", async ({ page, site }) => {
   const near = async () => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).sort();
   const save = async (id: number, from: string) => { await page.goto(`${site.url}/fortidsminde/${id}`); await page.getByRole("button", { name: from, exact: true }).click(); };

@@ -8,8 +8,9 @@ export const locateProblems: Record<LocateProblem, string> = {
   notFound: "Din placering kunne ikke findes. Prøv igen, eller søg efter et sted.",
 };
 
-type Found = { coords: { longitude: number; latitude: number } };
+type Found = { coords: { longitude: number; latitude: number; accuracy?: number } };
 type Plugin = {
+  checkPermissions?: () => Promise<{ location: string }>;
   getCurrentPosition: (options: PositionOptions) => Promise<Found>;
   watchPosition?: (options: PositionOptions, moved: (p: Found | null) => void) => string | Promise<string>;
   clearWatch?: (watch: { id: string }) => Promise<void>;
@@ -33,22 +34,34 @@ export function locate(): Promise<Position> {
   });
 }
 
+/** Om vi allerede må se placeringen. Spørger aldrig brugeren. Kan browseren ikke svare, er det et nej. */
+export async function hasAccess(): Promise<boolean> {
+  try {
+    const app = plugin();
+    if (app) return (await app.checkPermissions?.())?.location === "granted";
+    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Følger brugeren, efter at locate har fået lov. Returnerer en funktion, der holder op igen.
+ * Følger brugeren, efter at locate har fået lov, eller hasAccess har sagt ja. Returnerer en funktion, der holder op igen.
  * Går det galt undervejs, bliver man bare stående, hvor man sidst blev fundet.
+ * accuracy er usikkerheden i meter.
  */
-export function follow(moved: (p: Position) => void): () => void {
+export function follow(moved: (p: Position, accuracy: number) => void): () => void {
   let stop = () => {};
   const start = () => {
     const app = plugin();
     if (app) {
       if (!app.watchPosition) return;
       let stopped = false;
-      const watch = Promise.resolve(app.watchPosition(options, (p) => { if (p && !stopped) moved(position(p)); }));
+      const watch = Promise.resolve(app.watchPosition(options, (p) => { if (p && !stopped) moved(position(p), p.coords.accuracy ?? 0); }));
       watch.catch(() => {});
       stop = () => { stopped = true; watch.then((id) => app.clearWatch?.({ id })).catch(() => {}); };
     } else if (navigator.geolocation) {
-      const id = navigator.geolocation.watchPosition((p) => moved(position(p)), () => {}, options);
+      const id = navigator.geolocation.watchPosition((p) => moved(position(p), p.coords.accuracy), () => {}, options);
       stop = () => navigator.geolocation.clearWatch(id);
     }
   };

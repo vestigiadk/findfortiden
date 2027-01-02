@@ -91,6 +91,15 @@ test("ændringer uden net sendes, når der er forbindelse igen", async ({ page, 
   await expect(button(page, "Gem")).toBeVisible();
 });
 
+test("et gemt sted, man har besøgt, flyttes også på kontoen, og det kan fortrydes", async ({ page }) => {
+  const server = await start(page, "/fortidsminde/3", { saved: { 3: time }, visited: {} }, true);
+  await expect(button(page, "Gemt")).toBeVisible();
+  await button(page, "Besøgt").click();
+  await expect.poll(() => [Object.keys(server.marks.saved), Object.keys(server.marks.visited)]).toEqual([[], ["3"]]);
+  await page.getByRole("button", { name: "Fortryd" }).click();
+  await expect.poll(() => server.marks).toEqual({ saved: { 3: time }, visited: {} });
+});
+
 test("ændringer uden net overlever, at siden lukkes", async ({ page }) => {
   const server = await start(page, "/fortidsminde/3", { saved: { 3: time }, visited: {} }, true);
   await expect(button(page, "Gemt")).toBeVisible();

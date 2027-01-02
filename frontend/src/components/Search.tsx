@@ -2,7 +2,7 @@ import { Autocomplete, Box, Button, IconButton, InputAdornment, InputBase, Typog
 import { GpsFixIcon, MagnifyingGlassIcon, MapPinAreaIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Filters, type Place, type TypeCount, usePlaces } from "../api/client";
-import { mineLabels } from "../mine";
+import { mineLabels, unvisitedLabel } from "../mine";
 import { labelOf, periodOf } from "../periods";
 import { TypePicker } from "./TypePicker";
 import { worthLabel } from "./Worth";
@@ -86,6 +86,7 @@ export function FilterBar({ filters, types, near, locating, onChange, onNear }: 
 export function FilterTags({ filters, oneLine = false, brief = false, onChange }: { filters: Filters; oneLine?: boolean; brief?: boolean; onChange: (change: Partial<Filters>) => void }) {
   const tags = [
     ...(brief ? [] : filters.mine).map((k) => ({ key: k, label: mineLabels[k], color: undefined, change: { mine: filters.mine.filter((x) => x !== k) } })),
+    ...(filters.unvisited && !brief ? [{ key: "unvisited", label: unvisitedLabel, color: undefined, change: { unvisited: false } }] : []),
     ...(filters.worth && !brief ? [{ key: "worth", label: worthLabel, color: undefined, change: { worth: false } }] : []),
     ...filters.periods.map((p) => ({ key: `p${p}`, label: labelOf(p), color: periodOf(p).color, change: { periods: filters.periods.filter((x) => x !== p) } })),
     ...filters.types.map((t) => ({ key: `t${t}`, label: t, color: undefined, change: { types: filters.types.filter((x) => x !== t) } })),
@@ -99,7 +100,7 @@ export function FilterTags({ filters, oneLine = false, brief = false, onChange }
           <IconButton size="small" aria-label={`Fjern ${t.label}`} onClick={() => onChange(t.change)} sx={{ color: "inherit", width: 34, height: 34 }}><XIcon size={15} /></IconButton>
         </Box>
       ))}
-      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [], worth: false, mine: [] })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
+      {tags.length > 1 && <Button size="small" onClick={() => onChange({ periods: [], types: [], worth: false, mine: [], unvisited: false })} sx={{ minHeight: 34, py: 0 }}>Ryd alle</Button>}
     </Box>
   );
 }

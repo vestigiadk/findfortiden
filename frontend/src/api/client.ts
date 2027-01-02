@@ -11,7 +11,7 @@ export type TypeCount = components["schemas"]["TypeCount"];
 export type Group = components["schemas"]["Group"];
 export type Place = components["schemas"]["Place"];
 export type Points = components["schemas"]["PointCollection"];
-export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[] };
+export type Filters = { q: string; types: string[]; periods: string[]; worth: boolean; mine: MineKind[]; /** Skjul de besøgte. */ unvisited: boolean };
 
 export const api = createClient<paths>({ baseUrl: "/api/v1" });
 
@@ -29,16 +29,16 @@ const clean = (f: Filters) => ({ q: f.q || undefined, type: f.types.length ? f.t
 export const useMeta = () =>
   useQuery({ queryKey: ["meta"], queryFn: async () => unwrap(await api.GET("/meta")), staleTime: Infinity });
 
-export const noFilters: Filters = { q: "", types: [], periods: [], worth: false, mine: [] };
+export const noFilters: Filters = { q: "", types: [], periods: [], worth: false, mine: [], unvisited: false };
 
 /**
  * Kortets punkter. Serveren søger kun på fritekst. Resten filtreres her,
  * så kortet skifter med det samme.
  */
-export function usePoints({ q, types, periods, worth, mine }: Filters) {
+export function usePoints({ q, types, periods, worth, mine, unvisited }: Filters) {
   const marks = useMine();
   // Kun når der filtreres på dem, skal et nyt mærke give nye punkter.
-  const marked = mine.length ? marks : undefined;
+  const marked = mine.length || unvisited ? marks : undefined;
   const { data: all, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ["points", q],
     queryFn: async ({ signal }) => unwrap(await api.GET("/monuments.geojson", { params: { query: { q: q || undefined } }, signal })),
@@ -54,9 +54,9 @@ export function usePoints({ q, types, periods, worth, mine }: Filters) {
     return {
       ...all,
       features: all.features.filter(({ id, properties: p }) =>
-        (!marked || mine.some((kind) => marked[kind][id])) && (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
+        (!marked || ((!mine.length || mine.some((kind) => marked[kind][id])) && !(unvisited && marked.besoegt[id]))) && (!worth || p.attraction || p.sign) && (!wantedTypes.size || wantedTypes.has(p.type)) && (!wantedPeriods.size || wantedPeriods.has(p.period))),
     };
-  }, [all, meta, types, periods, worth, mine, marked]);
+  }, [all, meta, types, periods, worth, mine, unvisited, marked]);
   const needsMeta = types.length > 0 && !meta;
   return {
     data, isPlaceholderData, error: error ?? (needsMeta ? metaError : null),

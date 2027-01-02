@@ -42,7 +42,7 @@ export function AccountData({ onBack }: { onBack: () => void }) {
         <Typography><span style={{ overflowWrap: "anywhere" }}>{data.account.email}</span><br />Oprettet {when(data.account.createdAt)}</Typography>
       </Section>
       <Marks title={mineLabels.gemt} none="Du har ikke gemt nogen fortidsminder." marks={data.marks.filter((m) => m.kind === "saved")} />
-      <Marks title={mineLabels.besoegt} none="Du har ikke mærket nogen fortidsminder som besøgt." marks={data.marks.filter((m) => m.kind === "visited")} />
+      <Marks title={mineLabels.besoegt} none="Du har ikke markeret nogen fortidsminder som besøgt." marks={data.marks.filter((m) => m.kind === "visited")} />
       <Section title="Browsere, der er logget ind">
         <List>{data.sessions.map((s, i) => <li key={i}>Sidst brugt {when(s.lastUsedAt)}{s.current && " (den, du bruger nu)"}{s.remember && ". Du har bedt om at blive husket."}</li>)}</List>
         <Typography variant="body2" color="text.secondary">Tidspunktet opdateres højst én gang i døgnet. Vi gemmer ikke, hvilken enhed det er.</Typography>
@@ -68,7 +68,7 @@ function Marks({ title, none, marks }: { title: string; none: string; marks: Mar
       {marks.length ? <List>{marks.map((m) => (
         <li key={m.monumentId}>
           {m.name ? <MuiLink component={Link} to={{ pathname: `/fortidsminde/${m.monumentId}`, search }}>{m.name}</MuiLink> : `Nr. ${m.monumentId}, som ikke længere er i registeret`}
-          <Typography variant="body2" color="text.secondary">{m.type && `${m.type}, `}mærket {when(m.markedAt)}</Typography>
+          <Typography variant="body2" color="text.secondary">{m.type && `${m.type}, `}markeret {when(m.markedAt)}</Typography>
         </li>
       ))}</List> : <Typography>{none}</Typography>}
     </Section>
