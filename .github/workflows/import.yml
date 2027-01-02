@@ -27,9 +27,12 @@ jobs:
       - &import
         id: import
         continue-on-error: true
-        run: IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+        run: |
+          IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+          curl --fail --silent --show-error --retry 3 --max-time 30 --output /dev/null "$HEARTBEAT" || echo "::warning::Phare fik ikke besked om importen."
         env:
           KEY: ${{ secrets.SCW_IMPORT_SECRET_KEY }}
+          HEARTBEAT: ${{ secrets.PHARE_IMPORT_HEARTBEAT }}
   forsoeg2:
     needs: forsoeg1
     if: needs.forsoeg1.outputs.import != 'success'
@@ -57,6 +60,9 @@ jobs:
     steps:
       - *checkout
       - *go
-      - run: IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+      - run: |
+          IMPORT_KEY_FILE=<(printf '%s' "$KEY") infra/import.sh
+          curl --fail --silent --show-error --retry 3 --max-time 30 --output /dev/null "$HEARTBEAT" || echo "::warning::Phare fik ikke besked om importen."
         env:
           KEY: ${{ secrets.SCW_IMPORT_SECRET_KEY }}
+          HEARTBEAT: ${{ secrets.PHARE_IMPORT_HEARTBEAT }}

@@ -6,6 +6,7 @@ import { expect, type Page, test as base } from "@playwright/test";
 import { monuments } from "./api";
 import { answerMap } from "./kortfil";
 
+const bucket = "https://findfortiden-kort.s3.fr-par.scw.cloud/**";
 const dist = join(import.meta.dirname, "../../internal/web/dist");
 const types: Record<string, string> = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html" };
 
@@ -21,7 +22,7 @@ function answer(path: string): unknown {
 /** En rigtig server, så den kan slukkes. Faste svar i browseren når ikke forbi en service worker. */
 const test = base.extend<{ site: { url: string; stop: () => Promise<void> } }>({
   site: async ({ context }, use) => {
-    await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", answerMap);
+    await context.route(bucket, (r) => answerMap(r));
     const server: Server = createServer(async (req, res) => {
       const path = new URL(req.url!, "http://x").pathname;
       if (path.startsWith("/api/")) {
@@ -91,8 +92,8 @@ test("kortet omkring et gemt sted virker uden net", async ({ page, context, site
 
   await site.stop();
   const asked: string[] = [];
-  await context.unroute("https://findfortiden-kort.s3.fr-par.scw.cloud/**");
-  await context.route("https://findfortiden-kort.s3.fr-par.scw.cloud/**", (r) => { asked.push(r.request().url()); return r.abort(); });
+  await context.unroute(bucket);
+  await context.route(bucket, (r) => { asked.push(r.request().url()); return r.abort(); });
   await page.setViewportSize({ width: 390, height: 760 });
   // Med stedet i adressen flyver kortet ikke hen over resten af landet først.
   await page.goto("about:blank");
@@ -100,7 +101,46 @@ test("kortet omkring et gemt sted virker uden net", async ({ page, context, site
   await expect(page.getByRole("heading", { level: 1, name: "Store Jellingsten" })).toBeVisible();
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
   await page.waitForTimeout(3000); // Alle fliser skal nå at blive spurgt efter.
-  expect(asked).toEqual([]);
+  expect(asked.filter((url) => !url.endsWith("/aktuel.json"))).toEqual([]);
+});
+
+const mapNames = (page: Page) => page.evaluate(async () => (await caches.keys()).filter((n) => n.startsWith("kort-")));
+const near = async (page: Page) => (await keptTiles(page)).filter((t) => t.startsWith("danmark/15/")).length;
+
+test("et nyt kort afløser det gemte, når det er hentet", async ({ page, context, site }) => {
+  await page.goto(`${site.url}/fortidsminde/1`);
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  await expect.poll(() => near(page)).toBe(25);
+  expect(await mapNames(page)).toEqual(["kort-20270201"]);
+
+  const asked: string[] = [];
+  await context.unroute(bucket);
+  await context.route(bucket, (r) => { asked.push(r.request().url()); return answerMap(r, "20270301"); });
+  await page.reload();
+  await expect.poll(() => mapNames(page)).toEqual(["kort-20270301"]);
+  await expect.poll(() => near(page)).toBe(25);
+  expect(asked.filter((url) => url.includes("20270201"))).toEqual([]);
+});
+
+test("det gemte kort bliver, når datoen på det nyeste ikke kan hentes", async ({ page, context, site }) => {
+  await page.goto(`${site.url}/fortidsminde/1`);
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  await expect.poll(() => near(page)).toBe(25);
+
+  const asked: string[] = [];
+  await context.unroute(bucket);
+  await context.route(bucket, (r) => {
+    const url = r.request().url();
+    if (url.endsWith("/aktuel.json")) return r.fulfill({ status: 403, body: "<Error/>", headers: { "Access-Control-Allow-Origin": "*" } });
+    asked.push(url);
+    return answerMap(r);
+  });
+  await page.reload();
+  await page.goto(`${site.url}/fortidsminde/3`);
+  await page.getByRole("button", { name: "Gem", exact: true }).click();
+  await expect.poll(() => near(page)).toBeGreaterThan(25);
+  expect(await mapNames(page)).toEqual(["kort-20270201"]);
+  expect(asked.filter((url) => !url.includes("20270201"))).toEqual([]);
 });
 
 test("et besøgt sted kan også læses uden net, og det bliver liggende, når man besøger et gemt", async ({ page, context, site }) => {
