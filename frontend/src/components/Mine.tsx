@@ -2,6 +2,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { BookmarkSimpleIcon, CheckIcon, type Icon } from "@phosphor-icons/react";
 import { useAccount } from "../account";
 import { formatCount } from "../geo";
+import { isApp } from "../offline";
 import { countOf, type MineKind, mineKinds, mineLabels, toggleMine, useMine } from "../mine";
 
 const icons: Record<MineKind, Icon> = { gemt: BookmarkSimpleIcon, besoegt: CheckIcon };
@@ -19,7 +20,7 @@ export function MineButtons({ id, onMessage }: { id: number; onMessage: (text: s
   const toggle = (kind: MineKind) => {
     const first = mineKinds.every((k) => !countOf(mine, k));
     if (!toggleMine(kind, id)) onMessage("Din browser kan ikke huske det, når du lukker siden.");
-    else if (first && !mine.konto) onMessage(`Husket i denne browser${kind === "gemt" ? ", også uden net" : ""}. ${enabled && data === null ? "Log ind for at få listen med på dine andre enheder." : "Du finder dine steder ved filtrene."}`);
+    else if (first && !mine.konto) onMessage(`Husket ${isApp() ? "på denne enhed" : "i denne browser"}${kind === "gemt" ? ", også uden net" : ""}. ${enabled && data === null ? "Log ind for at få listen med på dine andre enheder." : "Du finder dine steder ved filtrene."}`);
   };
   return mineKinds.map((kind) => {
     const on = !!mine[kind][id];

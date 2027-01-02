@@ -36,7 +36,7 @@ export function AccountData({ onBack }: { onBack: () => void }) {
           <Button variant="outlined" href="/api/v1/account/data.pdf" download startIcon={<DownloadSimpleIcon size={20} aria-hidden />}>Hent som PDF</Button>
           <Button variant="outlined" href="/api/v1/account/data" download="find-fortiden-mine-data.json" startIcon={<DownloadSimpleIcon size={20} aria-hidden />}>Hent som JSON</Button>
         </Box>
-        {pending > 0 && <Alert severity="info">De seneste ændringer i denne browser er ikke sendt til kontoen endnu og er derfor ikke med.</Alert>}
+        {pending > 0 && <Alert severity="info">De seneste ændringer på denne enhed er ikke sendt til kontoen endnu og er derfor ikke med.</Alert>}
       </Section>
       <Section title="Konto">
         <Typography><span style={{ overflowWrap: "anywhere" }}>{data.account.email}</span><br />Oprettet {when(data.account.createdAt)}</Typography>

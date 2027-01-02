@@ -11,7 +11,7 @@ const maxPlacesOnMap = 50;
 
 type Native = { Capacitor?: { isNativePlatform?: () => boolean } };
 /** Appen er en skal om guiden og skal kunne åbnes uden net, også før man har gemt noget. */
-const isApp = () => !!(window as Native).Capacitor?.isNativePlatform?.();
+export const isApp = () => !!(window as Native).Capacitor?.isNativePlatform?.();
 
 const pathOf = (id: string) => `/api/v1/monuments/${id}`;
 
