@@ -143,7 +143,7 @@ func TestApple(t *testing.T) {
 					fmt.Fprint(w, `{"data":[{"id":"en","attributes":{"locale":"en-US"}},{"id":"da","attributes":{"locale":"da"}}]}`)
 				case p == "/v1/appAssetLibraryRefData" && r.URL.Query().Get("fields[appAssetLibraryRefData]") == "displayClasses,placementProfileGroups":
 					fmt.Fprint(w, `{"data":[{"attributes":{"displayClasses":[
-						{"displayClassId":"L","deviceFamily":"IPHONE","screenDimensions":["6.9"]},{"displayClassId":"M","deviceFamily":"IPHONE","screenDimensions":["6.3","6.1"]},{"displayClassId":"P","deviceFamily":"IPAD","screenDimensions":["13"]}],
+						{"displayClassId":"L","deviceFamily":"IPHONE","screenDimensions":["2796x1290","2868x1320"]},{"displayClassId":"M","deviceFamily":"IPHONE","screenDimensions":["2556x1179","2622x1206"]},{"displayClassId":"P","deviceFamily":"IPAD","screenDimensions":["2732x2048","2752x2064"]}],
 						"placementProfileGroups":[{"placementProfileGroupId":"STOR","platform":"IPHONE_APP_STORE","displayClassId":"L"},{"placementProfileGroupId":"BESKED","platform":"IMESSAGE_APP_STORE","displayClassId":"L"},
 						{"placementProfileGroupId":"MELLEM","platform":"IPHONE_APP_STORE","displayClassId":"M"},{"placementProfileGroupId":"IPAD","platform":"IPAD_APP_STORE","displayClassId":"P"}]}}]}`)
 				case p == "/v1/appStoreVersionLocalizations/da/placements":
