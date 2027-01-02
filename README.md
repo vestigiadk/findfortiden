@@ -63,6 +63,8 @@ Data kan læses som JSON under `/api/v1`. Kontrakten står i [`internal/web/open
 
 `GET /healthz` svarer uden at kontakte databasen.
 
+Alle svar har `Strict-Transport-Security`, så browsere kun bruger https det næste år. Det kan ikke trækkes tilbage for dem, der har besøgt guiden, før tiden er gået, eller de har fået `max-age=0` over https.
+
 Alle svar har `X-Robots-Tag: noindex`, så søgemaskiner ikke viser prototypen. Fjern headeren i `internal/web/web.go`, når guiden skal kunne findes.
 
 ## Datakilder

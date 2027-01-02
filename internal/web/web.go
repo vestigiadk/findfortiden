@@ -126,6 +126,9 @@ func secure(h http.Handler) http.Handler {
 		"object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", csp)
+		// Browsere bruger kun https det næste år. Uden includeSubDomains, så andre underdomæner selv bestemmer.
+		// Browsere ser bort fra headeren over http og rammes derfor ikke ved udvikling.
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		// Prototypen skal ikke i søgemaskiner. Bloker ikke også i robots.txt: så ser de ikke denne header.
