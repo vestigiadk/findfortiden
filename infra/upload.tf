@@ -22,9 +22,9 @@ resource "scaleway_iam_api_key" "upload" {
   expires_at     = "2027-12-29T00:00:00Z"
 }
 
-# Sin egen nøgle, så den kan lukkes alene, hvis maskinen med den ugentlige import bliver kompromitteret.
-resource "scaleway_iam_api_key" "weekly" {
+# Sin egen nøgle, så den kan lukkes alene, hvis den slipper ud fra GitHub.
+resource "scaleway_iam_api_key" "github_import" {
   application_id = scaleway_iam_application.upload.id
-  description    = "Ugentlig import med cron"
+  description    = "Ugentlig import fra GitHub Actions"
   expires_at     = "2027-12-29T00:00:00Z"
 }
