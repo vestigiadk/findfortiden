@@ -102,7 +102,7 @@ Kortfilerne fylder ca. 0,8 GB pr. udgave og koster omkring 1 cent om måneden at
 
 ## Udrulning fra GitHub Actions
 
-Når noget flettes til `main`, og testene er grønne, pusher CI et image til `rg.fr-par.scw.cloud/vestigia-fortidsminder/app` med commit-id'et som tag. Derefter udruller CI det til begge containere med `scripts/deploy.sh`.
+Når noget flettes til `main`, og testene er grønne, pusher CI et image til `rg.fr-par.scw.cloud/vestigia-fortidsminder/app` med commit-id'et som tag. Derefter udruller CI det til begge containere med `scripts/deploy.sh`. Til sidst skal forsiden svare og en søgning finde noget, ellers fejler udrulningen. Den rulles ikke tilbage af sig selv.
 
 Rul tilbage ved at køre scriptet med en ældre version. Næste fletning til `main` udruller den nyeste igen:
 

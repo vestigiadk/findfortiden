@@ -42,6 +42,11 @@ deploy() {
 # Id'erne ændrer sig kun, hvis OpenTofu opretter containerne på ny.
 deploy import 00814480-e758-462c-bade-38100e1b7d1e
 deploy app 7cb8b449-5472-4129-9f22-b018218dfd1f
-curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 30 --output /dev/null \
-  https://findfortiden.dk/
+site=https://findfortiden.dk
+fetch() { curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 30 "$@"; }
+fetch --output /dev/null "$site/"
 echo "forsiden svarer"
+# Forsiden og /healthz svarer også uden databasen. Det gør en søgning ikke.
+found=$(fetch "$site/api/v1/monuments?q=jelling" | jq -r .total) || { echo "søgningen svarer ikke" >&2; exit 1; }
+[[ $found =~ ^[1-9][0-9]*$ ]] || { echo "søgningen fandt intet; er databasen tom?" >&2; exit 1; }
+echo "søgningen fandt $found fortidsminder"
