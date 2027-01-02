@@ -118,7 +118,7 @@ Gå tilbage til et ældre kort ved at lægge en `aktuel.json` med den gamle dato
 - Der tjekkes fra Frankfurt, Paris, Stockholm og Seattle. Mindst to af dem skal melde fejl, og fejlen skal bekræftes to gange.
 - Der gives besked på mail og Ntfy, når siden går ned, og når den er oppe igen, og på mail 25 dage før certifikatet udløber.
 
-Phare venter også et livstegn fra den ugentlige import, `Ugentlig dataimport`, og giver besked, når det er mere end et døgn forsinket. Det fanger også, hvis GitHub har slået workflowet fra. Adressen virker som en adgangskode og ligger i GitHubs miljø `import` som `PHARE_IMPORT_HEARTBEAT`.
+Phare venter også et livstegn fra den ugentlige import, `Ugentlig dataimport`, og fra det månedlige kortjob, `Månedlig kortopdatering`. Der gives besked, når importen er mere end et døgn forsinket, eller kortet mere end to. Det fanger også, hvis GitHub har slået workflowene fra. Adresserne virker som adgangskoder og ligger i GitHubs miljøer som `PHARE_IMPORT_HEARTBEAT` i `import` og `PHARE_MAP_HEARTBEAT` i `kort`. På gratisplanen sættes et heartbeat på pause efter 72 timer uden livstegn; slå det til igen hos Phare.
 
 [Statussiden](https://findfortiden.status.phare.io) er offentlig, men kun på engelsk, så guiden linker ikke til den. Slet hændelsen hos Phare efter en test, ellers står den der som et nedbrud.
 
