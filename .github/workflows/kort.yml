@@ -21,9 +21,12 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: infra/kort.sh "$DATE"
+      - run: |
+          infra/kort.sh "$DATE"
+          curl --fail --silent --show-error --retry 3 --max-time 30 --output /dev/null "$HEARTBEAT" || echo "::warning::Phare fik ikke besked om kortet."
         env:
           DATE: ${{ inputs.dato }}
           KORT: ${{ runner.temp }}/kort
           KORT_ACCESS_KEY: ${{ secrets.SCW_MAP_ACCESS_KEY }}
           KORT_SECRET_KEY: ${{ secrets.SCW_MAP_SECRET_KEY }}
+          HEARTBEAT: ${{ secrets.PHARE_MAP_HEARTBEAT }}
