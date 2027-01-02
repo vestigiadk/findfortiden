@@ -34,9 +34,9 @@ const (
 
 	maxAttempts = 5
 	// Grænserne beskytter både modtageren mod uønskede mails og os mod regningen.
-	maxPerQuarter = 3  // koder til samme adresse på et kvarter
-	maxPerDay     = 10 // koder til samme adresse på et døgn
-	maxTotal      = 60 // koder i alt på et døgn. Lettermints gratisplan har 300 mails om måneden.
+	maxPerQuarter = 3   // koder til samme adresse på et kvarter
+	maxPerDay     = 10  // koder til samme adresse på et døgn
+	maxTotal      = 300 // koder i alt på et døgn. Lettermints Starter-plan har 10.000 mails om måneden.
 	maxMarks      = 80000
 	// Testkontoens adresse er kendt, så andre kunne bruge koderne op og låse testerne ude. Den får derfor flere.
 	// Med fem forsøg pr. kode er der højst 200 gæt om dagen blandt en million koder, og kontoen har ingen persondata.
