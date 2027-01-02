@@ -925,3 +925,17 @@ for (const [name, width, height] of [["en liggende telefon", 844, 390], ["en lil
     expect(errors).toEqual([]);
   });
 }
+
+test("»Zoom ind« og »Del« står ved siden af vejen tilbage", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
+  await start(page, "/fortidsminde/1");
+  await page.getByRole("button", { name: "Del" }).click();
+  await expect(page.getByText("Linket er kopieret")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/fortidsminde\/1$/);
+  // På mobil ligger filtrene oven på kortet og ville lukke fortidsmindet igen.
+  await expect(page.getByRole("button", { name: "Værd at besøge" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Zoom ind" }).click();
+  await expect(page).toHaveURL(/#15\.0\//);
+  if (isMobile()) await expect(page.getByRole("region", { name: "Valgt fortidsminde" })).toContainText("Store Jellingsten");
+});

@@ -16,6 +16,7 @@ import { GuideMenu, menuId } from "./components/GuideMenu";
 import { LayerPicker } from "./components/LayerPicker";
 import { MapLinks } from "./components/MapLinks";
 import { MineFilter } from "./components/Mine";
+import { PlaceActions } from "./components/PlaceActions";
 import { Profile } from "./components/Profile";
 import { FetchedMembers, LoadingRows, MonumentList, Notice, type Row, type RowGroup, RowList } from "./components/ResultList";
 import { Explore } from "./components/Explore";
@@ -385,10 +386,11 @@ export function App() {
       <FilterTags filters={filters} oneLine={!desktop} onChange={change} />
     </Box>
   );
-  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={desktop ? back : undefined} onShow={(lon, lat) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); }} /> : results;
+  const zoomIn = (lon: number, lat: number) => { setSnap("peek"); showOnMap(lon, lat, atLeast(15), "peek"); };
+  const content = isDetails ? <Details key={id} id={id ?? 0} onBack={desktop ? back : undefined} onShow={zoomIn} /> : results;
   // Foldet sammen viser panelet, hvilket sted det handler om.
   const detailsHeader = (
-    <Box component="section" aria-label="Valgt fortidsminde" sx={{ display: "flex", alignItems: "center", height: 52, pl: 1.25, pr: 2.5, pb: 1 }}>
+    <Box component="section" aria-label="Valgt fortidsminde" sx={{ display: "flex", alignItems: "center", height: 52, pl: 1.25, pr: 1.25, pb: 1 }}>
       {snap === "peek" && selected ? <>
         <IconButton color="primary" aria-label="Tilbage til listen" onClick={back} sx={{ mr: 0.5 }}><ArrowLeftIcon size={20} /></IconButton>
         <Box sx={{ minWidth: 0 }}>
@@ -396,6 +398,7 @@ export function App() {
           <Typography noWrap variant="body2" color="text.secondary">{selected.type}</Typography>
         </Box>
       </> : <Button onClick={back} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>}
+      {selected && <PlaceActions key={selected.id} place={selected} onShow={zoomIn} />}
     </Box>
   );
   const profile = <Profile compact={isWide || isLow} low={isLow} chosen={periods} shown={isDetails && selected ? [choiceOf(selected.period)] : periods} onSelect={(p) => change({ periods: p })} />;
@@ -503,8 +506,9 @@ export function App() {
             "& .maplibregl-ctrl-bottom-left, & .maplibregl-ctrl-bottom-right": { bottom: snap === "peek" ? `${peek - mapBottom}px` : `calc(55dvh - ${mapBottom}px - env(safe-area-inset-bottom))` } }}>{map}{mapButtons}</Box>
         <Box sx={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10, right: 10, zIndex: 21, display: "flex", gap: 1 }}><Box sx={{ flex: 1, minWidth: 0 }}><SearchField value={q} onChange={setQuery} onPlace={goTo} /></Box><GuideMenu height={50} onDenmark={showDenmark} /></Box>
         <Box ref={controls} sx={{ position: "absolute", left: 10, right: 60, top: "calc(70px + env(safe-area-inset-top))", zIndex: 20, display: "flex", flexWrap: "wrap", gap: 1, pointerEvents: "none", "& > *": { pointerEvents: "auto" } }}>
-          {periodButton}
-          {worthButton}
+          {/* Filtrene hører til listen. Ved et fortidsminde ville de lukke det igen. */}
+          {isList && periodButton}
+          {isList && worthButton}
           {!isDetails && <Box sx={{ width: "100%", display: "flex", gap: 1, "&&": { pointerEvents: "none" }, "& > *": { pointerEvents: "auto" } }}>{mineFilter}</Box>}
         </Box>
         <Sheet snap={snap} onSnap={setSnap} peek={peek} onPeek={setPeek} scroller={scroller} header={isList ? <section aria-label="Filtre"><Box sx={{ px: 2.5 }}>{filterBar}</Box>{listHeader}</section> : detailsHeader}>

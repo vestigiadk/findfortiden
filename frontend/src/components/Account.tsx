@@ -88,7 +88,7 @@ function SignIn() {
     <>
       <Typography>{mine.konto || mine.loggetUd
         ? "Du er blevet logget ud. Log ind igen for at se listen på din konto."
-        : "Med en konto følger dine gemte og besøgte steder med fra telefon til computer. Har du allerede gemt steder i denne browser, kommer de med."}</Typography>
+        : "Med en konto følger dine gemte og besøgte steder med fra telefon til computer. Har du allerede gemt steder på denne enhed, kommer de med."}</Typography>
       <Box component="form" onSubmit={send} noValidate sx={form}>
         <TextField label="Mailadresse" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required error={!!error} slotProps={{ htmlInput: { autoComplete: "email", maxLength: 254 } }} />
         {error && <Alert severity="error">{error}</Alert>}
@@ -125,7 +125,7 @@ function SignedIn({ account, onForgotten }: { account: AccountInfo; onForgotten:
           ? "De seneste ændringer bliver sendt til kontoen, når du har net."
           : "Listen er den samme på alle enheder, hvor du er logget ind."}</Typography>
         <Button variant="outlined" disabled={busy} onClick={() => run(async () => { await logout(); signedOut(); })}>Log ud</Button>
-        <Typography variant="body2" color="text.secondary">Når du logger ud, fjernes listen fra denne browser, men den bliver på kontoen.</Typography>
+        <Typography variant="body2" color="text.secondary">Når du logger ud, fjernes listen fra denne enhed, men den bliver på kontoen.</Typography>
         {error && !confirming && <Alert severity="error">{error}</Alert>}
       </Section>
       <Section title="Dine data">

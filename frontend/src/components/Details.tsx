@@ -1,5 +1,5 @@
 import { Box, Button, Link as MuiLink, Skeleton, Snackbar, Typography } from "@mui/material";
-import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, MagnifyingGlassPlusIcon, NavigationArrowIcon, ShareNetworkIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareOutIcon, BookOpenTextIcon, NavigationArrowIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, noFilters, useMonument, usePoints } from "../api/client";
 import { describeDating } from "../datings";
@@ -11,12 +11,13 @@ import { periodOf } from "../periods";
 import { frontTitle, siteName } from "../site";
 import { MineButtons } from "./Mine";
 import { MonumentList, Notice } from "./ResultList";
+import { PlaceActions } from "./PlaceActions";
 import { Visit } from "./Visit";
 import { Marks } from "./Worth";
 
 const encyclopedia = (url: string) => new URL(url).hostname === "trap.lex.dk" ? "Trap Danmark på Lex" : "Lex – Danmarks Nationalleksikon";
 
-export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack står vejen tilbage uden for indholdet. */ onBack?: () => void; onShow: (lon: number, lat: number) => void }) {
+export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack står vejen tilbage og knapperne ved siden af den uden for indholdet. */ onBack?: () => void; onShow: (lon: number, lat: number) => void }) {
   const { data: m, error, refetch } = useMonument(id);
   const { data: points } = usePoints(noFilters);
   const online = useOnline();
@@ -41,8 +42,9 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
   }, [m, points]);
 
   const back = onBack && (
-    <Box sx={{ position: "sticky", top: 0, zIndex: 1, px: 1.25, py: 0.5, bgcolor: "background.paper" }}>
+    <Box sx={{ display: "flex", alignItems: "center", position: "sticky", top: 0, zIndex: 1, px: 1.25, py: 0.5, bgcolor: "background.paper" }}>
       <Button onClick={onBack} startIcon={<ArrowLeftIcon size={18} aria-hidden />}>Tilbage til listen</Button>
+      {m && <PlaceActions place={m} onShow={onShow} />}
     </Box>
   );
   if (error) {
@@ -55,15 +57,6 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
 
   const p = periodOf(m.period);
   const article = articleAbout(m.type);
-  const share = async () => {
-    const url = `${location.origin}/fortidsminde/${m.id}`;
-    try {
-      if (navigator.share) await navigator.share({ title: m.name, url });
-      else { await navigator.clipboard.writeText(url); setMessage("Linket er kopieret"); }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") setMessage(`Kopiér linket selv: ${url}`);
-    }
-  };
   const facts: [string, ReactNode][] = [
     ["Datering i registeret", m.dating || "Ikke angivet"],
     ["Ansvarligt museum", m.museumUrl ? <MuiLink key="museum" href={m.museumUrl} target="_blank" rel="noreferrer">{m.museum}</MuiLink> : m.museum || "Ikke angivet"],
@@ -87,12 +80,10 @@ export function Details({ id, onBack, onShow }: { id: number; /** Uden onBack st
             <BookOpenTextIcon size={22} aria-hidden style={{ flexShrink: 0 }} />Læs om {article.about} på Lex
           </MuiLink>
         )}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 2.5, "& .MuiButton-root": { px: 1.5 } }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 2.5, "& .MuiButton-root": { px: 1.25 }, "& .MuiButton-startIcon": { mr: 0.75 } }}>
           <Button variant="contained" startIcon={<NavigationArrowIcon size={20} aria-hidden />} {...directionsLink(m, m.name)}>Find vej</Button>
-          <Button variant="outlined" startIcon={<MagnifyingGlassPlusIcon size={20} aria-hidden />} onClick={() => onShow(m.lon, m.lat)}>Zoom ind</Button>
-          <Button variant="outlined" startIcon={<ShareNetworkIcon size={20} aria-hidden />} onClick={share}>Del</Button>
+          <MineButtons id={m.id} onMessage={setMessage} />
         </Box>
-        <Box sx={{ display: "flex", gap: 0.75, mt: 0.75, "& .MuiButton-root": { px: 1.5 } }}><MineButtons id={m.id} onMessage={setMessage} /></Box>
         {usesMapApp() && <MuiLink href={osmUrl(m)} target="_blank" rel="noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Vis på OpenStreetMap</MuiLink>}
         {m.access && <Visit access={m.access} />}
         <Typography variant="body2" sx={{ mt: 2.5, borderLeft: `4px solid ${p.color}`, pl: 1.5 }}>
