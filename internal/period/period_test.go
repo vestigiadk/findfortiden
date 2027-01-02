@@ -17,6 +17,9 @@ func TestOf(t *testing.T) {
 		"Historisk tid (1067 -)":                 Historic,
 		"Udateret":                               Undated,
 		"":                                       Undated,
+		"Opført 1535":                            Middle,
+		"Ældste del opført 1606":                 Modern,
+		"Byggeår ukendt":                         Historic,
 		"Noget nyt":                              Other,
 		"Yngre Jernalder (Germansk jernalder og Vikingetid)": Iron,
 	} {

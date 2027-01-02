@@ -249,7 +249,7 @@ func TestWorthVisiting(t *testing.T) {
 		t.Errorf("fik %+v (fejl %v)", m, err)
 	}
 	// Før første import med de nye kolonner skal alt andet virke som før.
-	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN attraction, DROP COLUMN sign`); err != nil {
+	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN attraction, DROP COLUMN sign, DROP COLUMN visit, DROP COLUMN building`); err != nil {
 		t.Fatal(err)
 	}
 	check("uden kolonner", nil)
@@ -280,20 +280,20 @@ func TestExtras(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if a, b, err := s.Extras(t.Context(), 1); err != nil || !slices.Equal(a, articles) || !reflect.DeepEqual(b, access) {
-		t.Errorf("fik %v og %+v (fejl %v)", a, b, err)
+	if e, err := s.Extras(t.Context(), 1); err != nil || !slices.Equal(e.Articles, articles) || !reflect.DeepEqual(e.Access, access) || e.Building != nil {
+		t.Errorf("fik %v og %+v (fejl %v)", e.Articles, e.Access, err)
 	}
-	if a, b, err := s.Extras(t.Context(), 2); err != nil || len(a) != 0 || b != nil {
-		t.Errorf("fik %v og %+v, ventede intet (fejl %v)", a, b, err)
+	if e, err := s.Extras(t.Context(), 2); err != nil || len(e.Articles) != 0 || e.Access != nil {
+		t.Errorf("fik %v og %+v, ventede intet (fejl %v)", e.Articles, e.Access, err)
 	}
-	if _, _, err := s.Extras(t.Context(), 99); !errors.Is(err, ErrNotFound) {
+	if _, err := s.Extras(t.Context(), 99); !errors.Is(err, ErrNotFound) {
 		t.Errorf("ventede ErrNotFound, fik %v", err)
 	}
 	if _, err := s.pool.Exec(t.Context(), `ALTER TABLE monument DROP COLUMN articles, DROP COLUMN access`); err != nil {
 		t.Fatal(err)
 	}
-	if a, b, err := s.Extras(t.Context(), 1); err != nil || len(a) != 0 || b != nil {
-		t.Errorf("uden kolonner: fik %v og %+v (fejl %v)", a, b, err)
+	if e, err := s.Extras(t.Context(), 1); err != nil || len(e.Articles) != 0 || e.Access != nil {
+		t.Errorf("uden kolonner: fik %v og %+v (fejl %v)", e.Articles, e.Access, err)
 	}
 }
 

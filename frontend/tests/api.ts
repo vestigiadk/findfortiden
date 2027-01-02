@@ -29,13 +29,19 @@ export const neighbours: Monument[] = [
   { id: 9, name: "Tustrup", type: "Rundhøj", dating: "Bronzealder", period: "Bronzealder", lon: 10.622, lat: 56.35 },
 ];
 
+/** Fredede bygninger: én, man kan besøge, og ét hjem, der kun ses udefra. */
+export const buildings: Monument[] = [
+  { id: 1000000001, name: "Rosenholm Mølle", type: "Mølle", dating: "Opført 1750", period: "Nyere tid", lon: 10.55, lat: 56.25, visit: "inside" },
+  { id: 1000000002, name: "Ryomgård", type: "Herregård", dating: "Ældste del opført 1520", period: "Middelalder", lon: 10.5, lat: 56.38, visit: "outside" },
+];
+
 /** Id'et på gruppen, hvis fortidsmindet ikke selv er det første i den. */
 const memberOf: Record<number, number> = { 8: 7, 9: 7 };
 
-const groupOf: Record<string, string> = { Runesten: "Runesten og andre sten", "Rundhøj": "Grave og gravhøje", "Langhøj": "Grave og gravhøje", "Borg/Voldsted": "Borge og forsvar" };
+const groupOf: Record<string, string> = { Runesten: "Runesten og andre sten", "Rundhøj": "Grave og gravhøje", "Langhøj": "Grave og gravhøje", "Borg/Voldsted": "Borge og forsvar", "Mølle": "Fredede bygninger", "Herregård": "Fredede bygninger" };
 
-const count = (key: "type" | "period") =>
-  Object.entries(Object.groupBy(monuments, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
+const count = (all: Monument[], key: "type" | "period") =>
+  Object.entries(Object.groupBy(all, (m) => m[key])).map(([name, ms]) => ({ name, count: ms!.length }));
 
 const access: Record<number, components["schemas"]["Access"]> = {
   1: {
@@ -72,11 +78,11 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
     const [w, s, e, n] = (p.get("bbox") ?? "-180,-90,180,90").split(",").map(Number) as [number, number, number, number];
     const hits = all.filter((m) =>
       words.every((x) => `${m.name} ${m.type}`.toLowerCase().includes(x)) && (!p.has("type") || p.getAll("type").some((t) => t === m.type || t === groupOf[m.type])) &&
-      (p.get("worthVisiting") !== "true" || m.attraction || m.sign) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n && (!p.has("group") || (memberOf[m.id] ?? m.id) === Number(p.get("group"))));
+      (p.get("worthVisiting") !== "true" || m.attraction || m.sign || m.visit === "inside") && (!p.has("register") || !!m.visit === (p.get("register") === "buildings")) && (!p.has("period") || p.getAll("period").includes(m.period)) && m.lon >= w && m.lon <= e && m.lat >= s && m.lat <= n && (!p.has("group") || (memberOf[m.id] ?? m.id) === Number(p.get("group"))));
     if (url.pathname.endsWith("/meta"))
-      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count("type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count("period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length, mapLayers: true, accounts: false } satisfies components["schemas"]["Meta"] });
+      return route.fulfill({ json: { total: all.length, updatedAt: "2026-12-29T12:00:00Z", types: count(extra.some((m) => m.visit) ? all : monuments, "type").map((t) => ({ ...t, group: groupOf[t.name] ?? "Andet" })), periods: count(monuments, "period"), worthVisiting: monuments.filter((m) => m.attraction || m.sign).length, mapLayers: true, accounts: false } satisfies components["schemas"]["Meta"] });
     if (url.pathname.endsWith(".geojson"))
-      return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign, group: memberOf[id] }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
+      return route.fulfill({ json: { type: "FeatureCollection", features: hits.map(({ id, name, type, period, lon, lat, attraction, sign, visit }) => ({ type: "Feature", id, properties: { id, name, type, period, attraction, sign, visit, group: memberOf[id] }, geometry: { type: "Point", coordinates: [lon, lat] } })) } satisfies components["schemas"]["PointCollection"] });
     if (url.pathname.endsWith("/groups")) {
       const groups = Object.entries(Object.groupBy(hits, (m) => memberOf[m.id] ?? m.id)).map(([id, ms]) => ({
         id: Number(id), count: ms!.length, types: [...new Set(ms!.map((m) => m.type))], periods: [...new Set(ms!.map((m) => m.period))], sign: ms!.some((m) => m.sign), first: ms![0]!,
@@ -89,7 +95,7 @@ export async function mockApi(page: Page, extra: Monument[] = []) {
     if (id) {
       const m = all.find((x) => x.id === id);
       if (!m) return route.fulfill({ status: 404, json: { title: "Not Found", status: 404, detail: "Findes ikke." } });
-      return route.fulfill({ json: { ...m, museum: "Vejlemuseerne", museumUrl: id === 1 ? "https://www.vejlemuseerne.dk/" : undefined, siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id] } satisfies components["schemas"]["MonumentDetails"] });
+      return route.fulfill({ json: { ...m, museum: "Vejlemuseerne", museumUrl: id === 1 ? "https://www.vejlemuseerne.dk/" : undefined, siteNo: "170905-1", protectionId: "2909", protectionZone: true, sourceUrl: "https://kulturarv.slks.dk/lokaliteter/1", articles: id === 1 ? articles : [], access: access[id], ...(m.visit && { museum: "", building: { municipality: "Syddjurs", ...(m.visit === "inside" ? { address: "Møllevej 1" } : { home: true }) } }) } satisfies components["schemas"]["MonumentDetails"] });
     }
     return route.fulfill({ json: { total: hits.length, page: 1, pageSize: 50, items: hits } satisfies components["schemas"]["MonumentPage"] });
   });

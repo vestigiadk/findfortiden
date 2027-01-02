@@ -40,6 +40,7 @@ type apiMonument struct {
 	Lat        float64 `json:"lat"`
 	Attraction string  `json:"attraction,omitempty"`
 	Sign       bool    `json:"sign,omitempty"`
+	Visit      string  `json:"visit,omitempty"`
 }
 
 type apiMonumentDetails struct {
@@ -52,6 +53,13 @@ type apiMonumentDetails struct {
 	SourceURL      string       `json:"sourceUrl"`
 	Articles       []apiArticle `json:"articles"`
 	Access         *apiAccess   `json:"access,omitempty"`
+	Building       *apiBuilding `json:"building,omitempty"`
+}
+
+type apiBuilding struct {
+	Municipality string `json:"municipality,omitempty"`
+	Address      string `json:"address,omitempty"`
+	Home         bool   `json:"home,omitempty"`
 }
 
 type apiAccess struct {
@@ -165,7 +173,7 @@ func (s *server) registerAPI(mux *http.ServeMux) {
 }
 
 func summary(m store.Monument) apiMonument {
-	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign}
+	return apiMonument{m.ID, m.Name, m.Type, m.Dating, m.Period, m.Lon, m.Lat, m.Attraction, m.Sign, m.Visit}
 }
 
 // parsePage læser filter, sidetal og sidestørrelse.
@@ -235,14 +243,14 @@ func (s *server) apiMonument(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
-	articles, access, err := s.db.Extras(r.Context(), m.ID)
+	extras, err := s.db.Extras(r.Context(), m.ID)
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, err)
 		return
 	}
 	responsible := museum.Lookup(m.Museum)
-	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(articles)), accessOf(access)}
-	for i, a := range articles {
+	res := apiMonumentDetails{summary(m), responsible.Name, responsible.URL, m.SiteNo, m.ProtectionID, m.ProtectionZone, m.SourceURL, make([]apiArticle, len(extras.Articles)), accessOf(extras.Access), (*apiBuilding)(extras.Building)}
+	for i, a := range extras.Articles {
 		res.Articles[i] = apiArticle(a)
 	}
 	apiWrite(w, res)

@@ -29,6 +29,9 @@ ALTER TABLE monument ADD COLUMN IF NOT EXISTS attraction text NOT NULL DEFAULT '
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS sign boolean NOT NULL DEFAULT false;
 -- Fortidsminder med samme navn, der ligger tæt sammen, har samme gruppe: det laveste id i den.
 ALTER TABLE monument ADD COLUMN IF NOT EXISTS group_id integer;
+-- Kun for fredede bygninger: om man kan besøge dem (inside) eller kun se dem udefra (outside).
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS visit text NOT NULL DEFAULT '';
+ALTER TABLE monument ADD COLUMN IF NOT EXISTS building jsonb;
 
 CREATE TABLE IF NOT EXISTS import_run (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -38,6 +38,11 @@ func parseFilter(q url.Values) (store.Filter, error) {
 	default:
 		return f, errBadFilter
 	}
+	switch f.Register = q.Get("register"); f.Register {
+	case "", store.Monuments, store.Buildings:
+	default:
+		return f, errBadFilter
+	}
 	if raw := q.Get("bbox"); raw != "" {
 		parts := strings.Split(raw, ",")
 		if len(parts) != 4 {

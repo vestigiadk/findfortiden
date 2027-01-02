@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/vestigiadk/findfortiden/internal/store"
-	"github.com/vestigiadk/findfortiden/internal/wfs"
 )
 
 // Frontenden bygges til dist med "npm run build" i frontend/.
@@ -48,7 +47,7 @@ type Store interface {
 	Get(ctx context.Context, id int) (store.Monument, error)
 	Named(ctx context.Context, ids []int) (map[int]store.Named, error)
 	WorthVisiting(ctx context.Context) (int, error)
-	Extras(ctx context.Context, id int) ([]wfs.Article, *wfs.Access, error)
+	Extras(ctx context.Context, id int) (store.Extras, error)
 	Points(ctx context.Context, f store.Filter) ([]store.Point, error)
 	AllPoints(ctx context.Context) ([]byte, int64, error)
 	Types(ctx context.Context) ([]store.TypeCount, error)
@@ -68,7 +67,7 @@ type server struct {
 const (
 	siteTitle       = "Find Fortiden"
 	frontTitle      = siteTitle + " – Danmarks fortidsminder"
-	siteDescription = "Find Danmarks beskyttede fortidsminder på kortet: gravhøje, runesten, voldsteder og meget mere."
+	siteDescription = "Find Danmarks fortidsminder og fredede bygninger på kortet: gravhøje, runesten, slotte, møller og meget mere."
 	metaStart       = "<!--meta-->"
 	metaEnd         = "<!--/meta-->"
 )
@@ -165,6 +164,9 @@ func (s *server) monument(w http.ResponseWriter, r *http.Request) {
 		// Siden kan stadig vises. Frontenden henter selv data og viser fejlen.
 		slog.Error("forespørgsel", "fejl", err)
 		s.page(w, http.StatusOK, frontTitle, siteDescription)
+	case m.Visit != "":
+		s.page(w, http.StatusOK, fmt.Sprintf("%s – %s", m.Name, siteTitle),
+			fmt.Sprintf("Fredet bygning. %s. Se placeringen på kortet, og find andre steder i nærheden.", m.Dating))
 	default:
 		s.page(w, http.StatusOK, fmt.Sprintf("%s, %s – %s", m.Name, strings.ToLower(m.Type), siteTitle),
 			fmt.Sprintf("%s. Datering: %s. Se placeringen på kortet, og find andre fortidsminder i nærheden.", m.Type, m.Dating))

@@ -7,6 +7,7 @@ import { formatCount, formatDistance } from "../geo";
 import { dropHovered, showsOnMap } from "../hovered";
 import { KindIcon } from "../kinds";
 import { periodOf } from "../periods";
+import { nounFor } from "../site";
 import { themeColor } from "../theme";
 import { MineMarks } from "./Mine";
 import { Mark } from "./Worth";
@@ -53,7 +54,7 @@ function MonumentRow({ row: m, inGroup = false }: { row: Row; inGroup?: boolean 
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{inGroup ? m.type : m.name}</Typography>
           <Typography variant="body2" color="text.secondary">{inGroup ? p.label : `${m.type}, ${p.label.toLowerCase()}`}</Typography>
-          <Mark attraction={m.attraction} sign={m.sign} />
+          <Mark attraction={m.attraction} sign={m.sign} visit={m.visit} />
         </Box>
         <MineMarks id={m.id} />
         <Distance m={m.distance} />
@@ -70,9 +71,9 @@ function GroupRow({ group: { id, count, types, periods, sign, first }, open, onT
       <ButtonBase onClick={onToggle} aria-expanded={open} aria-controls={open ? `group-${id}` : undefined} {...showsOnMap(first)} sx={rowStyle}>
         <Icon color={periods.length === 1 ? periodOf(first.period).color : undefined}>{types.length === 1 ? <KindIcon type={first.type} size={22} /> : <StackIcon size={22} aria-hidden />}</Icon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{first.name}, {formatCount(count)} fortidsminder</Typography>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{first.name}, {formatCount(count)} {nounFor(first.visit ? "buildings" : "monuments")}</Typography>
           <Typography variant="body2" color="text.secondary">{kinds}</Typography>
-          <Mark attraction={first.attraction} sign={sign} />
+          <Mark attraction={first.attraction} sign={sign} visit={first.visit} />
         </Box>
         <Distance m={first.distance} />
         <CaretDownIcon size={18} aria-hidden style={{ flexShrink: 0, transform: open ? "rotate(180deg)" : undefined }} />
@@ -90,7 +91,7 @@ export const MonumentList = ({ rows, group }: { rows: Row[]; group?: string }) =
 /** Henter gruppens fortidsminder, når den foldes ud. */
 export function FetchedMembers({ group, filters, bbox }: { group: RowGroup; filters: Filters; bbox?: string }) {
   const { data, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useGroup(group.id, filters, bbox);
-  if (error) return <Notice action="Prøv igen" onAction={() => refetch()}>Fortidsminderne kunne ikke hentes.</Notice>;
+  if (error) return <Notice action="Prøv igen" onAction={() => refetch()}>Stederne kunne ikke hentes.</Notice>;
   if (!data) return <LoadingRows />;
   return <>
     <MonumentList group={group.first.name} rows={data.pages.flatMap((p) => p.items)} />
@@ -100,7 +101,7 @@ export function FetchedMembers({ group, filters, bbox }: { group: RowGroup; filt
 
 export function LoadingRows() {
   return (
-    <Box aria-label="Henter fortidsminder" role="status" sx={{ px: 2.5 }}>
+    <Box aria-label="Henter steder" role="status" sx={{ px: 2.5 }}>
       {[70, 55, 80, 60].map((w) => (
         <Box key={w} sx={{ display: "flex", gap: 1.5, py: 1.25 }}>
           <Skeleton variant="circular" width={38} height={38} />

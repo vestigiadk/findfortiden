@@ -28,19 +28,19 @@ async function accessible(page: Page, ...except: string[]) {
 
 test("søgning filtrerer listen og kan deles som link", async ({ page }) => {
   const { errors } = await start(page);
-  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("poskær");
+  await page.getByRole("combobox", { name: "Søg efter steder" }).fill("poskær");
   await expect(page).toHaveURL(/q=posk/);
-  await expect(page.getByRole("status").filter({ hasText: "1 fortidsminde på kortet" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "1 sted på kortet" })).toBeVisible();
   await expand(page);
   await expect(page.getByRole("link", { name: /Poskær Stenhus/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toHaveValue("poskær");
+  await expect(page.getByRole("combobox", { name: "Søg efter steder" })).toHaveValue("poskær");
   expect(errors).toEqual([]);
 });
 
 test("et mellemrum bliver stående, når man holder en pause mellem to ord", async ({ page }) => {
   await start(page);
-  const input = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  const input = page.getByRole("combobox", { name: "Søg efter steder" });
   await input.pressSequentially("store ");
   await expect(page).toHaveURL(/q=store/);
   await input.pressSequentially("jelling");
@@ -52,7 +52,7 @@ test("et mellemrum bliver stående, når man holder en pause mellem to ord", asy
 
 test("et bogstav, der skrives, mens søgningen sendes, går ikke tabt", async ({ page }) => {
   await start(page);
-  const input = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  const input = page.getByRole("combobox", { name: "Søg efter steder" });
   // Skriver »j«, efter at adressen er skiftet til »store«, men før siden er tegnet om.
   await input.evaluate((el: HTMLInputElement) => {
     const replace = history.replaceState.bind(history);
@@ -81,10 +81,10 @@ test("flere perioder kan vælges og fjernes enkeltvis", async ({ page }) => {
   await start(page);
   await inPeriods(page, async () => { await period(page, "Stenalder").click(); await period(page, "Middelalder").click(); });
   await expect(page).toHaveURL(/periode=Stenalder&periode=Middelalder/);
-  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("3 steder på kortet")).toBeVisible();
   await expand(page);
   await page.getByRole("button", { name: "Fjern Stenalder" }).click();
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 sted på kortet")).toBeVisible();
   await page.getByRole("button", { name: "Fjern Middelalder" }).click();
   await expect(page).not.toHaveURL(/periode/);
 });
@@ -173,7 +173,7 @@ test("tomme resultater og manglende fortidsminder giver en vej videre", async ({
   await page.getByRole("button", { name: "Ryd filtre" }).click();
   await expect(page).not.toHaveURL(/q=/);
   await page.goto("/fortidsminde/999");
-  await expect(page.getByText("Fortidsmindet findes ikke")).toBeVisible();
+  await expect(page.getByText("Stedet findes ikke")).toBeVisible();
 });
 
 test("fejl kan prøves igen", async ({ page }) => {
@@ -194,7 +194,7 @@ test("kan kortet ikke hentes, virker resten af guiden", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Kortet kunne ikke hentes.")).toBeVisible();
   await accessible(page);
-  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("poskær");
+  await page.getByRole("combobox", { name: "Søg efter steder" }).fill("poskær");
   await expand(page);
   await page.getByRole("link", { name: /Poskær Stenhus/ }).click();
   await expect(page.getByRole("heading", { name: "Poskær Stenhus" })).toBeVisible();
@@ -259,7 +259,7 @@ test("sidebaren kan foldes sammen, så kortet får mere plads", async ({ page })
   await expect(page.getByRole("link", { name: "Find Fortiden" })).toBeVisible();
   await accessible(page);
   await page.getByRole("button", { name: "Søg", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Søg efter fortidsminder" })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Søg efter steder" })).toBeFocused();
 });
 
 test("kortet kan zoomes ud til hele Danmark", async ({ page }) => {
@@ -278,12 +278,12 @@ test("Oldtid slår alle perioder før 1066 til, og de kan slås fra igen", async
     await accessible(page);
   });
   await expect(page).toHaveURL(/\?periode=Oldtid(#|$)/);
-  await expect(page.getByText("5 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("5 steder på kortet")).toBeVisible();
   await inPeriods(page, async () => {
     await period(page, "Stenalder").click();
     await expect(period(page, "Oldtid")).toHaveAttribute("aria-pressed", "mixed");
   });
-  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("3 steder på kortet")).toBeVisible();
   await inPeriods(page, () => period(page, "Stenalder").click());
   await expect(page).toHaveURL(/\?periode=Oldtid(#|$)/);
 });
@@ -302,7 +302,7 @@ test("typer vælges enkeltvis og i grupper", async ({ page }) => {
   await accessible(page);
   await page.getByRole("button", { name: "Færdig" }).click();
   await expect(page.getByRole("button", { name: "2 valgt" })).toBeFocused();
-  await expect(page.getByText("4 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("4 steder på kortet")).toBeVisible();
   await expand(page);
   await page.getByRole("button", { name: "Ryd alle" }).click();
   await expect(page).not.toHaveURL(/type=/);
@@ -335,7 +335,7 @@ test("et link med en søgning zoomer til resultaterne, også når kortet er læn
 test("markøren bliver på kortet, når listen hentes igen under musen", async ({ page }) => {
   test.skip(isMobile(), "Der er ingen mus på mobil.");
   await start(page);
-  await page.getByRole("combobox", { name: "Søg efter fortidsminder" }).fill("jellingsten");
+  await page.getByRole("combobox", { name: "Søg efter steder" }).fill("jellingsten");
   await page.getByRole("link", { name: /Store Jellingsten/ }).hover();
   await expect(page.getByTestId("hovered")).toBeVisible();
   // Kortet zoomer stadig ind og henter listen igen for det nye udsnit.
@@ -346,9 +346,9 @@ test("markøren bliver på kortet, når listen hentes igen under musen", async (
 
 test("typer og perioder skifter på kortet uden at hente punkterne igen", async ({ page }) => {
   const { seen } = await start(page, "/?type=Grave+og+gravh%C3%B8je");
-  await expect(page.getByText("4 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("4 steder på kortet")).toBeVisible();
   await inPeriods(page, () => period(page, "Stenalder").click());
-  await expect(page.getByText("2 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("2 steder på kortet")).toBeVisible();
   expect(seen.filter((u) => u.includes(".geojson"))).toEqual(["/api/v1/monuments.geojson"]);
 });
 
@@ -449,7 +449,7 @@ test("detaljerne overtager periodernes plads, uden at kortet flytter sig", async
   await start(page, "/?periode=Vikingetid");
   const map = page.getByRole("region", { name: "Kort", exact: true });
   const periods = page.getByRole("button", { name: /^Vikingetid/ });
-  const search = page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+  const search = page.getByRole("combobox", { name: "Søg efter steder" });
   const before = await map.boundingBox();
   await expect(periods).toBeVisible();
   await page.getByRole("main").getByRole("link").first().click();
@@ -519,7 +519,7 @@ test("»Værd at besøge« viser seværdigheder og steder med skilt og kan deles
   const { seen } = await start(page);
   await page.getByRole("button", { name: "Værd at besøge" }).click();
   await expect(page).toHaveURL(/vaerd-at-besoege=1/);
-  await expect(page.getByText("2 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("2 steder på kortet")).toBeVisible();
   expect(seen.filter((u) => u.includes(".geojson"))).toEqual(["/api/v1/monuments.geojson"]);
   await page.reload();
   await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveAttribute("aria-pressed", "true");
@@ -530,12 +530,12 @@ test("»Værd at besøge« viser seværdigheder og steder med skilt og kan deles
   await accessible(page);
   await page.getByRole("button", { name: "Fjern Værd at besøge" }).click();
   await expect(page).not.toHaveURL(/vaerd/);
-  await expect(page.getByText("6 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("6 steder på kortet")).toBeVisible();
 });
 
 test("»Ryd alle« fjerner også »Værd at besøge«", async ({ page }) => {
   await start(page, "/?type=Runesten&vaerd-at-besoege=1");
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 sted på kortet")).toBeVisible();
   await expand(page);
   await page.getByRole("button", { name: "Ryd alle" }).click();
   await expect(page).not.toHaveURL(/type|vaerd/);
@@ -543,7 +543,7 @@ test("»Ryd alle« fjerner også »Værd at besøge«", async ({ page }) => {
 
 test("detaljevisningen siger, hvad registeret udpeger stedet som", async ({ page }) => {
   await start(page, "/fortidsminde/1");
-  const marks = page.getByRole("list", { name: "Seværdighed og skilt" });
+  const marks = page.getByRole("list", { name: "Seværdighed og adgang" });
   await expect(marks.getByRole("listitem")).toHaveText(["Verdensarv", "Skilt på stedet"]);
   await page.goto("/fortidsminde/4");
   await expect(page.getByRole("heading", { level: 1, name: "Baunehøj" })).toBeVisible();
@@ -554,7 +554,7 @@ test("uden oplysninger i databasen er der ingen knap", async ({ page }) => {
   await mockApi(page);
   await page.route("**/api/v1/meta", (r) => r.fulfill({ json: { total: 6, updatedAt: null, types: [{ name: "Runesten", count: 1, group: "Andet" }], periods: [], worthVisiting: 0, mapLayers: false } }));
   await page.goto("/?type=Runesten");
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 sted på kortet")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Værd at besøge/ })).toHaveCount(0);
 });
 
@@ -616,7 +616,7 @@ test("parkering og toiletter vises under fortidsmindet, mens detaljerne er åbne
   await expect(spots).toHaveCount(0);
 });
 
-const searchField = (page: Page) => page.getByRole("combobox", { name: "Søg efter fortidsminder" });
+const searchField = (page: Page) => page.getByRole("combobox", { name: "Søg efter steder" });
 
 test("en by kan vælges i søgefeltet og flytter kortet", async ({ page }) => {
   await start(page, "/?type=Rundh%C3%B8j");
@@ -647,7 +647,7 @@ test("Enter uden et valgt forslag søger på fortidsminder", async ({ page }) =>
   await page.keyboard.press("Enter");
   await expect(page.getByRole("option")).toHaveCount(0);
   await expect(searchField(page)).toHaveValue("kalø");
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 sted på kortet")).toBeVisible();
 });
 
 test("en søgning uden fortidsminder tilbyder stedet i listen", async ({ page }) => {
@@ -659,7 +659,7 @@ test("en søgning uden fortidsminder tilbyder stedet i listen", async ({ page })
 
 test("naboer med samme navn er samlet og kan foldes ud", async ({ page }) => {
   await start(page, "/?q=tustrup", neighbours);
-  await expect(page.getByText("3 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("3 steder på kortet")).toBeVisible();
   await expand(page);
   const group = page.getByRole("button", { name: /^Tustrup, 3 fortidsminder/ });
   const members = page.getByRole("list", { name: "Tustrup" }).getByRole("link");
@@ -741,15 +741,15 @@ test("et fortidsminde kan gemmes og mærkes som besøgt, og det huskes", async (
   await accessible(page);
   await expect(page).toHaveURL(/#14\.0\/56\.2/);
   await page.getByRole("button", { name: "Tilbage til listen" }).click();
-  await expect(page.getByText("1 fortidsminde på kortet")).toBeVisible();
+  await expect(page.getByText("1 sted på kortet")).toBeVisible();
 
   // Kortet flytter til stederne, og listen viser dem alle uden at spørge serveren.
   const before = seen.length;
   await page.getByRole("button", { name: "Gemt 1" }).click();
   await expect(page).toHaveURL(/mine=gemt.*#14\.0\/56\.2/);
-  await expect(page.getByText("1 gemt fortidsminde", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 gemt sted", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Besøgt 1" }).click();
-  await expect(page.getByText("2 gemte eller besøgte fortidsminder")).toBeVisible();
+  await expect(page.getByText("2 gemte eller besøgte steder")).toBeVisible();
   const rows = page.getByRole("main").getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Kalø"); // Den nyeste står først.
@@ -792,7 +792,7 @@ test("besøgte steder kan vises alene, skjules og vises igen", async ({ page }) 
   await visited.click();
   await expect(page).toHaveURL(/skjul=besoegt/);
   await expect(visited).toHaveText("Ikke besøgt");
-  await expect(page.getByText("7 fortidsminder på kortet")).toBeVisible();
+  await expect(page.getByText("7 steder på kortet")).toBeVisible();
   await expect(rows.getByText("Kalø")).toHaveCount(0);
   await expect(rows.first()).toContainText("Barkær"); // Samme rækkefølge som fra serveren.
   await page.getByRole("button", { name: /Tustrup, 2 fortidsminder/ }).click();
@@ -803,7 +803,7 @@ test("besøgte steder kan vises alene, skjules og vises igen", async ({ page }) 
 
   // Sammen med de gemte er det dem, man mangler at besøge.
   await page.getByRole("button", { name: "Gemt 2" }).click();
-  await expect(page.getByText("1 gemt fortidsminde", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 gemt sted", { exact: true })).toBeVisible();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Poskær Stenhus");
   await visited.click();
@@ -992,7 +992,7 @@ test("panelet trækkes i toppen og i indholdet, når det er rullet helt op", asy
   const rolled = () => main.evaluate((e) => Math.round(e.scrollTop));
   // Foldet sammen slutter panelet efter antallet og ikke midt i en linje.
   await expect.poll(top).toBe(560);
-  const count = page.getByText("fortidsminder på kortet");
+  const count = page.getByText("steder på kortet");
   const { y } = (await count.boundingBox())!;
   await swipe(page, 60, y + 10, 60);
   await expect.poll(top).toBeLessThan(170);
@@ -1086,5 +1086,5 @@ test("»Zoom ind« og »Del« står ved siden af vejen tilbage", async ({ page, 
   await expect(page.getByRole("button", { name: "Værd at besøge" })).toHaveCount(0);
   await page.getByRole("button", { name: "Zoom ind" }).click();
   await expect(page).toHaveURL(/#15\.0\//);
-  if (isMobile()) await expect(page.getByRole("region", { name: "Valgt fortidsminde" })).toContainText("Store Jellingsten");
+  if (isMobile()) await expect(page.getByRole("region", { name: "Valgt sted" })).toContainText("Store Jellingsten");
 });

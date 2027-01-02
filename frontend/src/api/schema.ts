@@ -311,6 +311,7 @@ export interface components {
             lat: number;
             attraction?: components["schemas"]["Attraction"];
             sign?: components["schemas"]["Sign"];
+            visit?: components["schemas"]["Visit"];
         };
         /**
          * @description Registerets udpegning som verdensarv, national eller lokal seværdighed. Mangler, hvis der ingen er.
@@ -319,6 +320,19 @@ export interface components {
         Attraction: "world" | "national" | "local";
         /** @description Om der er et skilt på stedet ifølge registeret */
         Sign: boolean;
+        /**
+         * @description Kun for fredede bygninger: om man kan besøge stedet, eller om det kun ses udefra. Guidens egen vurdering.
+         * @enum {string}
+         */
+        Visit: "inside" | "outside";
+        /** @description Findes kun for fredede bygninger */
+        Building: {
+            municipality?: string;
+            /** @description Mangler, når nogen bor der, eller bygningerne har hver sin adresse */
+            address?: string;
+            /** @description Om hele eller en del af stedet er bolig */
+            home?: boolean;
+        };
         MonumentDetails: {
             id: number;
             name: string;
@@ -329,11 +343,12 @@ export interface components {
             lat: number;
             attraction?: components["schemas"]["Attraction"];
             sign?: components["schemas"]["Sign"];
-            /** @description Ansvarligt museum */
+            visit?: components["schemas"]["Visit"];
+            /** @description Ansvarligt museum. Tomt for fredede bygninger. */
             museum: string;
             /** @description Museets websted. Mangler, hvis guiden ikke kender det. */
             museumUrl?: string;
-            /** @description Sted- og lokalitetsnummer */
+            /** @description Sted- og lokalitetsnummer eller en fredet bygnings sagsnummer */
             siteNo: string;
             /** @description Fredningsnummer. Kan være tomt. */
             protectionId: string;
@@ -341,9 +356,10 @@ export interface components {
             protectionZone: boolean;
             /** @description Den officielle registrering */
             sourceUrl: string;
-            /** @description Artikler om fortidsmindet på Lex, herunder Trap Danmark */
+            /** @description Artikler om stedet på Lex, herunder Trap Danmark, eller på Wikipedia */
             articles: components["schemas"]["Article"][];
             access?: components["schemas"]["Access"];
+            building?: components["schemas"]["Building"];
         };
         /** @description Forhold ved et besøg. Mangler et felt, er det ukendt, eller der er intet i nærheden. */
         Access: {
@@ -395,6 +411,7 @@ export interface components {
                 period: string;
                 attraction?: components["schemas"]["Attraction"];
                 sign?: components["schemas"]["Sign"];
+                visit?: components["schemas"]["Visit"];
                 /** @description Gruppen fra /groups. Mangler, når den har samme id som fortidsmindet. */
                 group?: number;
             };
@@ -422,7 +439,7 @@ export interface components {
             types: components["schemas"]["TypeCount"][];
             /** @description Kronologisk */
             periods: components["schemas"]["Count"][];
-            /** @description Antal seværdigheder og steder med skilt */
+            /** @description Antal steder, der er med i worthVisiting */
             worthVisiting: number;
             /** @description Om /tiles er slået til */
             mapLayers: boolean;
@@ -523,8 +540,10 @@ export interface components {
         type: string[];
         /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
         period: string[];
-        /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
+        /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
         worthVisiting: boolean;
+        /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+        register: "monuments" | "buildings";
         /** @description Kortudsnit som vest,syd,øst,nord i grader */
         bbox: string;
         page: number;
@@ -545,8 +564,10 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
-                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
+                /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
+                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
                 /** @description Kun fortidsminderne i denne gruppe fra /groups */
@@ -582,8 +603,10 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
-                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
+                /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
+                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
                 page?: components["parameters"]["page"];
@@ -641,8 +664,10 @@ export interface operations {
                 type?: components["parameters"]["type"];
                 /** @description Præcis hovedperiode fra /meta. Kan gentages for at få flere perioder. */
                 period?: components["parameters"]["period"];
-                /** @description Kun seværdigheder ifølge registeret og steder med skilt. De vigtigste seværdigheder kommer først i lister. */
+                /** @description Kun seværdigheder ifølge registeret, steder med skilt og fredede bygninger, man kan besøge. De vigtigste seværdigheder kommer først i lister. */
                 worthVisiting?: components["parameters"]["worthVisiting"];
+                /** @description Kun fortidsminder eller kun fredede bygninger. Uden den kommer begge med. */
+                register?: components["parameters"]["register"];
                 /** @description Kortudsnit som vest,syd,øst,nord i grader */
                 bbox?: components["parameters"]["bbox"];
             };

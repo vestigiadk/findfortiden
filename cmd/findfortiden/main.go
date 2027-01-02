@@ -17,6 +17,7 @@ import (
 	"github.com/vestigiadk/findfortiden/internal/access"
 	"github.com/vestigiadk/findfortiden/internal/account"
 	"github.com/vestigiadk/findfortiden/internal/attraction"
+	"github.com/vestigiadk/findfortiden/internal/building"
 	"github.com/vestigiadk/findfortiden/internal/lex"
 	"github.com/vestigiadk/findfortiden/internal/museum"
 	"github.com/vestigiadk/findfortiden/internal/store"
@@ -31,6 +32,8 @@ const (
 	minLinked = 15000
 	// Normalt er cirka 2.600 seværdigheder eller har et skilt.
 	minMarked = 2000
+	// 1.173 fredede bygninger er godkendt i internal/building/approved.csv.
+	minBuildings = 1000
 	// Under 10 minutter, så svaret når frem, før en planlagt opgave giver op.
 	importTimeout = 9 * time.Minute
 	uploadTimeout = 2 * time.Minute
@@ -159,7 +162,7 @@ func fetch(ctx context.Context, args []string) error {
 	return nil
 }
 
-// collect henter fortidsminderne og finder artikler om dem. Den fejler, hvis en af
+// collect henter fortidsminder og fredede bygninger og finder artikler om dem. Den fejler, hvis en af
 // kilderne svigter, så importen ikke sletter links, der findes i forvejen.
 func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
 	client := &http.Client{Timeout: 2 * time.Minute}
@@ -191,6 +194,12 @@ func collect(ctx context.Context, source string) ([]wfs.Monument, error) {
 		return nil, fmt.Errorf("artikler: kun %d fortidsminder fik et link, ventede mindst %d", linked, minLinked)
 	}
 	slog.Info("artikler fundet", "fortidsminder", linked)
+	buildings, err := building.Client{URL: building.DefaultURL, HTTP: client}.Fetch(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fredede bygninger: %w", err)
+	}
+	slog.Info("fredede bygninger fundet", "steder", len(buildings))
+	ms = append(ms, buildings...)
 	osm, err := access.FetchOSM(ctx, client, access.OSMURL)
 	if err != nil {
 		return nil, fmt.Errorf("OpenStreetMap: %w", err)
@@ -219,7 +228,7 @@ func importAll(ctx context.Context, db *store.Store, ms []wfs.Monument, source s
 	}
 	// En anden kilde er til udvikling og kan være et lille udsnit.
 	if source == wfs.DefaultURL {
-		if err := wfs.Check(ms, minMarked, minLinked); err != nil {
+		if err := wfs.Check(ms, minMarked, minLinked, minBuildings); err != nil {
 			return 0, err
 		}
 	}
