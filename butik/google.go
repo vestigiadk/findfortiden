@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"strings"
 )
 
 var (
@@ -73,15 +72,14 @@ func google(replace bool) error {
 	}
 
 	commit := base + ":commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW"
-	err := send("POST", commit+"&changesNotSentForReview=true", token, "", nil, nil)
-	if err != nil && strings.Contains(err.Error(), "changesNotSentForReview") {
-		// Google siger nej til at vente med godkendelsen. Før appen er udgivet, er der ingen godkendelse at vente med.
-		if err := onlyInternal(base, token); err != nil {
-			return err
-		}
-		err = send("POST", commit, token, "", nil, nil)
-	}
+	public, err := released(base, token)
 	if err != nil {
+		return err
+	}
+	if public {
+		commit += "&changesNotSentForReview=true" // Ellers sender Google billederne til godkendelse med det samme.
+	}
+	if err := send("POST", commit, token, "", nil, nil); err != nil {
 		return err
 	}
 	committed = true
@@ -89,8 +87,8 @@ func google(replace bool) error {
 	return nil
 }
 
-// onlyInternal fejler, hvis appen er udgivet til andre end den interne test.
-func onlyInternal(base, token string) error {
+// released fortæller, om appen er udgivet til andre end den interne test.
+func released(base, token string) (bool, error) {
 	var tracks struct {
 		Tracks []struct {
 			Track    string
@@ -98,14 +96,14 @@ func onlyInternal(base, token string) error {
 		}
 	}
 	if err := send("GET", base+"/tracks", token, "", nil, &tracks); err != nil {
-		return err
+		return false, err
 	}
 	for _, t := range tracks.Tracks {
 		for _, r := range t.Releases {
 			if t.Track != "internal" && r.Status != "draft" {
-				return fmt.Errorf("appen er udgivet på %s, så billederne ville blive sendt til godkendelse; skift dem i Play Console", t.Track)
+				return true, nil
 			}
 		}
 	}
-	return nil
+	return false, nil
 }

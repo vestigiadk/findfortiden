@@ -32,12 +32,12 @@ var (
 const appleLocale = "da"
 
 type appleScreen struct {
-	dir, family, platform, inches string
-	width, height                 int
-	pictures                      []picture
-	group                         string   // Apples navn for pladserne til skærmen.
-	old, oldImages                []string // Det, der står der nu.
-	images                        []string // De nye i biblioteket.
+	dir, family, platform string
+	width, height         int
+	pictures              []picture
+	group                 string   // Apples navn for pladserne til skærmen.
+	old, oldImages        []string // Det, der står der nu.
+	images                []string // De nye i biblioteket.
 }
 
 type resource struct {
@@ -126,9 +126,9 @@ func (c *connect) call(method, path string, body *resource, out any) error {
 
 func apple(replace bool) error {
 	screens := []*appleScreen{
-		{dir: "iphone", family: "IPHONE", platform: "IPHONE_APP_STORE", inches: "6.9", width: 1320, height: 2868},
-		{dir: "iphone-mellem", family: "IPHONE", platform: "IPHONE_APP_STORE", inches: "6.3", width: 1206, height: 2622},
-		{dir: "ipad", family: "IPAD", platform: "IPAD_APP_STORE", inches: "13", width: 2064, height: 2752},
+		{dir: "iphone", family: "IPHONE", platform: "IPHONE_APP_STORE", width: 1320, height: 2868},
+		{dir: "iphone-mellem", family: "IPHONE", platform: "IPHONE_APP_STORE", width: 1206, height: 2622},
+		{dir: "ipad", family: "IPAD", platform: "IPAD_APP_STORE", width: 2064, height: 2752},
 	}
 	for _, s := range screens {
 		var err error
@@ -279,10 +279,11 @@ func (c *connect) groups(screens []*appleScreen) error {
 	}
 	for _, s := range screens {
 		var found, known []string
+		size := fmt.Sprintf("%dx%d", s.height, s.width) // Apple skriver den lange side først.
 		for _, d := range all {
 			for _, class := range d.Attributes.DisplayClasses {
 				known = append(known, fmt.Sprintf("%s %s %q", class.DeviceFamily, class.DisplayClassID, class.ScreenDimensions))
-				if class.DeviceFamily != s.family || !slices.Contains(class.ScreenDimensions, s.inches) {
+				if class.DeviceFamily != s.family || !slices.Contains(class.ScreenDimensions, size) {
 					continue
 				}
 				for _, g := range d.Attributes.PlacementProfileGroups {
@@ -298,7 +299,7 @@ func (c *connect) groups(screens []*appleScreen) error {
 					known = append(known, fmt.Sprintf("%s: %s på %s", g.PlacementProfileGroupID, g.DisplayClassID, g.Platform))
 				}
 			}
-			return fmt.Errorf("fandt %d slags pladser til %s %s\": %s\nApple kender:\n%s", len(found), s.family, s.inches, strings.Join(found, ", "), strings.Join(known, "\n"))
+			return fmt.Errorf("fandt %d slags pladser til %s %s: %s\nApple kender:\n%s", len(found), s.family, size, strings.Join(found, ", "), strings.Join(known, "\n"))
 		}
 		s.group = found[0]
 	}
