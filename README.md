@@ -149,8 +149,18 @@ Under »Din konto« kan man se alt, der er gemt om en, på en side, som PDF og s
 
 1. Find loggens linjer »konto slettet« i Cockpit, fra kopien blev taget og til nu. Gør det med det samme, for loggen gemmes kun i syv dage ligesom kopierne. Hver linje slutter med kontoens id og oprettelsestidspunkt, f.eks. `konto=17/2027-01-02T08:15:30.123456Z`.
 2. Sæt `TF_VAR_deleted_accounts` til værdierne efter `konto=`, adskilt af mellemrum, og kør `tofu apply`, før databasen gendannes.
-3. Gendan databasen, og udrul igen med `scripts/deploy.sh`. Serveren sletter kontiene, når den starter, og derefter hver time. Loggen skriver, hvor mange det var.
-4. Fjern variablen igen ved næste `apply`.
+3. Find kopiens id, og gendan den. Uden `database-name` skriver `scw` til den database, kopien er taget af, så angiv altid navnet:
+
+   ```sh
+   scw -p fortidsminder rdb backup list region=fr-par
+   scw -p fortidsminder rdb backup restore <kopiens id> instance-id=<instansens id> database-name=konti region=fr-par
+   ```
+
+   Kontrollér bagefter med `scw rdb privilege list`, at brugeren `web` har `all` på `konti`. Ellers sættes det med `scw rdb privilege set`.
+4. Udrul igen med `scripts/deploy.sh`, og prøv at logge ind. Serveren sletter kontiene, når den starter, og derefter hver time. Loggen skriver, hvor mange det var.
+5. Fjern variablen igen ved næste `apply`.
+
+Prøvet 2. januar 2027 til en ny database, `konti_proeve`: Det tog 8 sekunder, og størrelsen passede, men `web` fik `custom` i stedet for `all`. Login og gendannelse oven i `konti` er ikke prøvet. Slet prøvedatabasen bagefter med `scw rdb database delete`, for den har brugernes data.
 
 ## Skal afklares før markedsføring
 
